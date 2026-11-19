@@ -1,0 +1,910 @@
+VM111 storage inventory; read-only; time 2026-11-19T10:20:06.995182+07:00
+Do not add parent and child sizes; permissions limit du. Docker GB is decimal, not additive to df.
+
+=== FILESYSTEM ===
+Filesystem     Type   Size  Used Avail Use% Mounted on
+tmpfs          tmpfs  1.2G  2.9M  1.2G   1% /run
+/dev/sda2      ext4   126G   69G   52G  57% /
+tmpfs          tmpfs  5.9G     0  5.9G   0% /dev/shm
+tmpfs          tmpfs  5.0M  8.0K  5.0M   1% /run/lock
+tmpfs          tmpfs  1.2G   88K  1.2G   1% /run/user/1004
+tmpfs          tmpfs  1.2G  140K  1.2G   1% /run/user/1002
+tmpfs          tmpfs  1.2G   96K  1.2G   1% /run/user/1001
+tmpfs          tmpfs  1.2G   84K  1.2G   1% /run/user/1000
+
+exit=0
+
+=== BLOCK DEVICES ===
+NAME     SIZE FSTYPE   MOUNTPOINTS
+loop0      4K squashfs /snap/bare/5
+loop1     74M squashfs /snap/core22/2955
+loop2     74M squashfs /snap/core22/2437
+loop3   66.8M squashfs /snap/core24/2124
+loop4   66.8M squashfs /snap/core24/1643
+loop5  283.8M squashfs /snap/firefox/9057
+loop6  283.4M squashfs /snap/firefox/9137
+loop7   12.7M squashfs /snap/firmware-updater/258
+loop8   12.7M squashfs /snap/firmware-updater/262
+loop9  614.5M squashfs /snap/gnome-46-2404/164
+loop10 531.5M squashfs /snap/gnome-42-2204/263
+loop11 615.3M squashfs /snap/gnome-46-2404/168
+loop12  91.7M squashfs /snap/gtk-common-themes/1535
+loop13   402M squashfs /snap/mesa-2404/1839
+loop14  11.6M squashfs /snap/snap-store/1468
+loop15  11.7M squashfs /snap/snap-store/1489
+loop16  44.7M squashfs /snap/snapd/28254
+loop17  32.5M squashfs /snap/snapd/28332
+loop18   828K squashfs /snap/snapd-desktop-integration/391
+sda      128G          
+├─sda1     1M          
+└─sda2   128G ext4     /
+sr0      5.9G iso9660  /media/dayes/Ubuntu 24.04.2 LTS amd64
+
+exit=0
+
+=== ROOT DEPTH 1 ===
+8.1G	/srv
+4.0K	/mnt
+16K	/media
+4.0K	/root
+60K	/snap
+13M	/etc
+5.9M	/tmp
+6.5G	/usr
+4.0K	/sbin.usr-is-merged
+392M	/boot
+4.0K	/bin.usr-is-merged
+4.0K	/cdrom
+13G	/home
+7.2G	/var
+16K	/lost+found
+62M	/opt
+4.0K	/lib.usr-is-merged
+39G	/
+
+exit=1
+Incomplete: access errors or other errors suppressed; not a full inventory.
+
+=== HOME DEPTH 2 ===
+4.0K	/home/agentops/Downloads
+84K	/home/agentops/projects/audits
+88K	/home/agentops/projects
+8.0K	/home/agentops/.agents
+2.2M	/home/agentops/research/blind-exact-match-20261102-2035
+1008K	/home/agentops/research/khatmine-forensic-2026-11-02-ujang-final
+3.3M	/home/agentops/research/khatmine-forensic-2026-11-02-ujang
+6.4M	/home/agentops/research
+13M	/home/agentops/scratch
+16K	/home/agentops/.cloudflared
+3.0M	/home/agentops/vm111_backup/.duplicacy
+124K	/home/agentops/vm111_backup/config
+1.4G	/home/agentops/vm111_backup/db_snapshots
+20K	/home/agentops/vm111_backup/scripts
+12K	/home/agentops/vm111_backup/9router
+41M	/home/agentops/vm111_backup/hermes
+88K	/home/agentops/vm111_backup/docs
+1.4G	/home/agentops/vm111_backup
+4.0K	/home/agentops/.gnupg/private-keys-v1.d
+12K	/home/agentops/.gnupg
+308K	/home/agentops/snap/firmware-updater
+212K	/home/agentops/snap/snapd-desktop-integration
+24M	/home/agentops/snap/firefox
+24M	/home/agentops/snap
+64K	/home/agentops/.cache/nvidia
+4.0K	/home/agentops/.cache/cua-driver
+28K	/home/agentops/.cache/luna-mission-wiring-evidence
+8.3M	/home/agentops/.cache/antigravity
+8.0K	/home/agentops/.cache/ms-playwright-go
+42M	/home/agentops/.cache/tectonic
+11M	/home/agentops/.cache/fontconfig
+5.5M	/home/agentops/.cache/opencode
+18M	/home/agentops/.cache/camoufox
+704K	/home/agentops/.cache/notion
+325M	/home/agentops/.cache/svg-compare-venv
+216M	/home/agentops/.cache/huggingface
+64K	/home/agentops/.cache/Microsoft
+681M	/home/agentops/.cache/ms-playwright
+8.7M	/home/agentops/.cache/typescript
+1.3G	/home/agentops/.cache
+132K	/home/agentops/.docker/buildx
+144K	/home/agentops/.docker
+24K	/home/agentops/apps/client
+28K	/home/agentops/apps
+8.0K	/home/agentops/HITL/scratch
+124M	/home/agentops/HITL/weights
+88K	/home/agentops/HITL/backend
+393M	/home/agentops/HITL/.git
+16K	/home/agentops/HITL/train
+300M	/home/agentops/HITL/archive_unused
+20K	/home/agentops/HITL/output
+20M	/home/agentops/HITL/frontend
+900M	/home/agentops/HITL
+1.4G	/home/agentops/db_snapshots
+20K	/home/agentops/scripts
+4.0K	/home/agentops/.hermes/image_cache
+4.0K	/home/agentops/.hermes/audio_cache
+500K	/home/agentops/.hermes/plans
+892K	/home/agentops/.hermes/state
+39M	/home/agentops/.hermes/logs
+2.9M	/home/agentops/.hermes/cron
+1.6M	/home/agentops/.hermes/plugins
+240K	/home/agentops/.hermes/mandates
+221M	/home/agentops/.hermes/kanban
+8.0K	/home/agentops/.hermes/sandboxes
+8.2M	/home/agentops/.hermes/dalang
+8.0K	/home/agentops/.hermes/pending_messages
+132K	/home/agentops/.hermes/profiles
+180K	/home/agentops/.hermes/scripts
+380K	/home/agentops/.hermes/watchdog
+4.0K	/home/agentops/.hermes/pairing
+14M	/home/agentops/.hermes/cache
+23M	/home/agentops/.hermes/skills
+13M	/home/agentops/.hermes/sessions
+8.0K	/home/agentops/.hermes/terminal-sessions
+117M	/home/agentops/.hermes/bin
+13M	/home/agentops/.hermes/dalang-backups
+3.5M	/home/agentops/.hermes/.curator_backups
+12K	/home/agentops/.hermes/memories
+227M	/home/agentops/.hermes/node
+8.0K	/home/agentops/.hermes/gateway
+72K	/home/agentops/.hermes/project-notes
+757M	/home/agentops/.hermes/backups
+5.0M	/home/agentops/.hermes/watchdog-backups
+8.0K	/home/agentops/.hermes/platforms
+38M	/home/agentops/.hermes/lsp
+24K	/home/agentops/.hermes/hooks
+116K	/home/agentops/.hermes/session-exports
+3.0G	/home/agentops/.hermes/hermes-agent
+5.7G	/home/agentops/.hermes
+36K	/home/agentops/bin/__pycache__
+36M	/home/agentops/bin
+8.0K	/home/agentops/.cua-driver/.release_installed
+49M	/home/agentops/.cua-driver/packages
+49M	/home/agentops/.cua-driver
+15M	/home/agentops/.ops/results
+15M	/home/agentops/.ops
+1.1M	/home/agentops/.npm/_prebuilds
+194M	/home/agentops/.npm/_npx
+72K	/home/agentops/.npm/_logs
+195M	/home/agentops/.npm
+2.6M	/home/agentops/tools/.trash-v07-root
+20M	/home/agentops/tools/canoPi-kanban
+836K	/home/agentops/tools/kanban-dashboard
+23M	/home/agentops/tools
+20K	/home/agentops/packages/domain
+24K	/home/agentops/packages
+524K	/home/agentops/.local/state
+233M	/home/agentops/.local/lib
+58M	/home/agentops/.local/bin
+350M	/home/agentops/.local/share
+641M	/home/agentops/.local
+37M	/home/agentops/backups/sketchbook
+370M	/home/agentops/backups
+12K	/home/agentops/.config/gh
+4.0K	/home/agentops/.config/opencode
+8.0K	/home/agentops/.config/pulse
+112K	/home/agentops/.config/systemd
+8.0K	/home/agentops/.config/9router
+24K	/home/agentops/.config/cloudflared
+4.0K	/home/agentops/.config/rclone
+28K	/home/agentops/.config/google-chrome-for-testing
+168K	/home/agentops/.config/browser-harness
+8.0K	/home/agentops/.config/dconf
+8.0K	/home/agentops/.config/nextjs-nodejs
+388K	/home/agentops/.config
+676K	/home/agentops/.9router/logs
+4.0K	/home/agentops/.9router/mitm
+40M	/home/agentops/.9router/runtime
+207M	/home/agentops/.9router/db
+8.0K	/home/agentops/.9router/auth
+248M	/home/agentops/.9router
+52M	/home/agentops/.nv/ComputeCache
+52M	/home/agentops/.nv
+88K	/home/agentops/docs
+72K	/home/agentops/ethol-listener/tests
+4.0K	/home/agentops/ethol-listener/state
+8.0K	/home/agentops/ethol-listener/config
+112K	/home/agentops/ethol-listener
+24K	/home/agentops/.ssh
+4.0K	/home/agentops/.pm2/modules
+8.0K	/home/agentops/.pm2/logs
+4.0K	/home/agentops/.pm2/pids
+44K	/home/agentops/.pm2
+13G	/home/agentops
+
+exit=0
+
+=== SRV DEPTH 2 ===
+8.1G	/srv/sketchbook/mediapipe-optimize
+8.1G	/srv/sketchbook
+8.1G	/srv
+
+exit=1
+Incomplete: access errors or other errors suppressed; not a full inventory.
+
+=== VAR DEPTH 2 ===
+4.0K	/var/local
+16K	/var/snap/core22
+12K	/var/snap/bare
+16K	/var/snap/mesa-2404
+12K	/var/snap/gnome-42-2204
+16K	/var/snap/gnome-46-2404
+1.4M	/var/snap/firmware-updater
+2.6M	/var/snap/snap-store
+16K	/var/snap/core24
+2.6M	/var/snap/snapd-desktop-integration
+12K	/var/snap/gtk-common-themes
+1.4M	/var/snap/firefox
+16K	/var/snap/snapd
+8.0M	/var/snap
+4.0K	/var/lib/libuuid
+4.0K	/var/lib/dbus
+4.0K	/var/lib/netbird
+3.8M	/var/lib/command-not-found
+4.0K	/var/lib/hp
+7.0M	/var/lib/ubuntu-advantage
+8.0K	/var/lib/openvpn
+4.0K	/var/lib/usb_modeswitch
+4.0K	/var/lib/unattended-upgrades
+8.0K	/var/lib/xfonts
+16K	/var/lib/grub
+4.0K	/var/lib/private
+12K	/var/lib/AccountsService
+4.0K	/var/lib/man-db
+8.0K	/var/lib/apport
+24K	/var/lib/emacsen-common
+221M	/var/lib/apt
+20K	/var/lib/update-notifier
+4.0K	/var/lib/tpm
+44K	/var/lib/sss
+12K	/var/lib/update-manager
+4.0K	/var/lib/NetworkManager
+8.0K	/var/lib/plymouth
+4.0K	/var/lib/gdm3
+4.0K	/var/lib/snmp
+2.1M	/var/lib/fwupd
+4.0K	/var/lib/boltd
+16K	/var/lib/alsa
+8.0K	/var/lib/ubuntu-release-upgrader
+59M	/var/lib/dkms
+23M	/var/lib/swcatalog
+988K	/var/lib/systemd
+8.0K	/var/lib/vim
+8.0K	/var/lib/foo2zjs
+4.0K	/var/lib/saned
+8.0K	/var/lib/logrotate
+8.0K	/var/lib/whoopsie
+4.2M	/var/lib/aspell
+4.0K	/var/lib/geoclue
+4.0K	/var/lib/containerd
+67M	/var/lib/dpkg
+28K	/var/lib/dictionaries-common
+4.0K	/var/lib/fprint
+8.0K	/var/lib/sudo
+4.0K	/var/lib/git
+12K	/var/lib/ubuntu-fan
+4.0K	/var/lib/polkit-1
+4.0K	/var/lib/python
+40K	/var/lib/ghostscript
+4.0K	/var/lib/upower
+4.0K	/var/lib/BrlAPI
+8.0K	/var/lib/ubuntu-drivers-common
+4.0K	/var/lib/dhcpcd
+4.0K	/var/lib/docker
+12K	/var/lib/locales
+220K	/var/lib/cloud
+56K	/var/lib/colord
+8.0K	/var/lib/power-profiles-daemon
+4.1G	/var/lib/snapd
+128K	/var/lib/ucf
+32K	/var/lib/xml-core
+4.0K	/var/lib/misc
+28K	/var/lib/pam
+36K	/var/lib/PackageKit
+4.0K	/var/lib/udisks2
+8.0K	/var/lib/xkb
+4.0K	/var/lib/ieee-data
+12K	/var/lib/sgml-base
+4.0K	/var/lib/bluetooth
+4.0K	/var/lib/os-prober
+4.0K	/var/lib/gnome-remote-desktop
+8.0K	/var/lib/ispell
+4.5G	/var/lib
+4.0K	/var/tmp/systemd-private-698f62458ed246779596ec899091ea54-systemd-oomd.service-4Uj6wp
+4.0K	/var/tmp/systemd-private-698f62458ed246779596ec899091ea54-colord.service-kYRknA
+4.0K	/var/tmp/systemd-private-698f62458ed246779596ec899091ea54-systemd-timesyncd.service-9hw6xs
+4.0K	/var/tmp/systemd-private-698f62458ed246779596ec899091ea54-systemd-logind.service-VRgEHv
+4.0K	/var/tmp/systemd-private-698f62458ed246779596ec899091ea54-ModemManager.service-t2omfv
+4.0K	/var/tmp/systemd-private-698f62458ed246779596ec899091ea54-fwupd.service-sd0lSP
+4.0K	/var/tmp/systemd-private-698f62458ed246779596ec899091ea54-spice-vdagentd.service-wl2y9H
+4.0K	/var/tmp/systemd-private-698f62458ed246779596ec899091ea54-switcheroo-control.service-OCLvIN
+4.0K	/var/tmp/systemd-private-698f62458ed246779596ec899091ea54-polkit.service-rKJ4Cd
+4.0K	/var/tmp/systemd-private-698f62458ed246779596ec899091ea54-systemd-resolved.service-2o8ZGp
+4.0K	/var/tmp/systemd-private-698f62458ed246779596ec899091ea54-upower.service-foUvNl
+4.0K	/var/tmp/systemd-private-698f62458ed246779596ec899091ea54-power-profiles-daemon.service-Itk8TW
+52K	/var/tmp
+1.4M	/var/cache/fontconfig
+4.0K	/var/cache/private
+24K	/var/cache/apparmor
+123M	/var/cache/apt
+24M	/var/cache/fwupd
+8.4M	/var/cache/swcatalog
+2.2M	/var/cache/man
+40K	/var/cache/dictionaries-common
+464K	/var/cache/cracklib
+4.0K	/var/cache/tailscale
+4.0K	/var/cache/cups-browsed
+4.0K	/var/cache/colord
+4.9M	/var/cache/snapd
+4.0K	/var/cache/fwupdmgr
+5.4M	/var/cache/debconf
+8.0K	/var/cache/PackageKit
+4.0K	/var/cache/ldconfig
+8.0K	/var/cache/app-info
+4.0K	/var/cache/adduser
+4.0K	/var/cache/cups
+170M	/var/cache
+4.0K	/var/mail
+4.0K	/var/log/netbird
+8.0K	/var/log/hp
+4.0K	/var/log/openvpn
+4.0K	/var/log/unattended-upgrades
+4.0K	/var/log/sssd
+4.0K	/var/log/private
+284K	/var/log/apt
+4.0K	/var/log/gdm3
+3.1M	/var/log/penskeepalive
+4.0K	/var/log/dist-upgrade
+4.0K	/var/log/installer
+4.0K	/var/log/cups-browsed
+4.0K	/var/log/speech-dispatcher
+14M	/var/log/sysstat
+1.7G	/var/log/journal
+68K	/var/log/cups
+2.6G	/var/log
+8.0K	/var/spool/cron
+16K	/var/spool/anacron
+4.0K	/var/spool/rsyslog
+4.0K	/var/spool/cups
+36K	/var/spool
+4.0K	/var/metrics
+4.0K	/var/crash
+4.6M	/var/backups
+4.0K	/var/opt
+7.2G	/var
+
+exit=1
+Incomplete: access errors or other errors suppressed; not a full inventory.
+
+=== USR DEPTH 2 ===
+16K	/usr/include/finclude
+8.0K	/usr/include/netatalk
+6.9M	/usr/include/linux
+36K	/usr/include/openvpn
+16K	/usr/include/gdb
+28K	/usr/include/xorg
+148K	/usr/include/rpcsvc
+8.0K	/usr/include/regulator
+60K	/usr/include/net
+8.0K	/usr/include/netrom
+8.0K	/usr/include/netrose
+196K	/usr/include/asm-generic
+24K	/usr/include/protocols
+8.0K	/usr/include/netiucv
+276K	/usr/include/sound
+48K	/usr/include/mtd
+14M	/usr/include/c++
+20K	/usr/include/video
+8.0K	/usr/include/iproute2
+8.0K	/usr/include/netpacket
+148K	/usr/include/scsi
+8.0K	/usr/include/rpc
+8.0K	/usr/include/netash
+784K	/usr/include/drm
+8.0K	/usr/include/neteconet
+56K	/usr/include/arpa
+8.0K	/usr/include/netipx
+244K	/usr/include/rdma
+52K	/usr/include/misc
+2.5M	/usr/include/x86_64-linux-gnu
+12K	/usr/include/netax25
+116K	/usr/include/netinet
+8.0K	/usr/include/nfs
+32K	/usr/include/xen
+1.8M	/usr/include/python3.12
+484K	/usr/include/X11
+29M	/usr/include
+4.0K	/usr/local/include
+4.0K	/usr/local/etc
+4.0K	/usr/local/src
+12K	/usr/local/lib
+4.0K	/usr/local/games
+4.0K	/usr/local/sbin
+5.4M	/usr/local/bin
+3.2M	/usr/local/share
+8.6M	/usr/local
+32M	/usr/src/linux-headers-7.0.0-42-generic
+140M	/usr/src/linux-hwe-7.0-headers-7.0.0-43
+140M	/usr/src/linux-hwe-7.0-headers-7.0.0-42
+29M	/usr/src/nvidia-595.99.02
+32M	/usr/src/linux-headers-7.0.0-43-generic
+84K	/usr/src/python3.12
+372M	/usr/src
+16K	/usr/lib/bridge-utils
+36K	/usr/lib/lsb
+8.0K	/usr/lib/nvidia
+438M	/usr/lib/modules
+8.0K	/usr/lib/linux
+108K	/usr/lib/ubuntu-advantage
+16K	/usr/lib/init
+12K	/usr/lib/openvpn
+81M	/usr/lib/python3
+44K	/usr/lib/mime
+4.0K	/usr/lib/gnupg2
+20K	/usr/lib/xserver-xorg-video-intel
+52K	/usr/lib/recovery-mode
+25M	/usr/lib/gcc
+16K	/usr/lib/valgrind
+3.6M	/usr/lib/grub
+6.8M	/usr/lib/xorg
+11M	/usr/lib/git-core
+1.2M	/usr/lib/brltty
+300K	/usr/lib/man-db
+36K	/usr/lib/grub-legacy
+4.0K	/usr/lib/linux-tools
+24K	/usr/lib/apparmor
+41M	/usr/lib/linux-hwe-7.0-tools-7.0.0-42
+28K	/usr/lib/ufw
+136K	/usr/lib/tmpfiles.d
+68K	/usr/lib/emacsen-common
+12K	/usr/lib/modules-load.d
+16K	/usr/lib/mozilla
+1.1M	/usr/lib/apt
+148K	/usr/lib/update-notifier
+28K	/usr/lib/modprobe.d
+8.0K	/usr/lib/binfmt.d
+28K	/usr/lib/networkd-dispatcher
+364K	/usr/lib/initramfs-tools
+762M	/usr/lib/firmware
+60K	/usr/lib/NetworkManager
+84K	/usr/lib/cloud-init
+316K	/usr/lib/pppd
+4.0K	/usr/lib/pkgconfig
+468K	/usr/lib/gnupg
+4.0K	/usr/lib/gvfs
+28K	/usr/lib/linux-boot-probes
+16K	/usr/lib/unity-settings-daemon-1.0
+23M	/usr/lib/udev
+24K	/usr/lib/ubuntu-release-upgrader
+104K	/usr/lib/gnome-settings-daemon-46
+8.2M	/usr/lib/file
+28K	/usr/lib/dkms
+68K	/usr/lib/pcrlock.d
+12K	/usr/lib/console-setup
+8.3M	/usr/lib/systemd
+972K	/usr/lib/memtest86+
+8.0K	/usr/lib/pcmciautils
+16K	/usr/lib/hdparm
+12K	/usr/lib/netplan
+41M	/usr/lib/linux-hwe-7.0-tools-7.0.0-43
+60K	/usr/lib/sysusers.d
+28K	/usr/lib/ubiquity
+2.0M	/usr/lib/aspell
+12K	/usr/lib/pam.d
+5.9M	/usr/lib/locale
+8.0K	/usr/lib/environment.d
+12K	/usr/lib/linux-sound-base
+4.0K	/usr/lib/policykit-1
+12M	/usr/lib/debug
+36K	/usr/lib/dpkg
+544K	/usr/lib/klibc
+32K	/usr/lib/kernel
+24K	/usr/lib/sysctl.d
+4.0K	/usr/lib/gnome-session
+8.0K	/usr/lib/software-properties
+28K	/usr/lib/pm-utils
+8.0K	/usr/lib/ubuntu-fan
+148K	/usr/lib/polkit-1
+3.7M	/usr/lib/gnome-shell
+180M	/usr/lib/llvm-18
+56K	/usr/lib/apg
+44K	/usr/lib/dhcpcd
+8.0K	/usr/lib/groff
+100K	/usr/lib/girepository-1.0
+2.1M	/usr/lib/evolution-data-server
+105M	/usr/lib/snapd
+4.0K	/usr/lib/compat-ld
+4.0K	/usr/lib/bfd-plugins
+952K	/usr/lib/openssh
+100K	/usr/lib/sysstat
+16K	/usr/lib/gnome-settings-daemon-3.0
+80K	/usr/lib/dracut
+2.2G	/usr/lib/x86_64-linux-gnu
+4.0K	/usr/lib/sasl2
+4.0K	/usr/lib/gold-ld
+88K	/usr/lib/os-probes
+12K	/usr/lib/firewalld
+256K	/usr/lib/speech-dispatcher-modules
+4.0K	/usr/lib/udisks2
+24K	/usr/lib/ssl
+40K	/usr/lib/dbus-1.0
+54M	/usr/lib/python3.12
+320K	/usr/lib/X11
+12K	/usr/lib/rsyslog
+8.0K	/usr/lib/ispell
+12M	/usr/lib/cups
+4.0G	/usr/lib
+28K	/usr/games
+84K	/usr/libexec/p11-kit
+2.4M	/usr/libexec/sssd
+20K	/usr/libexec/coreutils
+90M	/usr/libexec/gcc
+112K	/usr/libexec/man-db
+52K	/usr/libexec/plymouth
+52K	/usr/libexec/gnome-system-monitor
+24K	/usr/libexec/installed-tests
+52K	/usr/libexec/geoclue-2.0
+12K	/usr/libexec/language-selector
+188K	/usr/libexec/fwupd
+48K	/usr/libexec/seahorse
+64K	/usr/libexec/netplan
+12K	/usr/libexec/dpkg
+880K	/usr/libexec/sudo
+92K	/usr/libexec/rygel
+119M	/usr/libexec/docker
+156K	/usr/libexec/evolution-data-server
+544K	/usr/libexec/udisks2
+2.2M	/usr/libexec/bluetooth
+233M	/usr/libexec
+52M	/usr/sbin
+681M	/usr/bin
+36K	/usr/share/secureboot
+844K	/usr/share/help-langpack
+47M	/usr/share/nvidia
+16K	/usr/share/foo2qpdl
+28K	/usr/share/libdrm
+56K	/usr/share/gnome-text-editor
+76K	/usr/share/rsync
+40K	/usr/share/ModemManager
+32K	/usr/share/fish
+144K	/usr/share/tracker3-miners
+72K	/usr/share/keyrings
+8.0K	/usr/share/openvpn
+264K	/usr/share/common-licenses
+24K	/usr/share/usb_modeswitch
+44K	/usr/share/unattended-upgrades
+1.4M	/usr/share/info
+16K	/usr/share/p11-kit
+100K	/usr/share/gdm
+22M	/usr/share/perl
+68K	/usr/share/vulkan
+272K	/usr/share/evince
+16K	/usr/share/util-linux
+48K	/usr/share/ffmpeg
+200K	/usr/share/python3
+124K	/usr/share/sssd
+3.6M	/usr/share/libchewing
+380K	/usr/share/alsa-card-profile
+72K	/usr/share/tracker3
+36K	/usr/share/language-tools
+6.5M	/usr/share/mime
+1.5M	/usr/share/iso-codes
+84M	/usr/share/rustdesk
+8.0K	/usr/share/unity
+340K	/usr/share/liblouisutdml
+880K	/usr/share/gdb
+368K	/usr/share/wireplumber
+16K	/usr/share/accountsservice
+396K	/usr/share/zsh
+168K	/usr/share/gcc
+12K	/usr/share/sgml-data
+3.9M	/usr/share/gtk-3.0
+16K	/usr/share/lightdm
+24K	/usr/share/gtksourceview-2.0
+2.5M	/usr/share/grub
+28K	/usr/share/systemtap
+148K	/usr/share/git-core
+16K	/usr/share/gnome-settings-daemon
+17M	/usr/share/hplip
+388K	/usr/share/fontconfig
+8.0K	/usr/share/readline
+24K	/usr/share/libgedit-gtksourceview-300
+12K	/usr/share/brltty
+384K	/usr/share/djvu
+12K	/usr/share/man-db
+24K	/usr/share/grub-gfxpayload-lists
+520K	/usr/share/mobile-broadband-provider-info
+20K	/usr/share/debhelper
+12K	/usr/share/wayland-sessions
+1.4M	/usr/share/metainfo
+48K	/usr/share/gettext
+8.0K	/usr/share/nvidia-prime
+608K	/usr/share/ufw
+624K	/usr/share/apport
+12K	/usr/share/emacsen-common
+8.0K	/usr/share/avahi
+6.3M	/usr/share/gtk-4.0
+49M	/usr/share/backgrounds
+140K	/usr/share/update-notifier
+8.0K	/usr/share/java
+24K	/usr/share/gstreamer-1.0
+108K	/usr/share/python-apt
+156K	/usr/share/org.gnome.Characters
+13M	/usr/share/liblouis
+24K	/usr/share/gtksourceview-3.0
+112K	/usr/share/doc-base
+16K	/usr/share/spa-0.2
+24K	/usr/share/menu
+304K	/usr/share/initramfs-tools
+76M	/usr/share/doc
+24K	/usr/share/pnm2ppa
+183M	/usr/share/fonts
+17M	/usr/share/i18n
+36K	/usr/share/update-manager
+52K	/usr/share/gst-plugins-base
+512K	/usr/share/plymouth
+132K	/usr/share/pipewire
+200K	/usr/share/nano
+76K	/usr/share/gnome-system-monitor
+12K	/usr/share/installed-tests
+4.2M	/usr/share/sounds
+28K	/usr/share/egl
+16K	/usr/share/bpfcc-tools
+2.8M	/usr/share/gtksourceview-5
+12K	/usr/share/iptables
+13M	/usr/share/poppler
+668K	/usr/share/snmp
+80K	/usr/share/language-selector
+80K	/usr/share/pkgconfig
+336K	/usr/share/gnupg
+3.9M	/usr/share/fwupd
+580K	/usr/share/libthai
+144K	/usr/share/gvfs
+36K	/usr/share/lto-disabled-list
+140K	/usr/share/gnome-control-center
+8.0K	/usr/share/gnome-initial-setup
+144K	/usr/share/desktop-directories
+8.0K	/usr/share/libc-bin
+12K	/usr/share/perl-openssl-defaults
+131M	/usr/share/ibus
+84K	/usr/share/GConf
+3.3M	/usr/share/alsa
+8.1M	/usr/share/m17n
+28K	/usr/share/libgnomekbd
+16K	/usr/share/sensible-utils
+164K	/usr/share/ubuntu-release-upgrader
+8.0K	/usr/share/file
+108K	/usr/share/gupnp-av
+1.4M	/usr/share/pixmaps
+24K	/usr/share/debianutils
+20K	/usr/share/ppp
+60K	/usr/share/console-setup
+16K	/usr/share/systemd
+20K	/usr/share/language-support
+1.7M	/usr/share/vim
+1.8M	/usr/share/foo2zjs
+36K	/usr/share/maven-repo
+140K	/usr/share/gupnp-dlna-2.0
+852K	/usr/share/hunspell
+68K	/usr/share/gtk-engines
+324K	/usr/share/gitweb
+8.0M	/usr/share/ibus-table
+1.8M	/usr/share/yelp
+88K	/usr/share/seahorse
+688K	/usr/share/ppd
+40K	/usr/share/ppdc
+16K	/usr/share/ubuntu-wayland
+7.6M	/usr/share/terminfo
+12K	/usr/share/defaults
+624K	/usr/share/netplan
+1.2M	/usr/share/libmysofa
+116K	/usr/share/eog
+12K	/usr/share/gnome-bluetooth-3.0
+40K	/usr/share/base-files
+8.0K	/usr/share/dnsmasq-base
+872K	/usr/share/source-highlight
+324K	/usr/share/aspell
+36K	/usr/share/alsa-base
+524K	/usr/share/ca-certificates
+33M	/usr/share/locale
+256K	/usr/share/orca
+40K	/usr/share/aclocal
+44K	/usr/share/pam-configs
+21M	/usr/share/help
+232K	/usr/share/openal
+2.7M	/usr/share/consolefonts
+24K	/usr/share/xdg-desktop-portal
+37M	/usr/share/man
+8.0K	/usr/share/ssl-cert
+12K	/usr/share/linux-sound-base
+16K	/usr/share/nautilus
+204K	/usr/share/libinput
+20K	/usr/share/distro-info
+4.0K	/usr/share/package-data-downloads
+76K	/usr/share/dpkg
+24K	/usr/share/docker.io
+352K	/usr/share/dictionaries-common
+28K	/usr/share/ipp-usb
+3.4M	/usr/share/bash-completion
+16K	/usr/share/cmake
+180M	/usr/share/icons
+1.5M	/usr/share/dict
+37M	/usr/share/pocketsphinx
+56K	/usr/share/upstart
+16K	/usr/share/dns
+184K	/usr/share/im-config
+28K	/usr/share/thumbnailers
+960K	/usr/share/javascript
+2.1M	/usr/share/zoneinfo
+32K	/usr/share/session-migration
+12K	/usr/share/base-passwd
+1.9M	/usr/share/dbus-1
+40K	/usr/share/gnome-session
+216K	/usr/share/software-properties
+4.1M	/usr/share/xml
+68K	/usr/share/hwdata
+1.4M	/usr/share/polkit-1
+16K	/usr/share/dconf
+1016K	/usr/share/glib-2.0
+8.8M	/usr/share/locale-langpack
+22M	/usr/share/gnome-shell
+196K	/usr/share/rygel
+1.7M	/usr/share/libgweather-4
+2.6M	/usr/share/ghostscript
+84K	/usr/share/drirc.d
+16K	/usr/share/emacs
+1.4M	/usr/share/m2300w
+5.9M	/usr/share/perl5
+48K	/usr/share/ubuntu-drivers-common
+20K	/usr/share/dhcpcd
+36K	/usr/share/glade
+24K	/usr/share/gtksourceview-4
+8.0K	/usr/share/pyshared
+2.0M	/usr/share/groff
+12K	/usr/share/locales
+2.0M	/usr/share/color
+20K	/usr/share/tabset
+12K	/usr/share/gnome-background-properties
+8.0K	/usr/share/binfmts
+2.8M	/usr/share/tcltk
+42M	/usr/share/themes
+484K	/usr/share/colord
+296K	/usr/share/evolution-data-server
+8.0K	/usr/share/snapd
+12K	/usr/share/ucf
+12K	/usr/share/xml-core
+2.1M	/usr/share/misc
+44K	/usr/share/pam
+1.1M	/usr/share/sgml
+16K	/usr/share/openssh
+1.7M	/usr/share/lintian
+12K	/usr/share/libgcrypt20
+12K	/usr/share/xsessions
+8.0K	/usr/share/screen-resolution-extra
+27M	/usr/share/speech-dispatcher
+1.6M	/usr/share/yelp-xsl
+31M	/usr/share/python-babel-localedata
+416K	/usr/share/applications
+24K	/usr/share/debconf
+24K	/usr/share/PackageKit
+4.0K	/usr/share/xdg-terminals
+3.4M	/usr/share/fonts-droid-fallback
+112K	/usr/share/consoletrans
+700K	/usr/share/bug
+1.2M	/usr/share/opencc
+8.0K	/usr/share/appstream
+20K	/usr/share/ubuntu
+12K	/usr/share/gamemode
+20K	/usr/share/gnome
+336K	/usr/share/publicsuffix
+14M	/usr/share/ieee-data
+36K	/usr/share/mousetweaks
+16K	/usr/share/sgml-base
+12K	/usr/share/libdebuginfod-common
+2.1M	/usr/share/libwacom
+12K	/usr/share/build-essential
+16K	/usr/share/glvnd
+5.9M	/usr/share/X11
+12K	/usr/share/os-prober
+8.0K	/usr/share/rsyslog
+1.6M	/usr/share/system-config-printer
+8.0K	/usr/share/enchant-2
+24K	/usr/share/gnome-remote-desktop
+12M	/usr/share/cups
+12K	/usr/share/vulkansc
+1.3G	/usr/share
+4.0K	/usr/lib64
+6.5G	/usr
+
+exit=0
+
+=== DOCKER ===
+Images space usage:
+
+REPOSITORY                         TAG                       IMAGE ID       CREATED        SIZE      SHARED SIZE   UNIQUE SIZE   CONTAINERS
+hitl-web                           latest                    2cd8bfd50514   44 hours ago   124MB     0B            123.9MB       1
+hitl-admin                         latest                    3285e062bda8   44 hours ago   223MB     0B            223.3MB       1
+ghcr.io/github/github-mcp-server   latest                    040c4e998100   2 days ago     72.7MB    0B            72.73MB       1
+hitl-backend                       latest                    18dc5dae747e   6 days ago     3.41GB    0B            3.411GB       3
+airs_exhibition_server_v7-airs     latest                    fa9079d53fe4   6 weeks ago    7.69GB    141.4MB       7.547GB       1
+python                             3.11-slim                 da047cb8f9d1   2 months ago   189MB     141.4MB       47.81MB       0
+alpine                             3.22                      14358309a308   4 months ago   12.8MB    0B            12.83MB       0
+alpine                             latest                    28bd5fe8b56d   5 months ago   13MB      0B            13.01MB       0
+cloudflare/cloudflared             latest                    12ff5c6992a9   5 months ago   96MB      0B            95.96MB       1
+nvidia/cuda                        12.4.1-base-ubuntu22.04   0f6bfcbf267e   2 years ago    348MB     0B            347.9MB       0
+nvidia/cuda                        12.2.2-base-ubuntu22.04   1a8a738e81d4   3 years ago    341MB     0B            340.9MB       0
+
+Containers space usage:
+
+CONTAINER ID   IMAGE                                     COMMAND                   LOCAL VOLUMES   SIZE      CREATED        STATUS                  NAMES
+e5d8d3808aa8   d5f0f89a3b6f                              "caddy run --config …"    2               4.1kB     44 hours ago   Up 44 hours             hitl-web-1
+35ea646dc024   f4ded3db030c                              "docker-entrypoint.s…"    0               4.1kB     44 hours ago   Up 44 hours             hitl-admin-1
+ff831e1ef6b5   ghcr.io/github/github-mcp-server:latest   "/server/github-mcp-…"    0               4.1kB     46 hours ago   Up 46 hours             quizzical_galois
+35f5cc9bc852   hitl-backend                              "bash -c '\n    set -…"   1               98.3kB    5 days ago     Exited (0) 4 days ago   hitl-train
+6dcec38bc8e8   hitl-backend                              "bash -c '\n    set -…"   1               12.3kB    5 days ago     Exited (0) 5 days ago   hitl-eval
+b8d8268f19dc   hitl-backend                              "uvicorn backend.app…"    1               32.8kB    6 days ago     Up 3 days (healthy)     hitl-backend-1
+a9562c435529   cloudflare/cloudflared:latest             "cloudflared --no-au…"    0               4.1kB     10 days ago    Up 3 days               hitl-tunnel
+1960dafeeb9f   airs_exhibition_server_v7-airs            "/app/entrypoint.sh"      1               98.3kB    6 weeks ago    Created                 airs-exhibition-v7
+
+Local Volumes space usage:
+
+VOLUME NAME                                                        LINKS     SIZE
+3ce65e3661269af269cc7cd2de4bf6004d6bc2bcd9b1f115f0bc224879916e7d   1         0B
+61cb0677ab6f021ca7f4e561095e7d11284aadfa3699354091b17e3700ce91a3   0         0B
+8de6fbe8024ecc0e7c3b81881b6cdd5608141415734c7e69a8e5328f988b3b0a   1         0B
+ac6e136eaaf8d316f10bfef578770b48916650c21d0e509bb1cbdeae6a5a2759   0         0B
+cc2cc0affe71eaefc689fa3989098ae36c35f32332bb070869cd029b60e499f0   0         0B
+cce4723b5073cf008877597385691f346e634f417d652e4d659bad8528817d92   0         0B
+hitl_caddy-config                                                  1         929B
+airs_exhibition_server_v7_airs_runtime                             1         630.3MB
+c7331b7fccbefab59c014f40cb379a1095a2d153a65c846b9e459b2c94901b58   0         0B
+dfa8dbdaf2954fa9fd8c0ef5c0bfa3950155c1e59988aec66baa3a0460c9277c   0         0B
+hitl_backend-data                                                  1         86.02kB
+hitl_caddy-data                                                    1         143B
+196c3001b58b9181334e77d396e60f539a99e46aa5de5adee5c026496bad6485   0         0B
+
+Build cache usage: 2.141GB
+
+CACHE ID       CACHE TYPE     SIZE      CREATED        LAST USED      USAGE     SHARED
+wbiy2moharns   regular        181MB     24 hours ago   24 hours ago   1         false
+kva1f1oqil1f   regular        75.4MB    24 hours ago   24 hours ago   1         false
+zgi5233mo8a0   regular        258MB     24 hours ago   24 hours ago   1         false
+umlbo9ezw1nf   regular        831MB     24 hours ago   24 hours ago   1         false
+30y4tpe8phmq   regular        73kB      24 hours ago   24 hours ago   1         false
+bodgb8pv1xuw   regular        271MB     24 hours ago   24 hours ago   1         false
+rjnmaflakpsa   regular        6.66MB    24 hours ago   24 hours ago   1         false
+rps7n5dh8xwh   regular        4.13kB    24 hours ago   24 hours ago   1         false
+oubzz4ivzd50   regular        8.29kB    24 hours ago   24 hours ago   1         false
+6scfmrdgyz0t   regular        718kB     24 hours ago   24 hours ago   1         false
+z3gtbg7ploas   source.local   8.19kB    24 hours ago   24 hours ago   1         false
+zdxpmjymc5la   regular        39.5MB    24 hours ago   24 hours ago   1         false
+71p07bq3r7na   source.local   4.1kB     24 hours ago   24 hours ago   1         false
+nxzyj5a7nb0e   regular        20.9kB    24 hours ago   24 hours ago   1         false
+x73guv7ilb6r   source.local   360kB     24 hours ago   24 hours ago   1         false
+d8iampfd3s7d   regular        477MB     24 hours ago   24 hours ago   1         false
+
+exit=0
+
+=== SNAP REVISIONS ===
+Name                       Version                         Rev    Tracking         Publisher    Notes
+bare                       1.0                             5      latest/stable    canonical**  base
+core22                     20260410                        2437   latest/stable    canonical**  base,disabled
+core22                     20260824                        2955   latest/stable    canonical**  base
+core24                     20260410                        1643   latest/stable    canonical**  base,disabled
+core24                     20260824                        2124   latest/stable    canonical**  base
+firefox                    158.0-2                         9057   latest/stable/…  mozilla**    disabled
+firefox                    159.0-1                         9137   latest/stable/…  mozilla**    -
+firmware-updater           0+git.64c41a0                   262    1/stable/…       canonical**  -
+firmware-updater           0+git.2d77dfe                   258    1/stable/…       canonical**  disabled
+gnome-42-2204              0+git.4982e7b-sdk0+git.69b626a  263    latest/stable/…  canonical**  -
+gnome-46-2404              0+git.b31ceab-sdk0+git.f0723a0  164    latest/stable    canonical**  disabled
+gnome-46-2404              0+git.b31ceab-sdk0+git.f80dd8b  168    latest/stable    canonical**  -
+gtk-common-themes          0.1-81-g442e511                 1535   latest/stable/…  canonical**  -
+mesa-2404                  25.2.8-snap288                  1839   latest/stable    canonical**  -
+snap-store                 0+git.5534399d                  1468   2/stable/…       canonical**  disabled
+snap-store                 0+git.476c121a                  1489   2/stable/…       canonical**  -
+snapd                      2.77.1                          28254  latest/stable    canonical**  snapd,disabled
+snapd                      2.78                            28332  latest/stable    canonical**  snapd
+snapd-desktop-integration  0.9                             391    latest/stable/…  canonical**  -
+
+exit=0

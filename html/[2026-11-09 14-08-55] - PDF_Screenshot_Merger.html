@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Penggabung Bukti Follow & Like - PDF</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- jsPDF CDN untuk konversi langsung ke PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#16a34a',
+              600: '#15803d',
+              700: '#166534',
+              800: '#14532d',
+              900: '#052e16'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+      }
+      .page-break {
+        page-break-after: always;
+        break-after: page;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- Header Banner -->
+  <header class="bg-gradient-to-r from-brand-900 via-brand-800 to-emerald-900 text-white py-6 px-4 shadow-md">
+    <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight flex items-center gap-2">
+          📄 PDF Bukti Follow & Like
+        </h1>
+        <p class="text-emerald-200 text-sm mt-1">
+          Jagat Aroma Surabaya &times; The People's Pleasure
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <label class="cursor-pointer bg-white/10 hover:bg-white/20 border border-white/30 text-white px-4 py-2 rounded-xl text-sm font-medium transition shadow-sm backdrop-blur-sm flex items-center gap-2">
+          <span>📁 Pilih Semua Foto Sekaligus</span>
+          <input type="file" id="batch-input" multiple accept="image/*" class="hidden">
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-4xl mx-auto w-full p-4 sm:p-6 flex-1 flex flex-col gap-6">
+
+    <!-- Notification Toast / Banner -->
+    <div id="toast-message" class="hidden transition-all duration-300 p-4 rounded-xl text-sm font-medium border flex items-center justify-between">
+      <span id="toast-text"></span>
+      <button onclick="hideToast()" class="text-lg font-bold ml-4 leading-none">&times;</button>
+    </div>
+
+    <!-- Urutan Panduan -->
+    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+      <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">
+        Urutan Dokumen yang Ditentukan:
+      </h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-medium">
+        <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg p-2.5 text-center">
+          <span class="block font-bold text-sm text-emerald-600 mb-0.5">1</span>
+          Follow @jagat.aroma
+        </div>
+        <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg p-2.5 text-center">
+          <span class="block font-bold text-sm text-emerald-600 mb-0.5">2</span>
+          Like Post @jagat.aroma
+        </div>
+        <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg p-2.5 text-center">
+          <span class="block font-bold text-sm text-emerald-600 mb-0.5">3</span>
+          Follow @thepeoplespleasure
+        </div>
+        <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg p-2.5 text-center">
+          <span class="block font-bold text-sm text-emerald-600 mb-0.5">4</span>
+          Like Post @thepeoplespleasure
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 Slots Kartu Upload & Preview -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+      <!-- Slot 1 -->
+      <div class="slot-card bg-white rounded-2xl border-2 border-dashed border-slate-200 hover:border-emerald-500 transition-all p-4 flex flex-col justify-between shadow-sm relative group" id="slot-container-0">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold">
+            Halaman 1
+          </span>
+          <span class="text-xs font-semibold text-slate-600">Follow Jagat Aroma</span>
+        </div>
+
+        <div class="preview-area min-h-[220px] bg-slate-50 rounded-xl flex flex-col items-center justify-center p-3 text-center border border-slate-100 overflow-hidden relative" id="preview-box-0">
+          <div class="empty-state flex flex-col items-center">
+            <svg class="w-10 h-10 text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            </svg>
+            <span class="text-xs text-slate-400 font-medium">Klik untuk upload bukti Follow Jagat</span>
+          </div>
+          <img id="img-preview-0" class="hidden max-h-56 w-auto object-contain rounded-lg shadow-sm">
+        </div>
+
+        <div class="mt-3 flex items-center gap-2">
+          <label class="flex-1 cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-xl text-center text-xs font-medium transition">
+            Pilih Gambar
+            <input type="file" accept="image/*" class="hidden" onchange="handleSingleUpload(event, 0)">
+          </label>
+          <button onclick="clearSlot(0)" class="px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition">
+            Hapus
+          </button>
+        </div>
+      </div>
+
+      <!-- Slot 2 -->
+      <div class="slot-card bg-white rounded-2xl border-2 border-dashed border-slate-200 hover:border-emerald-500 transition-all p-4 flex flex-col justify-between shadow-sm relative group" id="slot-container-1">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold">
+            Halaman 2
+          </span>
+          <span class="text-xs font-semibold text-slate-600">Like Jagat Aroma</span>
+        </div>
+
+        <div class="preview-area min-h-[220px] bg-slate-50 rounded-xl flex flex-col items-center justify-center p-3 text-center border border-slate-100 overflow-hidden relative" id="preview-box-1">
+          <div class="empty-state flex flex-col items-center">
+            <svg class="w-10 h-10 text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+            </svg>
+            <span class="text-xs text-slate-400 font-medium">Klik untuk upload bukti Like Postingan Jagat</span>
+          </div>
+          <img id="img-preview-1" class="hidden max-h-56 w-auto object-contain rounded-lg shadow-sm">
+        </div>
+
+        <div class="mt-3 flex items-center gap-2">
+          <label class="flex-1 cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-xl text-center text-xs font-medium transition">
+            Pilih Gambar
+            <input type="file" accept="image/*" class="hidden" onchange="handleSingleUpload(event, 1)">
+          </label>
+          <button onclick="clearSlot(1)" class="px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition">
+            Hapus
+          </button>
+        </div>
+      </div>
+
+      <!-- Slot 3 -->
+      <div class="slot-card bg-white rounded-2xl border-2 border-dashed border-slate-200 hover:border-emerald-500 transition-all p-4 flex flex-col justify-between shadow-sm relative group" id="slot-container-2">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold">
+            Halaman 3
+          </span>
+          <span class="text-xs font-semibold text-slate-600">Follow The People's Pleasure</span>
+        </div>
+
+        <div class="preview-area min-h-[220px] bg-slate-50 rounded-xl flex flex-col items-center justify-center p-3 text-center border border-slate-100 overflow-hidden relative" id="preview-box-2">
+          <div class="empty-state flex flex-col items-center">
+            <svg class="w-10 h-10 text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
+            </svg>
+            <span class="text-xs text-slate-400 font-medium">Klik untuk upload bukti Follow TPP</span>
+          </div>
+          <img id="img-preview-2" class="hidden max-h-56 w-auto object-contain rounded-lg shadow-sm">
+        </div>
+
+        <div class="mt-3 flex items-center gap-2">
+          <label class="flex-1 cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-xl text-center text-xs font-medium transition">
+            Pilih Gambar
+            <input type="file" accept="image/*" class="hidden" onchange="handleSingleUpload(event, 2)">
+          </label>
+          <button onclick="clearSlot(2)" class="px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition">
+            Hapus
+          </button>
+        </div>
+      </div>
+
+      <!-- Slot 4 -->
+      <div class="slot-card bg-white rounded-2xl border-2 border-dashed border-slate-200 hover:border-emerald-500 transition-all p-4 flex flex-col justify-between shadow-sm relative group" id="slot-container-3">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold">
+            Halaman 4
+          </span>
+          <span class="text-xs font-semibold text-slate-600">Like The People's Pleasure</span>
+        </div>
+
+        <div class="preview-area min-h-[220px] bg-slate-50 rounded-xl flex flex-col items-center justify-center p-3 text-center border border-slate-100 overflow-hidden relative" id="preview-box-3">
+          <div class="empty-state flex flex-col items-center">
+            <svg class="w-10 h-10 text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+            </svg>
+            <span class="text-xs text-slate-400 font-medium">Klik untuk upload bukti Like Postingan TPP</span>
+          </div>
+          <img id="img-preview-3" class="hidden max-h-56 w-auto object-contain rounded-lg shadow-sm">
+        </div>
+
+        <div class="mt-3 flex items-center gap-2">
+          <label class="flex-1 cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-xl text-center text-xs font-medium transition">
+            Pilih Gambar
+            <input type="file" accept="image/*" class="hidden" onchange="handleSingleUpload(event, 3)">
+          </label>
+          <button onclick="clearSlot(3)" class="px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition">
+            Hapus
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Tombol Aksi Download PDF -->
+    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div>
+        <h3 class="font-bold text-slate-800 text-base">Siap Ekspor Dokumen?</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Dokumen akan otomatis diformat ke ukuran A4 berorientasi portrait.</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+        <button onclick="generatePDF()" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold px-6 py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+          </svg>
+          <span>Download PDF Gabungan</span>
+        </button>
+
+        <button onclick="printDirectly()" class="px-4 py-3 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-medium transition flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H9v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+          </svg>
+          <span>Cetak / Cetak Cepat</span>
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Area Rahasia Khusus Cetak Browser (Print Fallback) -->
+  <div id="print-area" class="hidden"></div>
+
+  <script>
+    // State Penyimpanan 4 Gambar (Base64)
+    const slotImages = [null, null, null, null];
+    const slotTitles = [
+      "Bukti 1: Follow @jagat.aroma",
+      "Bukti 2: Like Postingan @jagat.aroma",
+      "Bukti 3: Follow @thepeoplespleasure",
+      "Bukti 4: Like Postingan @thepeoplespleasure"
+    ];
+
+    // Fungsi Notifikasi UI
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast-message');
+      const text = document.getElementById('toast-text');
+      text.innerText = message;
+      if (isError) {
+        toast.className = "p-4 rounded-xl text-sm font-medium border flex items-center justify-between bg-rose-50 text-rose-800 border-rose-200";
+      } else {
+        toast.className = "p-4 rounded-xl text-sm font-medium border flex items-center justify-between bg-emerald-50 text-emerald-800 border-emerald-200";
+      }
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 5000);
+    }
+
+    function hideToast() {
+      document.getElementById('toast-message').classList.add('hidden');
+    }
+
+    // Handler Unggah 1 Gambar per Slot
+    function handleSingleUpload(event, index) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        setImageToSlot(index, e.target.result);
+        showToast(`Gambar berhasil dimasukkan ke Halaman ${index + 1}!`);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Masukkan data gambar ke UI
+    function setImageToSlot(index, dataUrl) {
+      slotImages[index] = dataUrl;
+      const previewBox = document.getElementById(`preview-box-${index}`);
+      const emptyState = previewBox.querySelector('.empty-state');
+      const img = document.getElementById(`img-preview-${index}`);
+
+      emptyState.classList.add('hidden');
+      img.src = dataUrl;
+      img.classList.remove('hidden');
+
+      const container = document.getElementById(`slot-container-${index}`);
+      container.classList.remove('border-dashed', 'border-slate-200');
+      container.classList.add('border-solid', 'border-emerald-500');
+    }
+
+    // Hapus Gambar dari Slot
+    function clearSlot(index) {
+      slotImages[index] = null;
+      const previewBox = document.getElementById(`preview-box-${index}`);
+      const emptyState = previewBox.querySelector('.empty-state');
+      const img = document.getElementById(`img-preview-${index}`);
+
+      img.src = '';
+      img.classList.add('hidden');
+      emptyState.classList.remove('hidden');
+
+      const container = document.getElementById(`slot-container-${index}`);
+      container.classList.remove('border-solid', 'border-emerald-500');
+      container.classList.add('border-dashed', 'border-slate-200');
+    }
+
+    // Batch Upload: Pilih 4 Foto sekaligus dari Galeri
+    document.getElementById('batch-input').addEventListener('change', function(e) {
+      const files = Array.from(e.target.files).slice(0, 4);
+      if (files.length === 0) return;
+
+      files.forEach((file, idx) => {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+          setImageToSlot(idx, event.target.result);
+        };
+        reader.readAsDataURL(file);
+      });
+
+      showToast(`${files.length} foto berhasil diunggah secara berurutan!`);
+    });
+
+    // Helper Image Loader untuk mendapatkan ukuran natural
+    function loadImage(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "Anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = url;
+      });
+    }
+
+    // Fungsi Utama: Ekspor ke PDF dengan jsPDF
+    async function generatePDF() {
+      const activeImages = slotImages.map((img, i) => ({ img, title: slotTitles[i] })).filter(item => item.img !== null);
+
+      if (activeImages.length === 0) {
+        showToast("Harap masukkan setidaknya satu foto bukti terlebih dahulu!", true);
+        return;
+      }
+
+      showToast("Sedang menyusun dan merender PDF...");
+
+      try {
+        const { jsPDF } = window.jspdf;
+        // Format A4 Portrait: 210 x 297 mm
+        const doc = new jsPDF({
+          orientation: 'portrait',
+          unit: 'mm',
+          format: 'a4'
+        });
+
+        const pageWidth = 210;
+        const pageHeight = 297;
+        const margin = 12;
+        const maxWidth = pageWidth - (margin * 2);
+        const maxHeight = pageHeight - (margin * 2) - 14; // cadangan ruang header / label
+
+        for (let i = 0; i < activeImages.length; i++) {
+          if (i > 0) {
+            doc.addPage();
+          }
+
+          const { img, title } = activeImages[i];
+          const imgObj = await loadImage(img);
+
+          // Header Label
+          doc.setFontSize(11);
+          doc.setTextColor(22, 101, 52); // Emerald Green
+          doc.setFont("helvetica", "bold");
+          doc.text(title, margin, margin + 4);
+
+          // Sub-keterangan
+          doc.setFontSize(8);
+          doc.setTextColor(100, 116, 139);
+          doc.setFont("helvetica", "normal");
+          doc.text(`Halaman ${i + 1} dari ${activeImages.length}`, pageWidth - margin, margin + 4, { align: 'right' });
+
+          // Hitung rasio gambar agar tidak terdistorsi
+          const imgWidth = imgObj.naturalWidth;
+          const imgHeight = imgObj.naturalHeight;
+          const imgRatio = imgWidth / imgHeight;
+          const targetRatio = maxWidth / maxHeight;
+
+          let renderW, renderH;
+          if (imgRatio > targetRatio) {
+            renderW = maxWidth;
+            renderH = maxWidth / imgRatio;
+          } else {
+            renderH = maxHeight;
+            renderW = maxHeight * imgRatio;
+          }
+
+          // Letakkan gambar persis di tengah
+          const posX = margin + (maxWidth - renderW) / 2;
+          const posY = margin + 8 + (maxHeight - renderH) / 2;
+
+          doc.addImage(img, 'JPEG', posX, posY, renderW, renderH, undefined, 'FAST');
+        }
+
+        // Unduh File
+        doc.save("Bukti_Follow_Like_JagatAroma_TPP.pdf");
+        showToast("File PDF berhasil dibuat dan langsung diunduh!");
+      } catch (err) {
+        console.error(err);
+        showToast("Terjadi kendala saat merender PDF: " + err.message, true);
+      }
+    }
+
+    // Fungsi Alternatif: Cetak Browser / Simpan PDF Asli
+    function printDirectly() {
+      const active = slotImages.filter(Boolean);
+      if (active.length === 0) {
+        showToast("Unggah foto terlebih dahulu sebelum mencetak!", true);
+        return;
+      }
+
+      const printArea = document.getElementById('print-area');
+      printArea.innerHTML = '';
+
+      slotImages.forEach((img, i) => {
+        if (!img) return;
+        const pageDiv = document.createElement('div');
+        pageDiv.className = 'p-6 flex flex-col items-center justify-center min-h-screen page-break';
+        pageDiv.innerHTML = `
+          <h2 style="font-size: 16px; font-weight: bold; margin-bottom: 12px; color: #166534;">${slotTitles[i]}</h2>
+          <img src="${img}" style="max-height: 85vh; max-width: 90vw; object-fit: contain; border-radius: 8px;" />
+        `;
+        printArea.appendChild(pageDiv);
+      });
+
+      window.print();
+    }
+  </script>
+</body>
+</html>

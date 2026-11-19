@@ -1,0 +1,583 @@
+# MANDAT ORKESTRASI UJANG — SKETCHBOOK UNIVERSE
+## Gameplay-first parallel execution, strict dependency, verifiable backup, partner handoff
+
+**Tanggal instruksi: 31 Oktober 2026.**
+**Target handoff: 1 November 2026 WIB.**
+
+Ujang, ini instruksi eksekusi, bukan permintaan brainstorming atau membuat plan tanpa implementasi.
+
+Gw mengubah cara kerja dari satu task kecil per giliran menjadi **eksekusi terkoordinasi lintas workstream secara paralel**. Gunakan kemampuan delegasi Hermes, tetapi terapkan dependensi dan ownership file secara ketat. Jangan pernah membiarkan dua worker menjadi mutator untuk file yang sama pada saat bersamaan.
+
+**PRIORITAS UTAMA ADALAH GAMEPLAY.** Tujuan awalnya adalah membuat versi Sketchbook Universe yang benar-benar playable, memiliki alur HITL lengkap, memperlihatkan gambar siswa dalam dunia game, dan siap diintegrasikan partner PA. Setelah gameplay inti stabil, lanjutkan perbaikan visual, animation, progression, dan regression.
+
+Jangan menganggap semua keputusan PA yang masih berstatus usulan otomatis disahkan. Mandat ini mengizinkan implementasi dan validasi prototype berdasarkan requirement eksplisit Owner, bukan perubahan status CHANGELOG akademik.
+
+## 0. ATURAN MUTLAK
+
+1. **Baca source sebelum bekerja.** Audit repository asli, AGENTS.md, instruksi Hermes, NOW, INDEX, changelog teknis repo, kode gameplay, existing tests, serta bukti branch dan deployment. Jangan menebak arsitektur dari nama folder.
+2. Gunakan `parsing-optimize` sesuai mekanisme native Hermes yang tersedia. Jika tidak tersedia, laporkan dan gunakan analisis dependency/file map yang setara, bukan pura-pura sudah menjalankannya.
+3. **Delegasikan pekerjaan.** Orchestrator bertanggung jawab atas arsitektur, kontrak lintas worker, dependency graph, penggabungan patch, QA independen, Git/backup, dan pelaporan. Jangan diam-diam mengerjakan seluruh source sendirian.
+4. **Worker visual gunakan `gemini-3.8-flash` melalui routing Hermes yang tersedia.** Periksa ID model dan akses router terlebih dahulu. Jika routing gagal, laporkan dan pilih fallback berdasarkan konfigurasi yang benar-benar ada. Jangan mengklaim Gemini digunakan jika tidak.
+5. **Worker logic/gameplay gunakan worker subagent coding/reasoning** yang cocok untuk physics, state machine, React, TypeScript, integrasi dan testing. Tentukan dari router Hermes aktual.
+6. Buat file ownership matrix dan dependency DAG sebelum spawn mutator. Maksimal satu writer per file, satu integrator yang menggabungkan hasil, serta reviewer independen.
+7. Hindari perubahan besar pada satu file bersama secara bersamaan. Bila modul terlalu terpusat, lakukan refactor kontrak terlebih dahulu, kemudian pisahkan pekerjaan.
+8. Setiap worker wajib menerima kontrak input/output, files owned, files read-only, acceptance tests, batasan, dan format evidence.
+9. Jangan mengubah model classifier partner, database/dashboard partner, atau kontrak backend secara sepihak.
+10. Jangan melakukan destructive reset/rebase, force push, overwrite branch, menghapus backup lama, mengubah kredensial, atau mengganggu production.
+11. **Setiap checkpoint laporkan ke Owner.** Jangan hanya bilang "sedang menunggu worker". Berikan bukti perubahan, tes yang berjalan, tes gagal, next dependency, dan status backup.
+12. Kerjakan mandiri secara berkelanjutan selama runtime Hermes memungkinkan. Saat context/session/worker limit tercapai, simpan checkpoint yang dapat dilanjutkan, bukan mengulang dari nol atau menyebut pekerjaan selesai.
+13. Jangan melakukan infinite retry. Setiap kegagalan harus dianalisis penyebabnya, diperbaiki, diuji ulang, lalu dicatat. Jika blocker eksternal, lanjutkan workstream independen.
+14. Hasil akhir harus dapat di-review dan di-rollback secara nyata, bukan sebatas `npm run build` PASS.
+
+---
+
+## 1. GATE P0 — AUDIT GIT, SOURCE, BACKUP, DAN DEPLOYMENT SEBELUM MUTASI
+
+**JANGAN SPAWN MUTATOR SEBELUM GATE INI LOLOS.**
+
+Informasi laporan sebelumnya:
+
+- Repository yang pernah dilaporkan: `https://github.com/lustresense/hitl-momo.git`.
+- Branch gameplay sebelumnya: `visual/react-stage-preview`, commit `8f9e553`.
+- Baseline popup/Momo sebelumnya: `d0c1c35`.
+- Branch Momo terbaru: `feat/momo-state-motion`.
+- Commit lokal terbaru yang dilaporkan: `be7c8b2`.
+- Tag yang dilaporkan: `backup/momo-state-motion-be7c8b2`.
+- Bundle incremental/full dilaporkan ada di `/home/user_06/projects/backups/sketchbook-react-visual-first/`.
+- Live dev dilaporkan pada `dev.momominum.tech` via WSL port `5555`.
+- Duplicacy revision terakhir yang disebut: Rev26, tetapi snapshot tersebut BELUM membuktikan bundle `be7c8b2` sudah tersimpan offsite.
+- `CHANGELOG.md` teknis repository versi `0.0.11` terpisah dari CHANGELOG keputusan PA.
+- Laporan terbaru sebelumnya menyebut live dev sudah memuat dialog Momo terbaru, tetapi **tidak memuat bukti remote GitHub sudah memiliki `be7c8b2`**.
+
+Periksa secara nyata:
+
+- `pwd`, `git status`, `git branch -vv`, `git worktree list`, `git remote -v`, `git log --oneline --decorate`.
+- Fetch remote secara aman, lihat semua branch relevan dan graph hubungan commit.
+- `git ls-remote` untuk branch/tag yang relevan.
+- Pastikan apakah commit `be7c8b2` reachable dari branch remote. Jangan hanya mengecek apakah SHA ada secara lokal.
+- Identifikasi apakah branch terbaru berisi perubahan gameplay, popup, kamera, dan Momo secara utuh, atau source masih tersebar di worktree yang belum terintegrasi.
+- Periksa isi bundle, manifest, checksum, dan kemampuan `git bundle verify`.
+- Periksa snapshot Duplicacy paling baru, cakupan path, serta lakukan restore sampel yang mewakili commit/bundle terkini. Jadwal backup tidak sama dengan backup berhasil.
+- Catat exact source commit yang menghasilkan assets live. Verifikasi bahwa live bukan build dari source yang berbeda.
+- Simpan baseline code, build artifacts, dan konfigurasi nonrahasia yang diperlukan untuk pemulihan. Jangan memasukkan `.env`, credential, atau secret ke bundle dokumentasi.
+- Cek kapasitas disk dan kelayakan pembuatan worktree/bundle sebelum memulai banyak worker.
+
+**Otorisasi backup untuk task ini:** jika `be7c8b2` belum ada di GitHub, amankan commit tersebut ke **branch remote non-main yang sesuai**, melalui push normal non-force setelah verifikasi identitas remote dan backup lokal. Owner memang meminta pengamanan GitHub. Jangan merge ke `main` atau mengubah release production.
+
+Setelah push, verifikasi ulang remote SHA, jangan hanya mencatat exit code `git push`.
+
+Sebelum mutasi baru, buat immutable baseline tag/ref, full Git bundle, incremental bundle bila relevan, manifest SHA256, dan uji verifikasi. Siapkan rollback procedure dan tunjukkan bahwa backup mencakup commit yang benar-benar akan diedit.
+
+Jika remote push atau backup gagal, **STOP source mutation**, diagnosis dan laporkan blocker. Jangan mempertaruhkan baseline terbaru.
+
+**Output P0 wajib:**
+
+- Repo URL dan `origin` aktual.
+- Local HEAD dan remote HEAD masing-masing branch terkait.
+- Jawaban eksplisit apakah `be7c8b2` sudah ada di GitHub, dan bukti SHA.
+- Baseline source yang akan dikembangkan.
+- Backup refs, bundle paths, checksums, hasil verify dan restore.
+- Current live deploy provenance.
+- Status PASS/FAIL P0.
+
+---
+
+## 2. TUJUAN PRODUK YANG HARUS DIKEJAR
+
+Sketchbook Universe adalah game 2D literasi AI untuk siswa SMP kelas 7–9. Hirarki desainnya:
+
+**Interaksi → Gameplay/Storyline → Edukasi.**
+
+Core loop tidak boleh berubah:
+
+**Siswa menggambar → Top-3 prediksi + confidence → Accept/Correct/Override → label akhir/behavior → objek masuk dunia game → konsekuensi gameplay → logging/event.**
+
+Redraw adalah recovery/revisi gambar, **bukan** keputusan HITL keempat.
+
+Momo adalah pendamping text bubble, bukan pembuat objek, bukan chatbot, tanpa suara, NLP, LLM, atau percakapan bebas.
+
+**Requirement penting terbaru Owner:**
+
+> Siswa harus merasa bahwa objek yang masuk ke dunia adalah HASIL GAMBAR MEREKA SENDIRI, bukan sekadar template objek bawaan yang dipilih oleh hasil label klasifikasi.
+
+Artinya gameplay perlu mendukung representasi visual coretan siswa yang asli, mempertahankan identitas goresannya sepanjang transisi Draw → World.
+
+Label hasil keputusan siswa menentukan semantik/perilaku objek sesuai level; label tidak otomatis mengganti seluruh visual gambar menjadi aset default.
+
+Ini target prototype. Solusi teknis dipilih melalui audit source dan pengujian. Jangan menganggap pixel-perfect physics atau deformable bodies wajib. Visual asli bisa menggunakan raster transparan/texture dari stroke, sementara collider memakai geometri sederhana yang stabil.
+
+Bila implementasi saat ini sudah mendukung sebagian pipeline, gunakan yang ada. Jangan rewrite tanpa bukti.
+
+---
+
+## 3. SCOPE KEPUTUSAN/REQUIREMENT YANG DIPRIORITASKAN
+
+Audit seluruh requirement berikut terhadap implementasi aktual. Jangan membuat ulang fitur yang sudah berfungsi, tetapi buktikan tidak regresi.
+
+### A. Game loop dan objek siswa
+
+Terkait `D-20261026-07/09/10/11`, `D-20261027-04`, dan core HITL aktif.
+
+- Canvas pada Drawing Screen.
+- Stroke, erase, undo, redo, redraw.
+- Gambar tetap tersedia saat evaluasi Top-3.
+- Top-3 + confidence mock yang jujur.
+- Accept, Correct, Override sebagai tindakan berbeda.
+- Commit hasil keputusan yang valid, idempotent, tidak melahirkan dua objek akibat double click/re-entry.
+- Redraw tidak membuat objek baru.
+- Coretan asli dipakai sebagai tampilan objek dalam game.
+- Label akhir digunakan oleh gameplay resolver.
+- Animasi objek muncul/jatuh secara natural dari area gambar ke world.
+- Placement benar-benar terhubung ke world coordinates.
+- Collider sesuai kebutuhan puzzle dan sinkron dengan visual.
+- Kesalahan penempatan, collision dan fail bisa dipulihkan.
+- Objek tidak menghilang, terduplikasi atau berubah menjadi template tanpa alasan.
+- Tidak memberlakukan limit 1/2/3 objek hanya berdasarkan nomor level. Jika ada batas engine aktual, dokumentasikan sebagai batas prototype dan jelaskan alasannya.
+
+**Jangan membuat daftar label model partner sendiri.** Gunakan manifest yang tersedia, dan tandai kekosongannya sebagai dependency partner.
+
+### B. Tiga level yang benar-benar playable
+
+Terkait `D-20261027-02`, `D-20261029-01/03`, dan keputusan aktif progresi literasi.
+
+- **Level 1:** tantangan horizontal/sobekan, siswa membutuhkan objek untuk membangun jalan atau pijakan, bukan hanya melompat menyeberang tanpa konsekuensi gambar.
+- **Level 2:** tantangan vertikal/menara/lipatan, membutuhkan penalaran posisi, ketinggian atau penyusunan objek.
+- **Level 3:** tantangan hazard/kabut/rute aman, membutuhkan keputusan lebih kritis berdasarkan konteks objek.
+- Tantangan ketiga level harus berbeda secara gameplay, tidak sekadar jurang yang ukurannya bertambah.
+- Periksa collider/physics, goal conditions, failure path, retry, object reuse dan win state masing-masing level.
+- Pastikan Level 1 dapat lanjut Level 2, Level 2 dapat lanjut Level 3, dan Level 3 mencapai Summary.
+- Pastikan refresh/re-entry/route navigation tidak menimbulkan softlock.
+- Tidak boleh auto-win melalui timer/teleport palsu.
+- Jangan menambah restriction objek yang bertentangan dengan kebebasan pengguna menggambar.
+- Pertahankan artwork StageWorld SVG yang telah dipilih Owner. Scene overview bukan playable Level 4.
+- Level 1 start tidak boleh ter-crop. Level 3 jangan tampak box-in-box. World harus berskala dengan collision coordinates.
+- Jangan tampilkan kontrol slideshow/debug pada student gameplay.
+
+**Kesulitan model per level merupakan tanggung jawab bersama.** Worker frontend jangan mengubah confidence atau sengaja membuat classifier salah untuk "menaikkan level". Partner bertanggung jawab atas model/dataset. Game designer/frontend bertanggung jawab atas tantangan puzzle dan konsekuensi label dalam level.
+
+### C. Prediksi dan kesiapan integrasi model partner
+
+Terkait kontrak model partner, `D-20261027-03/04/05`.
+
+- Buat atau rapikan adapter prediksi yang memisahkan MOCK dari REAL.
+- Pertahankan flow async loading, error, timeout, retry/cancel sesuai arsitektur aktual.
+- Jangan menambahkan delay prediksi palsu untuk animasi.
+- Contract input harus menjelaskan format gambar, preprocessing antarmuka, dimensi, encoding, transparansi/normalisasi, dan hal mana yang masih menunggu kesepakatan partner.
+- Contract output harus menjelaskan Top-3, confidence, label IDs/aliases, provenance, serta bentuk error.
+- Jangan mengarang confidence atau kelas model untuk menyebut pipeline REAL telah selesai.
+- Siapkan mock fixtures yang deterministik untuk QA berbagai level, label valid, label unsupported, error, dan ambiguity.
+- Jangan mengubah dataset atau classifier partner.
+- Mapping label akhir ke Solid/Danger harus mengikuti konteks level dan desain puzzle, bukan dianggap prediksi model AI.
+- Jangan mengunci contoh `tangga: Solid` atau `tali: Danger` sebagai aturan universal di luar level.
+- Bedakan frontend events dengan persistence/logging backend milik partner.
+
+### D. UI Drawing, Top-3, Momo dan kamera
+
+Terkait `D-20261029-02/04`, revisi `D-20261030-01/02/03/04`.
+
+Preserve atau benahi berdasarkan source terbaru:
+
+- Background dot-grid global untuk halaman interior, cover hijau tetap pengecualian.
+- Toolbar Gambar, Hapus, Mundur, Maju di kanan tengah.
+- Kamera floating di kiri bawah, tidak meluncur dari tengah.
+- Hapus hanya UI katalog DEMO placeholder yang menghalangi, bukan vocabulary/domain level.
+- Top-3 adalah floating popup pada Drawing Screen yang sama, bukan fullscreen page.
+- Siswa masih melihat gambarnya ketika menilai prediksi.
+- Momo DRAW berada kiri atas; PROBE berada tepat di samping popup, REDRAW kembali kiri atas.
+- Pergerakan Momo satu target, tidak ada perpindahan kedua akibat perubahan ukuran panel.
+- Tidak ada overlap Momo/popup, dukung reduced-motion.
+- Dialog Momo natural dan kontekstual, termasuk "Hmm... ini gambar apa, ya?" pada PREDICTING.
+- Tidak ada loading card besar duplikatif.
+- Provenance `DEMO / PREDIKSI SIMULASI` jujur ketika memakai mock.
+- Jangan mengubah posisi/konsep visual yang sudah diterima Owner hanya untuk mengejar estetika worker.
+
+**Visual Momo layang-layang belum dikunci.** Owner sedang memikirkan desain karakter. Gunakan aset Momo existing; buat implementasi mudah mengganti visual nanti. DILARANG menebak bentuk final, ekor, ekspresi, atau mengganti maskot tanpa aset/instruksi Owner.
+
+### E. Animasi, polish dan Level Summary
+
+- Audit animasi objek masuk/jatuh, objek diletakkan, collision, win/fail, pergantian antarlevel.
+- Pastikan animasi punya makna dan tidak menyamarkan hasil interaksi siswa.
+- Hindari perubahan layout yang menyebabkan kamera, Momo, dan objek meluncur dari posisi salah pada first frame.
+- Pertahankan visual papercraft/sketchbook dan prinsip less-is-more.
+- Perbaiki animasi yang secara objektif patah, overlap, double transition, atau tidak sinkron dengan physics.
+- Summary harus menampilkan status level dan memberi jalur next/retry yang berfungsi. Lanjutkan pesan refleksi literasi AI yang ringkas sesuai progress level.
+- **Format visual final Summary dan animasi Momo mendekat BELUM dikunci.** Jangan mengambil opsi popup/orange screen/Momo cutscene sebagai keputusan final. Boleh memperbaiki fungsi Summary dengan presentasi minimal/reversible, tanpa membuat desain baru sebagai final produk.
+- Jangan mengimplementasikan lore Kabut Penghapus atau tingkat kesalahan Momo secara paksa jika masih berupa opsi belum disetujui.
+
+### F. MediaPipe/NUI
+
+- Audit implementasi NUI yang benar-benar ada, bukan ikon gesture saja.
+- UI tutorial dan jalur kamera yang disyaratkan tetap menjadi target produk.
+- Periksa apakah Draw/Probe/Place/Play sudah punya pemisahan input state sehingga satu gesture tidak memicu dua aksi.
+- Jangan mengklaim real camera PASS tanpa tes fisik/perangkat nyata.
+- Pertahankan fallback pointer/keyboard untuk Playwright dan handoff partner.
+- Pekerjaan NUI yang tidak bisa dilakukan tanpa hardware ditandai jelas sebagai blocker atau belum terverifikasi, tidak boleh menghambat handoff gameplay/mock yang sudah usable.
+
+### G. Hal yang tidak boleh diseret ke batch gameplay-first
+
+- Redesign total onboarding/tutorial bifold yang sudah dikunci.
+- Membuat chatbot/voice untuk Momo.
+- Mengganti engine KAPLAY hanya karena ada preferensi eksploratif terhadap pure JS.
+- Melatih classifier.
+- Mendesain schema database/dashboard partner.
+- Implementasi besar fitur Superadmin, sekolah, invitation, survei, atau authentication dari kandidat historis.
+- Mengubah proposal atau CHANGELOG keputusan PA.
+- Mengunci seluruh ide historis yang hanya pernah diusulkan AI.
+
+Inventarisasikan area tersebut sebagai deferred/out-of-scope untuk batch ini, bukan menghapusnya dari proyek.
+
+---
+
+## 4. DEPENDENCY DAG WAJIB
+
+Bentuk dependency graph konkret setelah audit repo.
+
+Urutan logis yang harus dipertahankan:
+
+```text
+P0  Remote verification + immutable backup + restore proof
+ |
+ v
+P1  Repository map + baseline E2E + acceptance inventory
+ |
+ v
+P2  Freeze shared contracts:
+    PredictionAdapter
+    DrawingSnapshot / SketchPayload
+    FinalLabel
+    GameplayObject
+    LevelBehaviorResolver
+    Event flow
+ |
+ +----------+-----------+------------+
+ |          |           |            |
+ v          v           v            v
+P3-A       P3-B        P3-C         P3-D
+Original   Game logic  Level       Visual/UI
+sketch     physics &   progression & motion
+pipeline   placement   puzzle
+ |          |           |            |
+ +----------+-----------+------------+
+            |
+            v
+P4  Integrated Draw -> HITL -> World -> Win
+ |
+ +----------+-----------+
+ |                      |
+ v                      v
+P5-A                   P5-B
+Partner contract       NUI audit + safe
+and mock/real adapter  fallback/regression
+ |                      |
+ +----------+-----------+
+            |
+            v
+P6  Real-browser QA / regression / UX temporal audit
+ |
+ v
+P7  Verified backup + push + handoff package
+```
+
+P3-D dapat dimulai lebih awal sebagai read-only UI audit dan isolasi asset yang tidak menyentuh source P3-A/B/C. Mutasi UI dimulai setelah kontrak komponen dibekukan.
+
+Jangan memperlakukan DAG ini sebagai bukti bahwa arsitektur repo sudah sesuai. Petakan ke modul nyata, tambahkan dependencies bila diperlukan.
+
+**Aturan:** worker boleh mulai paralel hanya jika seluruh upstream contract dependency sudah stable dan file ownership tidak overlap.
+
+---
+
+## 5. DELEGATION MATRIX
+
+Buat matriks nyata dengan columns:
+
+`worker | model | task | upstream deps | owned paths | read-only paths | interface contract | acceptance test | output artifact | status`.
+
+Role minimal:
+
+### Worker A — Gameplay domain, physics, collision
+Model: coding/reasoning worker.
+Owned area: aturan object lifecycle, behavior resolver, physics placement, collision dan fail/win yang diidentifikasi melalui audit.
+Tidak boleh mengubah UI presentation, global CSS, atau model adapter.
+Deliverable: gameplay logic, unit tests dan evidence loop.
+
+### Worker B — Original drawing to game object
+Model: coding/reasoning worker.
+Owned area: drawing snapshot serialization, visual texture/sprite conversion, coordinate mapping, lifecycle object visual.
+Tidak boleh mengedit source yang sama dengan Worker A. Jika ada satu file bersama, buat interface baru terlebih dahulu dan serahkan integrasi ke orchestrator.
+Deliverable: bentuk coretan siswa yang tetap dikenali pada world setelah label commit, beserta tes.
+
+### Worker C — Three-level progression & puzzle validation
+Model: coding/reasoning worker.
+Owned area: level configs / fixture / progression tests yang terpisah dari physics engine core.
+Tidak boleh mengubah behavior resolver Worker A secara concurrent.
+Deliverable: Level 1–3 masing-masing solvable, goal/fail/retry dan Next Level, dengan evidence browser.
+
+### Worker D — Visual, motion, transitions
+**Model: Gemini 3.8 Flash** via Hermes router jika tersedia.
+Owned area: CSS/visual component/assets yang diberikan secara eksklusif oleh orchestrator.
+Tidak boleh mengubah domain/game logic, API adapter, atau struktur physics.
+Deliverable: source UI, before/after screenshots dan video, responsive audit, reduced-motion audit.
+
+Jangan cuma meminta Gemini menyarankan desain. Worker visual harus mampu menerapkan perubahan dalam owned files yang memang sudah disetujui sebagai requirement. Kalau hasil perlu perubahan logic, tulis interface request ke orchestrator.
+
+### Worker E — Model adapter, contract and partner handoff
+Model: coding/reasoning worker.
+Owned area: adapter mock/real interface, data types, mock fixtures, contract tests dan dokumen handoff.
+Tidak boleh membuat model classifier baru atau mengarang label final partner.
+Deliverable: schema/interface contract, contoh payload berlabel ilustratif, test mock, dokumen integrasi partner.
+
+### Worker F — Independent QA/reviewer
+Model: reviewer independen dari penulis source; gunakan Playwright/browser runtime.
+Read-only terhadap fitur yang sedang diuji. Boleh memiliki owned tests/evidence files tersendiri.
+Deliverable: E2E, visual recordings, regression report, temporal motion traces, defects reproducer.
+
+**Max WIP:** batasi worker mutator aktif berdasarkan kapasitas CPU/memori dan kepemilikan file. Jangan membuka enam mutator sekaligus jika bottleneck integrasi membuat hasil bertabrakan. Optimalkan throughput yang benar, bukan jumlah subagent yang terlihat aktif.
+
+Orchestrator menjadi **satu-satunya integrator** untuk file shared dan hasil akhir.
+
+---
+
+## 6. IMPLEMENTASI BERTAHAP, BUKAN BIG-BANG MERGE
+
+Setiap workstream wajib:
+
+1. Membuat baseline test gagal atau reproduksi yang menunjukkan gap aktual.
+2. Membuat patch minimal yang menjawab requirement.
+3. Menambah regression test.
+4. Menjalankan test terkait source yang berubah.
+5. Melaporkan file yang disentuh.
+6. Mengirim patch/evidence ke orchestrator.
+7. Menunggu integration gate sebelum masuk ke file shared.
+
+Jika worker menghabiskan iteration cap tanpa patch, **status FAIL/INCOMPLETE**, bukan PASS.
+
+Setiap integration gate wajib menjalankan:
+
+- Tests modul yang berubah.
+- Typecheck dan lint.
+- Full unit suite.
+- Build/static export yang benar-benar digunakan deployment.
+- Browser smoke untuk route dan flow terdampak.
+- Full sequential three-level journey setelah merge lintas workstream.
+- Pengecekan tidak ada console error, broken asset, error request, missing JS chunk.
+- Pengecekan visual/geometry pada viewport yang relevan.
+- Regressions pada fitur yang sebelumnya diterima.
+
+Jika gate gagal, jangan terus menumpuk patch di atasnya. Isolasi regressions dan perbaiki berdasarkan bukti.
+
+**Checkpoint Git:** commit terpisah dan deskriptif setelah integration gate yang lulus. Simpan tag/ref dan Git bundle yang diverifikasi secara periodik. Push normal ke branch fitur yang diizinkan, lalu cocokkan remote SHA. Jangan menumpuk seluruh pekerjaan sampai akhir tanpa backup.
+
+Bila sebuah perubahan buruk, rollback ke checkpoint yang diketahui baik. Jangan melakukan reset destructive atau menimpa worktree lain. Gunakan revert/recovery branch/worktree baru secara aman setelah mengidentifikasi commits terkait.
+
+---
+
+## 7. ACCEPTANCE TEST YANG WAJIB
+
+### 7.1 Original sketch fidelity
+
+Gunakan beberapa input sketsa berbeda yang sengaja tidak sempurna. Setelah memilih label akhir:
+
+- Visual objek di game masih berasal dari stroke/snapshot siswa.
+- Transparansi dan crop sesuai.
+- Tidak ada stroke yang mendadak hilang.
+- Object position dan scale konsisten terhadap world.
+- Undo/erase sebelum submit tidak menghasilkan artefak lama.
+- Redraw tidak membuat phantom object.
+- Object cleanup tidak bocor ketika retry/next level.
+- Collider berfungsi walaupun visualnya gambar tangan.
+- Aturan label akhir dan kategori gameplay tetap benar.
+- Jalur alternatif unsupported/empty drawing ditangani tanpa crash.
+
+Jangan memalsukan hasil tes dengan screenshot dari satu objek fixture saja. Pertahankan perbedaan mock fixture dan input pengguna sebenarnya.
+
+### 7.2 HITL decisions
+
+Uji Accept, Correct, Override untuk Level 1, 2, 3 dengan fixture deterministik.
+
+Pastikan:
+
+- Rank dan confidence tampil sesuai fixture, tanpa angka berubah karena UI.
+- Correct benar-benar memilih kandidat alternatif.
+- Override benar-benar menghasilkan label akhir sesuai input/selection yang tersedia.
+- Commit hanya sekali.
+- Redraw sebagai recovery.
+- Tidak ada state stale setelah kembali dari EVALUATING.
+- Object behavior mengikuti final label, bukan selalu rank 1 model.
+- UI membedakan MOCK dan REAL.
+
+### 7.3 Gameplay
+
+Untuk setiap level:
+
+- Start valid tanpa crop dan collider tidak menjerumuskan pemain.
+- Objek bisa masuk ke dunia melalui alur menggambar dan keputusan.
+- Objek memengaruhi penyelesaian puzzle.
+- Placement bekerja dalam koordinat yang tepat.
+- Physics/collision konsisten dengan visual.
+- Win lewat kondisi game yang benar.
+- Fail/retry tidak menimbulkan softlock.
+- Progress Next Level berhasil.
+- Level 3 mencapai Summary.
+- Browser reload dan navigasi tidak menghasilkan state fatal.
+- Tidak ada bypass dari autoplay/teleport yang membuat objek siswa tidak diperlukan.
+
+### 7.4 Visual & motion
+
+Rekam frame/video, bukan screenshot final saja:
+
+- Momo tetap satu target saat PROBE.
+- Kamera stationary sejak frame pertama Drawing Screen.
+- Top-3 tidak menyapu/menutupi Momo.
+- Animasi objek konsisten antara posisi canvas, fall, placement dan physics.
+- Tidak ada dua animasi berbeda yang berebut transform elemen sama.
+- No overflow atau accidental horizontal scroll.
+- Tidak ada giant loading panel baru.
+- Responsive minimal `1920x1080`, `1366x768`, `1280x720`.
+- Reduced-motion diperiksa.
+- Dot-grid interior tidak bocor ke cover hijau.
+- Onboarding tutorial existing tidak mengalami regresi animasi stack → spread → flip → bifold.
+
+### 7.5 User input & provenance
+
+- Keyboard/pointer fallback playable.
+- Audit state gesture/NUI yang ada.
+- Bila kamera fisik tidak dapat diakses, tandai **NOT VERIFIED**, bukan PASS.
+- Bila model partner REAL belum terkoneksi, tandai **MOCK**, bukan REAL.
+- Bila backend logging belum terkoneksi, tandai **adapter/frontend event ready**, bukan database integrated.
+
+### 7.6 Handoff browser
+
+Gunakan test browser sungguhan melalui Playwright dengan recording dan trace. Jangan hanya DOM assertion.
+
+Sediakan minimal satu video lengkap:
+`Level 1 -> Level 2 -> Level 3 -> Summary`.
+
+Sediakan video per level yang membuktikan siswa menggambar, memilih keputusan, objek dari sketsa masuk dunia, placement, dan penyelesaian puzzle.
+
+Jika jalur tertentu tidak bisa dilalui, tulis blocker dan repro, jangan mengedit test agar lolos dengan cara bypass gameplay.
+
+---
+
+## 8. HANDOFF PARTNER HARUS TERSEDIA WALAUPUN POLISH BELUM SEMPURNA
+
+Buat folder handoff yang portable dan tidak berisi secret.
+
+Deliverable wajib:
+
+1. `README_PARTNER_HANDOFF.md` yang menjelaskan cara menjalankan build, branch, commit, current features, dan known limits.
+2. `MODEL_INTEGRATION_CONTRACT.md` yang menjelaskan input gambar, preprocessing frontend, output Top-3/confidence, error/provenance, serta kontrak data yang **belum disetujui partner**.
+3. `LEVEL_LABEL_BEHAVIOR_MATRIX.md` berisi Level 1–3, label yang saat ini benar-benar digunakan fixture, perilaku gameplay, asset/texture, collider serta apakah label itu didukung model partner atau **BELUM DIKONFIRMASI**.
+4. Mock prediction adapter yang dapat diganti REAL tanpa rewrite gameplay.
+5. Test command dan hasil test terbaru.
+6. Git branch/SHA dan tautan preview yang bisa diakses partner jika deployment tersedia.
+7. Bukti progression L1→L2→L3→Summary.
+8. Daftar blocker prioritas P0/P1/P2 dan pertanyaan spesifik yang hanya partner bisa jawab.
+9. Catatan batas ownership frontend/model/backend agar partner tidak mengerjakan ulang fitur yang bukan miliknya.
+10. Known gaps seperti NUI camera hardware atau integrasi model asli yang belum terbukti.
+
+Jangan mengarang struktur endpoint, confidence, jumlah kelas, preprocessing ukuran final, atau daftar kelas model partner jika source/data belum tersedia. Usulkan kontrak versioned dan tandai bagian yang membutuhkan kesepakatan dua pihak.
+
+Partner **tidak boleh diwajibkan menunggu visual Momo layang-layang final** untuk mulai mengintegrasikan classifier.
+
+---
+
+## 9. AUTONOMOUS CONTINUATION DAN CHECKPOINT REPORTING
+
+Target waktu handoff adalah **1 November 2026**, tetapi deadline tidak boleh menyebabkan status palsu.
+
+Jalankan backlog sampai semua acceptance criteria yang dapat dieksekusi benar-benar PASS, atau ada external blocker/resource limit yang tercatat. Jika Hermes runtime tidak mendukung eksekusi terus-menerus, siapkan mekanisme resume nyata sesuai scheduler/checkpoint yang tersedia. Jangan mengklaim bisa bekerja 24/7 kalau session/scheduler belum dikonfigurasi.
+
+Setiap checkpoint ke Owner wajib menggunakan format:
+
+```text
+CHECKPOINT <ID>
+Timestamp WIB:
+Orchestrator / workers aktif:
+Model worker masing-masing:
+Baseline git/branch/SHA:
+Dependency gate:
+Workstream PASS / IN PROGRESS / BLOCKED / FAIL:
+Files changed:
+Tests and exact results:
+Browser/video evidence:
+Backup tag/bundle/remote status:
+Potential regressions:
+Next integration step:
+Owner decision required (only if truly needed):
+```
+
+Update NOW/INDEX Hermes sesuai SOP. Jaga versioning changelog **repository teknis** tetap kumulatif dan benar, tanpa mengedit CHANGELOG keputusan PA dari Project Sources ChatGPT.
+
+Jangan berhenti setelah mengirim plan. Setelah P0 dan kontrak selesai, langsung mulai mutasi terdelegasi sesuai dependency DAG.
+
+Jika owner belum merespons tetapi pekerjaan sudah diberi otorisasi di prompt ini, teruskan task independen yang aman. Jangan berulang kali meminta konfirmasi untuk perbaikan yang masuk scope. **Namun jangan mengunci desain yang belum dipilih, mengubah production, atau merge ke main tanpa izin tersendiri.**
+
+---
+
+## 10. TARGET SELESAI DAN PRIORITAS JIKA WAKTU TERBATAS
+
+Urutan prioritas:
+
+**P0 — WAJIB SEBELUM SOURCE EDIT**
+- Remote GitHub dan backup source terakhir diverifikasi.
+- Baseline rollback aman dan bisa dipulihkan.
+- Branch kerja terisolasi.
+- Repo/source/dependency mapping dan test baseline.
+
+**P1 — WAJIB UNTUK HANDOFF PARTNER**
+- Level 1–3 benar-benar bisa dimainkan berurutan.
+- Draw→Top-3→Accept/Correct/Override→Final Label→Game Object berjalan.
+- Visual objek mempertahankan gambar siswa atau, jika gagal, blocker reproduktif yang eksplisit dengan source/evidence.
+- Solid/Danger/behavior resolver pada konteks level valid.
+- Placement, collision, fail/retry, win/next tidak softlock.
+- PredictionAdapter MOCK jujur dan kontrak REAL siap disepakati.
+- Partner handoff docs dan evidence playable.
+- Source aman di GitHub remote branch, bundle verified, dan backup offsite status dilaporkan apa adanya.
+
+**P2 — LANJUTKAN SETELAH P1 STABIL**
+- Peningkatan animasi objek/transition.
+- Polish UI gameplay dan Summary yang tidak mengunci pilihan desain final.
+- Audit/rework NUI sejauh bisa dibuktikan dengan hardware dan runtime yang tersedia.
+- Responsive, accessibility, visual regression, first-frame temporal QA.
+- Defect cleanup dan optimisasi yang tidak merusak baseline.
+
+**DEFERRED, BUT NOT FORGOTTEN**
+- Desain visual final Momo layang-layang menunggu aset/keputusan Owner.
+- Bentuk Summary final menunggu keputusan Owner.
+- Model training, database, dashboard dan analisis partner.
+- Fitur historis admin/survei/onboarding yang tidak menjadi dependency handoff gameplay besok.
+
+Jika P1 tidak seluruhnya selesai pada deadline, tetap serahkan **versi integration-ready terbaik yang terbukti**, dengan blocker jujur dan rollback aman. Jangan menyebut semua target selesai hanya karena build lolos.
+
+---
+
+## 11. PROTOKOL DEPLOY
+
+- Jangan sentuh production.
+- Jangan ubah Cloudflare Tunnel atau port dev 5555 di tengah pekerjaan.
+- Gunakan isolated preview/staging untuk browser QA.
+- Simpan backup deploy terakhir yang dilaporkan stabil.
+- Jangan menimpa static `out/` live tanpa artifact provenance dan rollback rehearsal.
+- Jika Owner belum mengotorisasi deployment batch baru, serahkan verified branch + preview/handoff terlebih dahulu.
+- GitHub push ke branch non-main untuk backup source **diizinkan dalam mandat ini**, setelah preflight dan backup lokal; no force.
+- Jangan menyamakan GitHub push dengan cloud Duplicacy snapshot. Keduanya harus dilaporkan dan diverifikasi terpisah.
+
+---
+
+## 12. LAPORAN AKHIR YANG GW HARAPKAN
+
+Berikan:
+
+- Matrix requirement asli Owner → source → worker → hasil → bukti.
+- Diagram DAG aktual dan ownership matrix aktual.
+- Penjelasan perubahan game yang terlihat oleh siswa.
+- Bukti coretan asli siswa masuk game.
+- Bukti gameplay tiga level, progression, fail/retry dan Summary.
+- Pembedaan label classifier vs behavior gameplay.
+- Hasil QA unit/typecheck/lint/build/browser, beserta yang belum dites.
+- Video asli yang dapat ditinjau.
+- Git commit graph, SHA terbaru, remote verification, tags, bundle verify dan status restore Duplicacy.
+- Paket handoff untuk partner.
+- Known gaps dan keputusan desain yang masih menunggu Owner.
+
+**Mulai dari P0 sekarang, lalu langsung orkestrasi implementasi. Jangan re-plan tanpa eksekusi, jangan kerja sendirian, jangan mengubah status keputusan PA, jangan menabrakkan worker, dan jangan mengklaim selesai tanpa evidence.**

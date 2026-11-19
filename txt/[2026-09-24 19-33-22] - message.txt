@@ -1,0 +1,283 @@
+ini notes pertemuan 2 '
+
+
+Add tag
+All changes saved
+
+
+
+
+00:14 In between, so make sure to ask questions if you have. We also have the homework on this week, so if you want to know how to do the homework, make sure to listen until the end. Right. So, Shun, over to you.
+00:49 Hi, everyone. Welcome back to the ZCI world. So today is session two. I'm really glad that we have around- ... 5.6 thousand people. Yeah, so my name is Shun Takezawa, and as Aki introduced me, I am today's instructor.
+01:25 So let's get on to the lecture. Before we get into the lecture about NumPy, I'm going to do a few announcements. And this is a recap from last session, which was session one, and here are the course tools we are using for this course. So please bookmark these since we're using so many times since-
+01:44 ... Omeka Campus is for submitting your all the assignments and Slack, there's all the announcements is going to be posted, and student guide, and Google Drive, and so on. Yeah. Please bookmark it.
+02:19 Okay. And in this Slack community, we are seeing quite lots of posts that says, "Let's join the WhatsApp group." So, please just note that we do not have an official WhatsApp group, and the WhatsApp groups in Slack is not our official group here-
+02:33 ... for we are not responsible for any problems that occurs outside of our community. So, yeah, which is like WhatsApp groups. So, yeah, please be careful about it.
+03:08 And please change your Slack display name. Please make sure to your Slack name, Slack display name, matches to your Omen Campus account name. Since we cannot check if it's you or not, if your name doesn't match, you may lose your results. So, please change it. Move
+03:33 on. Office hours. We are hosting office hours, which are aimed to help and ask any questions regarding the courses or et cetera. And yeah, we are hosting...
+03:38 From... Sorry, this is not this week. We-
+03:41 Yeah.
+04:16 And this is not mandatory, so just if you have any questions or if you want any help from our TAs, you can join anytime. And so, yeah. Also, there is an office hours by past outstanding student, and I believe that there are already quite a few office hours by outstanding students. So, the- Go, Bill, let's go.
+04:34 In the student guide, you can check the schedule for office hours and the lecture too. So, please keep your eye on it.
+04:46 And one more thing is that we have uploaded our TAs self-introduction slides in the...
+05:11 Oops. Google Drive in this student guide. So if you are curious about who we are, and we brought some comments. So yeah, please check it out. Let's go back to the slides.
+05:46 So, what we've learned, what we've covered last session, session one, was starting with what is Matzou Labs, and what we are doing, and what our program is. And we had a message from Professor Matzou to everyone, and we've watched a lecture video why we learn data science, and of course, lots of-
+05:59 ... and so on. So if you haven't watched the recordings, or if you haven't submitted your attendance survey, I recommend you to do so.
+06:34 So let's kick off today's session. Again, my name is Shun Takezawa, and I am a student in New Zealand, living in New Zealand, and I joined Matz Lab in the end of 2024. And I also took the GCI course in Japan in early 2024 and got a certification like this, which is in a Japanese version, but yeah. And my hobby is playing cello and yeah.
+06:57 So today's lecture is about efficient data manipulation using NumPy. And our schedule is done in here. But yeah, so next we are going to watch a lecture video, but I'm planning to...
+07:12 be coming back in every, like, five minutes to do a quick hands-on exercise. So, please stay tuned and stay near in front of your desk. So, yeah.
+07:19 This is the horse roller maps, and we are in the second.
+07:54 Yeah. So, today's overview is firstly, what is NumPy, and what is a Python library, and what is NumPy going to cover, and NumPy functions such as data manipulation using 1D arrays and 2D arrays. So, there is keywords, universal function, broadcasting, indexing, slicing, access, and so on.
+08:03 So, today's materials is in the Google Drive.
+08:12 You can go to the number three, picture materials.
+08:16 Session two.
+08:27 Yeah. And please, I recommend you to open the notebook, the second one.
+08:49 We will be using the notebook for the exercise, so I'm going to need you to open this. And for those who are new to Google Cloud, and I believe that a lot of you may, and...
+09:24 You... I think you need to do a little process there. So if you're first time using Colab, if you double-click that link in the Google Drive, you need to click "Connect to more apps", "Open with", and "Connect more apps". And you need to search for Colab or Colaboratory.
+09:36 And click and install the Colab app to open the notebook.
+09:39 It's too old.
+09:46 I'm going to be taking a moment. And if you can... If you open...
+09:59 You should be seeing the screen like this. And sorry, I'll try to open my notebook through...
+10:08 
+10:12 Yep.
+10:18 Ini grup Mersuwo ini siapa aja? Ada Tengker, kan?
+10:29 Anjir, dikasih tutorial kayak workshop gitu, tak rekam aja. Malas aku. Pak Nef belajar. Iya.
+11:04 And just bigger. And if you open this notebook, you might actually want to copy in your own drive since it's... I'm not sure if you need to do this, but I recommend you to- Nah, email. -file and save a copy in drive so that you can make your copy in your own drive. Nah, email. Ya. Ya, email. Pak. So, that was it.
+11:19 Nah, grup Mat Sui itu nggak ada, toh? Aku dikirim. Sudah, aku kirim grup. Lecture video. So, yeah, I'll come back in around like five to six minutes. Ya. Dan itu menurutku ya.
+11:37 We will begin lecture. Jangan begitu, ya. Kalo kayak gitu, kayak kataku, itu kan kayak kataku, si Ibu. Si Ibu kan, tapi ini ada, ini ada karepe, Cucu. Terlalu lurus saja itu.
+12:05 The manager data in Python. Then, we will look at one dimensional- Bukan. Ini, ini,
+12:12 ini. How about this? Ya, ya.
+12:22 We will begin lecture two on efficient data manipulation using NumPy.
+12:57 Throughout the next three lectures, we will look at different types of Python libraries that are often used for data science. This lecture will specifically focus on the NumPy library. First, I will introduce how to use NumPy to create ndarray, a convenient and useful way to store and manage your data in Python. Then, we will look at one-dimensional arrays to learn how NumPy behaves, such as universal functions that enable element-wise calculations without loops, broadcasting that allows operations on arrays
+13:32 of different shapes, aggregation functions to compute core statistics, and indexing that helps extracting individual values or entire sub-arrays for quick data reorganization or analysis. We will then look at the case of 2D arrays. When we extend to 2D, we will see how concepts such as axis and index specification become important. This class will focus on working with 1D and 2D arrays. We will not explore 3D or higher-dimensional arrays this time, and we'll skip more
+14:08 advanced topics like defining machine learning models or diving deep into linear algebra concepts. Before we get into NumPy, let's review some of the basics of Python grammar. First, variables were names that act as references to objects or values stored in memory. Whatever on the right side of the equals sign was stored into whatever was written on the left side of the sign, which can then be evaluated or referenced. Operators are symbols to indicate some kind of calculation between two variables. There are
+14:43 several types of operators, such as arithmetic operators and comparison operators. Collections are a type of data structure that stores multiple values in some organized structure. Depending on the structure, it can be categorized into ordered management, where order of the values matter, such as lists and tuples, and keyword management, where order does not matter. In particular, a list is a type of data structure that stores multiple values in sequential order. Each value is assigned an index,
+15:19 which indicates where the value is stored in that list. Two-dimensional lists can also be created as lists of lists. Similarly to lists, we can access specific values or elements by specifying the location using a process called indexing or slicing. Finally, for statements are a type of operation used to repeat the same process over multiple cases. What we loop over can be arbitrary. It can be some range, some list-like structure, and so on. Now, let's start by looking at what
+15:54 NumPy is for and how to get started with it. Data mining is often described as a process to discover and extract valuable insights from large datasets. Christy M is a framework which is used for smooth transition from understanding the business problem and the data itself, through data preparation and modeling, all the way to evaluation and expansion of our findings. The main goal here is to learn basic data manipulation using NumPy, so raw data can be transformed into a
+16:30 form that is ready for more advanced analyses later on. NumPy is a Python library suited for complex scientific computations. In Python, there are many kinds of libraries or collections of tools and functions that people can use to perform common tasks without having to write the code from scratch themselves. You can choose to use whichever library you want to use that best suits the task. NumPy is a library for handling large, multi-dimensional arrays using a data structure named numpy.ndarray.
+17:06 Using universal functions, it can handle intricate calculations without loops. NumPy is primarily written in C, which makes its operations very fast. Additionally, NumPy also offers a broad range of functions for scientific computing, so plenty of tools are at our disposal for exploring and analyzing data. For example, we can simply write some equals A plus B to add two arrays, which is much quicker than creating a new list, looping over every index, and appending the results. This simpl
+17:41 ity means there will be less time to spend on repetitive tasks and more time exploring the data. Now that we understand what NumPy is, let's begin using it. As a convention, NumPy is abbreviated as NP, which makes the code shorter and easier to read. To import NumPy into Python script, write import numpy as np. Using this abbreviation not only saves time when typing, but also helps keep the code clean and consistent. We can use NumPy's functions by typing np
+18:16 followed by a dot and the function name, then passing the object we want to process inside the parentheses. For example, if we want to create an array, simply write array underscore a equals np.array of 5, 6, 8. Here, array is the function being used and 5, 6, 8 is the list converted into a NumPy array. This straightforward syntax allows us to perform a wide range of operations on the data easily, while making the code cleaner and more efficient. It's important to remember that function
+18:52 are not something you need to memorize, but rather something you should look up when needed. Any library offers a vast array of functions to handle various tasks, and trying to remember all of them can be overwhelming. Instead, focus on understanding the core concepts and know how to efficiently find the functions you require. If there's a particular operation you'd like to try, don't hesitate to search for it in the official documentation or other reliable resources. Now, let's get into using NumPy for 1D arrays.
+19:03 I'll just stop- Guys ... here for a moment, and I think...
+19:24 NotaBia facing, uh, it cannot open this notebook. That, right? I think, yeah, I wasn't able to open this book too, so I'm just figuring out, um, this issue at the moment. So, um, yeah.
+19:59 Oh, yeah. So I'll just go back to the video, but, um, once that issue s- solved, resolved, um, I'll move on to the hands-on exercise. Before we dive into NumPy arrays, let's review Python's built-in data type called a list. A list is simply a collection of values enclosed in square brackets and separated by commas. For example, you can create a list like this. List A equals 0, 1, 2, 3, 4.
+20:34 While lists are versatile and easy to use, they aren't always the most efficient choice for numerical computations, especially when dealing with large datasets. This is where NumPy arrays come into play. In NumPy, arrays are handled using a data structure called numpy.ndarray. This ndarray is similar to a list, but is optimized for numerical computations and offers a lot more functions. To create an ndarray, use the np.array function and pass in a list.
+21:10 For example, we can pass the list, uh, from the previous slide to define it as an ndarray. With this ndarray, various NumPy functions can be applied to perform efficient computations on the data. Let's take a closer look at how lists compare to numpy.ndarray. While a list in Python is versatile and can store different types of values, this flexibility can cause a drawback when performing numerical computations, as operations between lists are often cumbersome and inefficient. In contrast, a Num
+21:44 Py.ndarray is designed to store elements of the same type, which not only assists smooth arithmetic operations, but also significantly enhance performance. Moreover, handling multidimensional data with lists requires nested structures that can quickly become complex and hard to manage. NumPy simplifies this process by efficiently managing multidimensional arrays through the concept of axes, allowing us to perform complex data manipulations with ease.
+21:51 Let's look at an example. Please open the notebook.
+21:55 So I think...
+22:18 That's not the best way, but I think I found a way to open the notebook, which is if you right-click this notebook and click "Open With" and open in the new tab, I think you're able to...
+22:21 open the notebook.
+22:40 Yeah. Yeah, I think that works. I'm not sure why you cannot that ways, but for now, please use that way to open the notebook. So I'll just...
+22:48 I'll do a little bit of things on for now and...
+23:06 So, at the start, you need to import the library. We're using just NumPy. So, please click this. You need to run the cell.
+23:09 To import NumPy.
+23:18 And I think it should be working.
+23:22 Yeah. Yeah.
+23:28 If you see this green check mark, that means...
+23:34 You're good to go. And...
+23:37 Yeah, I...
+23:41 And there we go.
+23:50 We are running a little bit out of time, so I'll...
+23:57 We'll go back to the lecture video for now. I'll coming back in...
+24:03 Like, few minutes.
+24:11 First, to handle NumPy, we need to import the library.
+24:15 There are two methods to import a library.
+24:29 You can import the entire library with an alias, such as import library name as alias, or you can import specific features from the library with from library name import feature name.
+24:37 Starting with the first method, it is common to import NumPy with the alias of v, so we will import it this way.
+24:50 You can also import specific modules or functions from a certain library. To do so, you can write from library name import module name.
+25:01 Here, we will import random module and linalg module. Here, linalg stands for linear algebra.
+25:07 Now, let's take a look at the code.
+25:30 First, let's look at how to create a NumPy ndarray. Any list-like structure, such as Python lists and tuples, can be converted into NumPy ndarray using np.array function. Take a look at the example. We first define a Python list and then convert it to array using np.array.
+25:45 To convert the ndarray back to list, we can use the to_list method. If A is a ndarray, we write A.to_list to convert it back to Python list.
+26:20 Why is NumPy so good at dealing with arrays? This is because NumPy's functions are universal. Universal functions, or Ufunc, in NumPy are essential for performing element-wise operations on arrays. A Ufunc operates on each element of a ndarray, allowing you to execute calculations efficiently without writing explicit loops. For
+26:55 example, if you have two arrays, A and B, adding them together using A plus B will produce a new array where each element is the sum of the corresponding elements in A and B. So if A is 2, 4, and B is 2, 1, the result will be 4, 5. This operation is not only concise, but also leverages NumPy's optimized performance because the plus operator automatically invokes the Ufunc np.add A, B. The same principle applies to other
+27:50 Functions. From exponential functions to trigonometric functions and much more. By leveraging these functions, we can handle a wide range of mathematical operations seamlessly, making the data processing tasks more streamlined and effective. Compare this with element-wise addition using Python lists. When you use the plus operator between two lists, it doesn't add the corresponding elements together. Instead, it concatenates the lists, combining them into a single list. That means that for addition
+28:13 , you need to use a for loop instead, making the code cumbersome. Moreover, trying to use other arithmetic operators like minus, times, or divide with lists will lead to errors. In contrast, with NumPy arrays, these operations are straightforward and efficient, thanks to universal functions.
+28:48 Let's go back to the notebook. To get ourselves more familiarized with NumPy, we will actually look at a publicly available data set and do simple analysis using NumPy. We will use a sample dataset from NOAA, which contains data of daily temperature and precipitation recorded at one of the weather observing stations. The data is structured in 2D table format. Each row represents one entry of data,
+29:09 and each column represents an attribute of that data, such as station name, elevation, latitude and longitude, recorded date, and recorded data. In this dataset, three data are recorded: maximum temperature, minimum temperature, and precipitation per day.
+29:21 We will load the dataset using a NumPy function, np.loadtxt function. Running the cell will download data and store it as variable raw.
+29:39 In the first half of this lecture, we will only use the data from the first week. Run the cell to select only the data from the first week. We will store the data as week1Tmax, week1Tmin, and week1PRCP.
+29:58 Like Python lists, the length of an one-dimensional array can be obtained using len function. A more common way in NumPy is to access the shape attribute, which returns the length per dimension of the array in array format.
+30:33 Now, let's look at some NumPy functions using the dataset. For example, the temperature and precipitation are measured in tenths of degrees Celsius and tenths of millimeters, respectively. However, it is more common to convert them to Celsius and millimeters, respectively. We can do so by dividing the array by 10. For example, running week1TMax/10 will divide each value in the array. Run the code, and you will see how the operation is universal.
+30:36 
+30:44 We can then calculate the temperature range, week1TMax-week1TMin.
+31:19 Other functions such as max, sum, mean, and standard deviation are also implemented in NumPy. One point to note is that NumPy treats division by zero slightly differently. In standard Python, trying to divide a number by zero led to ZeroDivisionError. However, in NumPy, this will result with an ndarray of int_0 or epid.inf to be precise.
+31:31 Represents infinity. This means that although the code will not terminate, you may experience issues when trying to do further analysis using the returned array.
+31:45 Other math functions are also computed universally. For example, one can convert skewed data using a log function. Converting back is also universal.
+32:20 So I want to look at the practice question in the notebook, which is practice question 2.1. So please open this section. And this question,
+32:56 asking us to create two one-dimensional empty dots in the array, and raise with the lengths of three, one with even numbers as elements and one with odd numbers elements. Then use the type function to confirm that they are type of empty dot in the array. So, yeah, I don't know why I didn't... But, yeah, so we want two arrays
+33:05 with even numbers and odd numbers. So we're just going to call it a even...
+33:13 This suggestion generated by AI is just sending me as a butt.
+33:19 Yeah. I'm going to make it red.
+33:30 Yeah, so I'm just going to call it even and odd, and two, four, and six, one, three, five.
+33:43 Damn. Try print. Even and print. Print odd.
+33:58 So there, it works fine. And what it's also asking me is use the type function to confirm that they are type of...
+34:06 np.NDArray. So, want to print type.
+34:10 Even. So, basically, yeah.
+34:12 Let's see how it goes.
+34:24 Yeah, it's a numpy in the array. So, yeah, it works. It's just, um...
+34:29 It's basic and... Yeah.
+34:33 And the second question...
+34:48 Is add the two arrays that you created in number one and confirm that it results in element-wise addition of the two arrays.
+34:53 So, we just need to add these. Let's see.
+35:02 Yeah. Print. Try even plus odd and see how it goes.
+35:19 So yeah, it seems like it's working as a elementwise addition. If we try a Python list, even like...
+35:26 2, 4, 6.
+35:33 I think they are talking about an 02, right?
+35:39 Yeah.
+35:45 If you're curious, just try every time, even an odd.
+35:59 I'm gonna see how it goes in Python list. That, and even plus odd.
+36:34 Yeah, so it works differently. You can see easily see the difference that for Python list, which is above, not that one, it's just adding the entire list. However, for NumPy arrays, it is adding the elements by elements, one plus two, three, and four plus three, seven, and six plus five, 11.
+36:36 
+36:50 Yeah. And for number three, it is about asking me to normalize the-
+37:25 Yeah. ... output a... When I mention array, the inputs are n- normalized. And this question is a little bit, um, more complicated, and I don't think I have a time to talk about in deeps. But, um, what I can tell is, um, yeah, you can give it a go if you're curious always. And it... What it's asking me, uh, us, is it's about a big
+37:27 vector and-
+37:31 
+37:52 You want to change the length of the vector, but you don't want to change its direction. So, yeah. That's basically what it's doing. Yeah. Let's see.
+38:03 And then next section is about indexing, so I'm going to go back to picture video again.
+38:38 Also universal. For example, computing A equals to A will compare each element of A with itself, resulting in true, true. Similarly, A equals to B compares each corresponding pair of elements from A and B, giving true, false. A greater than B will return false, true. These conditional operations are not only intuitive, but also highly efficient, especially for quick filtering and analyzing data based on specific criteria. Again,
+39:14 compare this with conditional operation using Python lists. When using Python lists, the operation will evaluate the entire list and return a single Boolean value. Next, I will explain broadcasting. Broadcasting is a powerful feature in NumPy to perform operations on arrays of different shapes by automatically adjusting their dimensions to be compatible. This means that when you add a scalar to an array, the scalar is extended to match the array's shape, enabling element-wise operations without the
+39:49 need for explicit loops. For instance, if you have an array A equals two, four, and you add a scalar three, the result is five, seven. This is because scalar three is extended into array three, three. The same concept applies to multiplication as well as other operations. Aggregate functions are essential tools in NumPy to summarize the data within an array into a single meaningful value. For example, if you have an array one, two, three, using NP max will return the maximum value of three.
+40:00 If you're looking to find the sum of all elements, NP sum will give you six. These aggregate functions enable you to quickly gain insights into your data.
+40:31 Now, let's look at broadcasting in practice. If you try multiplying a scalar with a Python list, it will return an error. However, in NumPy, the multiplication will be applied to each element. For example, if you do two times A, you will get the following result. This is equivalent to multiplying an array of twos.
+40:47 Note that broadcasting doesn't apply for all arrays. If you try multiplication between arrays with size five and size two, it will return an error. The length of either array must be one for broadcasting.
+41:22 Next, let's move on to another aspect of using NumPy arrays, indexing, which is used to extract specific values from a NumPy array. Suppose there is an array containing wind speed at some location, measured every 30 minutes. We can ask some questions, such as, how can we extract data at a certain time? How can we extract data within a range? And how can we extract data every 60 minutes? All these questions can be answered using indexing. Just like in Python
+41:57 lists, each element in a ndarray is assigned an index starting from zero on the left. To retrieve a particular value, simply specify its index within square brackets. For example, consider this array. Here, the element three is at index one. By accessing A1, you obtain the value three. Like Python lists, NumPy supports negative indexing. Starting from the right end of the array, we can count minus one, minus two, and so on. This
+42:33 feature is particularly useful when you need to access elements relative to the end of the array, which length may vary. You can also pass a list to specify multiple elements to retrieve from the array. Slicing is a type of indexing using colons. By specifying a slice in the format start colon end colon step, you can retrieve elements at regular intervals from the array. Here, the start indicates the beginning index, the end marks the position where the slice stops, and the step shows the interval between elements
+43:08 to extract. Note that the end index is exclusive, so that index is not included. In the example here, if you want to extract elements starting from index one up to index seven, taking every other element, you would use the slice one colon seven colon two. This slice retrieves the elements three, nine, and 15. You can abbreviate the start, end, and step. For example, abbreviating the step will default to a step equal to one. If you abbreviate the end as well,
+43:44 it will continue slicing up to the last element. If you abbreviate the start, it will start slicing from the first element. If you only specify the step, it will slice the entire array at the specified step. Going back to the first quiz, if you want to extract the data at 1:00 PM, you can index as A2. If you want data between 1:00 PM and 4:00 PM, but excluding 4:00 PM, you can index as A2 colon eight. If you want to extract data every 60 minutes,
+43:49 you can index it as A colon colon two.
+44:24 Now, let's look at the notebook. Go to section 2.3. In this section, we will use only the data from January 2010. As we just saw, we use square brackets to retrieve elements from an array or slice an array. For example, we can access the T max from January 1st with Jan T max zero. Keep in mind that the indexing in Python starts from zero. Using-
+44:37 ... a negative number will retrieve elements counting from the end. For example, T max from January 31st would be Jan T max minus one.
+44:44 You can also retrieve multiple elements regardless of its order as well.
+45:10 Next, let's look at slicing. As we saw in the slides, slicing uses square brackets with three specifications, the start, end, and step index. For example, we can access the Tmax from the first seven days using Jan Tmax 0:7 and calculate the average maximum temperature.
+45:21 Also, we can look at precipitation on every Friday using Jan PRSP 0:7.
+45:55 Let's move on to 2D arrays. We can actually reuse most of the concepts that we covered in 1D arrays. Just as we created a one-dimensional array earlier, a two-dimensional array can be formed by nesting lists within another list. This structure organizes data into rows and columns, or in mathematical terms, matrices. Each row can represent a data entry, and each column can represent an attribute. Note that in Python, you can write with line
+46:31 breaks, which helps improve readability, especially with larger datasets. As you may have imagined, universal functions in NumPy are extended to n-dimensional arrays. This means that you can perform element-wise arithmetic operations on multidimensional data just as effortlessly as you do with one-dimensional arrays. For example, consider two 2D arrays, A and B. When you add them together using A plus B, NumPy automatically adds each corresponding pair of elements, resulting in a new
+47:07 array where each element is the sum of the elements from A and B. This is the same for subtraction as well as other operations. Broadcasting is also applied, just like 1D arrays. This means that when operating a scalar with a 2D array, the scalar is extended to match the array's shape. When you operate with a 2D array with one dimension of size one, it will extend in that direction to match the dimensions. If array A is size three by one and array B is size two, then both arrays
+47:42 will be extended to match the dimensions of each other. This results in both arrays extended to shape three by two. Understanding the concept of axis is essential when working with multidimensional arrays in NumPy. An axis defines the direction along which operations are performed within an ndarray. For example, consider a one-dimensional array like the one on the left. Since there's only one dimension, the axis is zero, and any operation you perform will apply to the entire array. For a two
+48:04 -dimensional array like the one on the right, specifying axis zero means you are focusing on the rows. On the other hand, specifying axis one means the columns. This might be easier to understand when the arrays are written flat, especially for arrays with more than three dimensions.
+48:39 Aggregation is also almost the same for multidimensional arrays. The biggest difference is that arrays have more than one dimension, so you need to specify which dimension you want to apply the function. Imagine having a table where the rows represent subjects and the columns represent different students. You might wonder, "What are A and D's highest scores?" Or, "What are the highest scores for each subject?" Using aggregation functions, you can easily answer these questions if the dimension is specified correctly.
+49:14 If you just apply EPIMAX, you will get the maximum score of all students in all subjects. With multidimensional arrays, you can specify the axis to operate the function using the axis argument. By applying EPIMAXA axis zero, NumPy performs aggregation column-wise and returns the highest score for each student. If you change to EPIMAXA axis one, NumPy examines each row individually and returns the highest score in each subject.
+49:32 This applies to other functions as well, such as calculating the minimum, sum, mean, standard deviation, and more. Now, let's return to the notebook. Go to section 2.4.
+50:07 So I'm going to pause the Q&A moment, and I want us to do a practice question again for question 2.2 before we further into the arrays and the notebooks. And I think when I'm looking at these questions, I think
+50:42 a lot of you find it a little bit difficult and fast. I know there is a lot of information, and I think you don't need to understand everything for now. I think it is very hard to understand everything just listening one time. So I recommend you to maybe try to understand the
+51:04 question number one level, which is not that hard, I find. And then you can revise by watching recordings or slides.
+51:19 Okay. In this question, it's asking me to using the array January 15th that we built in the above.
+51:54 Create a new array, PMax Monday, Mon, that contains the maximum temperatures of all Mondays in January. As mentioned previously, January 1st is a Friday. So, we don't really have a lot of time, so I'll keep it. That's... Yeah. It's going to create TMax. Then, what you need to...
+52:29 think about in here is... So, AI is going to do it for me anyways, but, no, it's not what I want to do. You need to note that, in NumPy, I think it's in Python 2, the index doesn't start from one. Yeah, that's the one point. So, in this case, we want all the Mondays, and then the 3rd, January-
+53:01 ... starting from Mon- Friday. So, it's Friday, Saturday, Sunday, Monday. So, there is four days. But you don't want to put four in here, since it starts from zero. So, zero, one, two, three. So, you need to put three at first. Then, these-
+53:36 Thank you, covered. And here's the slicing. So, for the rows, um, the next slicing row is for the end, so we don't need it for now. Then, for steps, the, um, last element. The steps, you want all the max temperatures of all Mondays. Therefore, you want that to make it to every week, right? So, left.
+53:52 Seven days. That's it. Oh, I think you need to run these all, run all these. That was now, but it should be all done.
+54:27 Next question. It's a little bit... Seems like a little bit difficult, but it's not that hard. It's just asking me to calculate the average max temperature of all Mondays in January and standard deviation of all max temperature of all Mondays in January. Oh, and these hints are talking about the standard deviation, how do you get the formula, and what is going on.
+54:50 Something like that. But when you're using NumPy, you can skip these steps by just using a... I'm not sure if it covers, but anyways.
+54:55 Can you just... You can just use the...
+55:30 Oh, so full standard deviation, standard deviation, temperature, next, Monday. Monday. You can just use standard deviation, then T max Monday, so that, that just gives an answer for this question. And then-
+55:38 ... um, works for average mean, which is mean too. Um, yeah.
+56:13 So I'll move on to the next video. Here, we will look at 2D arrays, but the same thing applies to higher dimensional arrays as well. As explained, creating a 2D array in NumPy is almost identical to creating a 1D array by using epy.array function. However, there is also a reshape function which allows you to resize your array in the way you like. For example, instead of defining a three by two matrix from the beginning, you can first create a 1D
+56:49 array and then reshape into three by two. Note that the total number of elements have to match before and after the reshaping. Another useful aspect of reshaping is that you do not need to specify all axes. For example, in the same example, if you specify the first axis to have three rows, you already know the other axis will have two columns because the total number of elements is six. So you can just write minus one and NumPy will do the rest for you. Of course, if you try to specify-
+56:57 NumPy ... the first axis to have four rows, it will return an error because six is not divisible by four.
+57:20 Let's move on to section 2.4.2. Here, we will treat the entire Noah dataset as a 2D array. Math operations are the same for 2D arrays. It will be applied element-wise. If we divide the dataset by 10, this operation will be done universally.
+57:25 Move on to section 2.4.3.
+58:00 For multidimensional arrays, we call each dimension an axis. If the array is 2D, the first axis is the row and the second axis is the column. For different kinds of operations, you can specify the axis number to calculate that operation along a certain axis. For example, just epi.minx will return the smallest number in the dataset. However, writing np.minxaxis 0, we can access the lowest value for tmax, t
+58:04 min, and prcp, respectively.
+58:21 In such cases, the dimension of the array will be reduced. If you want to keep the dimensions as a 2D array, you set the keep dims argument to true. Now, let's return back to the slides.
+58:56 Continuing with this same example from before of a 2D array representing students' scores in different subjects, let's explore how to extract specific elements using indexing. You might wonder, what is student D's math grades? Or what are A, B, and C's grades in English and Spanish? For better understanding of indexing in 2D arrays, recall the flattened version of writing 2D arrays. To extract a specific element, you need to specify the index for all the
+59:32 axis. For 2D arrays, you need to pass two indexes separated by a comma. The first index will be used for the first axis or the row, and the second index will be used for the second axis, the column. You can also use negative indexing as well. You can extract multiple elements along an axis by using slicing. For example, you can write A zero, which is short for A zero colon, to extract only the first row of the array. Recall how the colon was used for slicing 1D arrays.
+1:00:07 So a colon without any specification of start or end index means to take all the elements along that axis. Similarly, if you want to extract column one from the array, you would write A colon one. For axis one and more, you cannot abbreviate the colon. Finally, you can slice along multiple axes to extract consecutive elements. In this example, we are extracting elements up to index one along axis zero and all elements after index one along axis one, resulting
+1:00:43 in two by three array. While basic indexing allows us to access elements using simple row and column numbers, there are times when we need to extract elements that are scattered across different positions within an array. Suppose we want to extract the elements two and 12 from this array. These elements are located at distinct positions. Two is in the first row, second column, while 12 is in the third row, fourth column. To achieve this, we can use advanced indexing. Depending on how we specify the index-
+1:01:18 So that's- ... we could either extract them in a single row or column. When working with multidimensional data, there are specific rules that help us extract elements located at various positions efficiently. The first rule is axis-wise indexing, meaning we specify indices for each axis separately. In a two-dimensional array, this means providing one set of indices for the rows, axis zero, and another set for the columns, axis one. The second rule, shape and position
+1:01:54 preservation, ensures that the structure of the output array matches the arrangement of the specified indices. This means that the extracted elements retain their relative positions based on how the indices were provided, maintaining the integrity of the data's structure. Lastly, the rule of omitting notation encourages us to simplify our indexing expressions by leveraging NumPy's broadcasting feature whenever possible. This allows for more concise and readable code. Let's look at each rule in more detail.
+1:02:29 The first rule, axis-wise indexing, means that we pass the indexes as lists, one for axis zero and another for index one, and so forth. In the example, two and 12 are located at index zero one and index two three, respectively. We organize them so that the indexes are stored in separate lists for each axis. As a result, A zero two, one three returns an array two 12. The second rule is shape and position preservation. This rule
+1:03:05 ensures that the shape and positions of the elements in the output array align with the indices you provide. For example, consider changing the indexing of the previous example so that its shape is one by two array. Now the output shape is also size one two, retaining the shape of the indexing. The third rule is omitting notation. Broadcasting applies to advanced indexing as well, so you can abbreviate the indexing to improve readability. For example, suppose we want to extract two non-consecutive elements
+1:03:40 along axis zero. We could specify axis zero for both elements, but we can just replace it with a single zero. Similarly, if we want to extract four elements as described in the slide, we can abbreviate both the indexes of axis zero and one. By shaping the index of axis zero and one, and index of axis one as a single row, broadcasting will handle this so that it automatically aligns their shapes and returns an array in two by two shape. Finally, of course, you
+1:04:16 can combine basic indexing and advanced indexing to extract elements from arrays in whatever way you wish. So if we go back to the quick quiz from earlier, the answer to the first question will be indexing the array at one three. To extract A, B, and C's grades in English and Spanish, we would combine basic and advanced indexing as shown in the slide. Let's take a look at the notebook again. Go to section 2.5.1.
+1:04:44 Indexing for 2D arrays is the same as indexing for 2D lists by using the same brackets. However, what's different is that you can use just one bracket with commas to extract a single element. Also, if you want to extract several rows along a certain axis, you need to use two square brackets and a nested structure.
+1:05:18 Oh, no, I didn't know that. application. If we want to extract elements at 0, 1, and 2, 1, we can specify 0 and 2 along axis 0 and 1 along axis 1. Depending how you write 0 and 2, the output will be either 2 by 1 array or 1 by 2 array. Next, if we want to extract elements at 2, 1, and 2, 3, we specify
+1:05:54 2 along axis 0 and 1 and 3 along axis 1. Now, if we want to extract elements at 0, 1, 0, 3, 2, 1, and 2, 3, we write 0, 2 along axis 0 and 1, 3 along 1. Here, we will need to be careful to write 0, 2 as 2 by 1 array and 1, 3 as 1 by 2 array. If we, for example, write both as a simple list, it will extract elements at 0, 1, and 2, 3.
+1:05:56 
+1:06:30 Since this way of writing is complex, especially for higher dimensional arrays, there is a function called nonby.x. Next, let's move on to slicing. Again, slicing in 2D is also similar to slicing in 1D. For example, x:5 will return the first five rows of x, the NOAA dataset. We can retrieve tmax and tmin on a three-day span using x::3:.
+1:07:06 In multidimensional arrays, we can use a single colon to skip a certain axis. For example, to retrieve tmin and prcp for all rows, we write x:-2:. Finally, let's talk about Boolean indexing. Boolean indexing allows us to filter elements based on a condition. For example, imagine we have a two-dimensional array, A, that looks like this. If we
+1:07:41 want to select elements that are divisible by three, we can apply the condition A%3=0. This condition creates a Boolean array where each element is true if it meets the condition and false otherwise. By using this Boolean array to index A, NumPy will return a one-dimensional array containing only the elements that satisfy the condition. This is helpful when you want to filter the elements that fulfill a certain condition from a large dataset. Let
+1:08:08 's look at an example of this using the notebook. Go to section 2.5.3. In the NOAA dataset, there are certain rows where prcp is equal to 9,999, which represents data that was not recorded correctly. We can find out by creating a Boolean array, x=999.9.
+1:08:46 You can also use Boolean indexing to restrict access to specific objects. You can also apply Boolean indexing along only specific other functions, such as ix function. Let's take a moment to recap what we've learned about NumPy this week. NumPy is an essential library for performing data manipulation efficiently in Python. We started by learning how to create an ndarray using the np.array function. We then explored
+1:09:22 how NumPy's functions are universal, letting us perform element-wise calculations without the need for loops. Broadcasting was another key topic, enabling us to operate on arrays of different sizes by applying and adjusting their shapes to match. Understanding indexing and the concept of axes in n-dimensional arrays was crucial, as it helped us extract specific elements or subarrays with ease. Aggregation functions are perfect for calculating statistics along each axis of our data. Whether it's finding
+1:09:42 the maximum value, calculating the sum, or determining the average, these functions help us summarize and interpret our data effectively. That concludes today's lecture. Yes, I can hear you. All right, everyone.
+1:10:17 So again, I think it might be a lot of information for, I think, most of you if you have not any good science or mathematics background. But again, just don't worry about it. Just keep revising and practicing. That would really help. And for now, we have actually two more practice questions.
+1:10:53 But we only have about 15 minutes left. So, and I've seen that some of you are thinking, like curious that how we can use these NumPy into actual...
+1:11:27 like data science skills and what I can do with the Python and all that type of question. And I really think that, for example, if we look at this question, in this question, it's asking me to standardize the data in here. And...
+1:12:02 Well, why, I think is, standardize these data helps in terms of machine learning. For example, in this data, we have temperature, maximum temperature, minimum temperature, and also participation, which is in milliliter or degrees. And these values are really
+1:12:13 different, and those, the value difference, like high or low, really...
+1:12:44 Effect in terms of machine learning. So, they're standardized, allow you to make all the scale or value to make it really easy to compare and... Yeah. So, yeah, and in this case, you standardize.
+1:13:05 Stata, all the rows are going to become, for example, the mean would become zero, and all the standard deviation would become one, so it's really easy to compare. And-
+1:13:40 We're talking about NumPy, and what NumPy does is it helps to calculate all those values and all those data really fastly than the Python coding. So that is why we are learning NumPy today. And we're going to cover more and deeps about data science and machine learning skills later sessions. But yeah, it is just the beginning.
+1:14:15 Those roadmaps. So yeah, I hope you stay in tune, and I really recommend you to revise these videos and pictures. I'm just going to go back to the slides. Then, the recap is we've learned creating an
+1:14:24 NDA using np.array and universal functions. And yeah.
+1:14:59 Just leave it at that since you've already given us too much information. And let me talk a little bit about course logistic thing, that we have assignment from today's session, from session two. So there are two types of assignments. There's homework and tender survey. Tender survey and homework. Tender survey is
+1:15:05 just same as session one. You need to-
+1:15:25 Submit them from Omni Campus. From Campus Link is- <|foreign_language|> ... and these are the October 8th, 11:00 AM UTC, which is two weeks from now.
+1:15:34 And no late submission for attendance survey, so make sure to submit and...
+1:15:38 To complete the course, you need to...
+1:15:45 Submit seven times, seven surveys minimum.
+1:15:58 And the other assignment is homework, and it's also due October 8th, same as, I think, the survey.
+1:16:14 And the homework material is on the Google Drive. Just here. And it-
+1:16:28 Talks about how to- ... check your answers and what to submit and where to submit. So, please refer it.
+1:16:34 Yes. Go check on, go check on, go check on.
+1:16:59 I think I have a little bit of time, so I can show you how to go to that page.    So you-  ... open your Omen Campus and log in.
+1:17:09 Yeah, this is the top page of our courses. And the...
+1:17:20 Bottom of the screen, you can see homework for session one and the click that...
+1:17:31 Then your screen will come up. And yeah, here is where you submit your Python code.
+1:17:39 And then code of your solution. And then submit.
+1:17:44 Go back.
+1:17:46 Choose size.
+1:18:21 And also, this is a reminder that there is a tool called Curie, and this Curie is our new tools that our AI assistant can answer your questions regarding course materials and lectures and all that things in terms
+1:18:31 of courses. So, if you can scan this QR code, that is to...
+1:18:47 Oops. And to log in, please use a same, um, ID as home and campus, which should be...
+1:18:49 
+1:18:57 Okay. And I think I'm gonna need swap server.
+1:19:21 But can you check and then type your question? Like, what is the difference between Python library and NumPy? Thanks.
+1:19:29 That would answer the question.
+1:19:35 Yeah. Let me see how.
+1:19:57 Chat AI is answering. And also you can ask about the course logistics. When is the due for the survey?
+1:20:04 
+1:20:08 She had sent the answer.
+1:20:10 Correctly.
+1:20:13 
+1:20:37 Of to the first, I think it's not right. Unfortunately, we're going to solve that problem, but every information that is in the student guide can answer this query can answer. So, yeah.
+1:20:45 Also, in terms of...
+1:20:58 Generative AI for assignments, we do not prohibit use of generative AI to solve the assignments, but remember that if...
+1:21:31 Does not always help at the correct answer, but however, we encourage you to solve on your own first at first, and you can also ask the other students. And yeah, you can use it for help, helping your understanding and everything that helps.
+1:21:48 And also for some of the assignments, such as competitions, we will ask you to submit the URL of your AI chat history so that we can check how you used or-
+1:21:51 AI.
+1:22:00 AI execution. Minutes. Hmm.
+1:22:15 No, it's not quite using the AI. Yeah, I think I've answered this question.
+1:22:39 NumPy is... Well, in my view, my understanding is that NumPy is used for more of operations and calculation area that helps, um,
+1:22:47 to calculate it more quickly and, yeah.
+1:23:03 How can I learn and use Python for practical data system application and projects?
+1:23:09 Yeah. I think that's basically the same question.
+1:23:19 I'm good.
+1:23:32 Also, I have one thing that I want to talk before we go into...
+1:23:37 The end?
+1:23:47 In this question, um, if you have a look at this question, um, that is asking you to-
+1:24:01 Find the mean and standard deviation for this max, um, maximum temperature, minimum temperature, and pre- precipitation.
+1:24:32 And I think if you calculate that, the number of pre- precipitation will be really a big number, like, I think it's gonna be 200 or something. But if you look at the data, it should not be that big. Um, let me find...
+1:24:34 
+1:24:43 I cannot find it.
+1:24:55 Great, Clay, but I think the precipitation was like around- Hello?
+1:25:00 ... zero point something.
+1:25:16 Oh, yeah. And what makes the number really large is that, um-
+1:25:19 
+1:25:37 Yeah, that's much better. Yeah. The average, um, precipitation is like 64, but there is a missing value, which is-
+1:25:42 Bing.
+1:26:16 Where is it? 10.38 hours. Yeah, here. 999.9. So that's why this number is being read really big. So, in the later lecture, we will uncover how to sort out the missing values and all that sort of things. But yeah, just wanted to...
+1:26:22 Talk about how missing value.
+1:26:24 It's being affected.
+1:26:36 And I think it's time now, so I'll close the lecture before we have to leave.
+1:26:53 And the overview of section three is we are going to cover about pandas, cleaning data using pandas, and I'm pretty sure they are going to talk about how to...
+1:27:13 Clean the missing value, what I talked just now, too. And yeah, basically the same kickoff and watching lecture video and hands-on exercise, Q&A session, and talk about assignments.
+1:27:27 So, thank you again, everyone, for coming today. It was really nice to see everyone, and I hope I can see you all in office hours, too.
+1:27:44 Yeah. Okay, buddy. So- How much time we got? ... goodbye, everyone, and have a great rest of your day.
+1:27:50 … 
+1:27:55 Recording stopped.

@@ -1,0 +1,344 @@
+INVENTARIS DISK VM111 - direktori sampai kedalaman 2, ukuran allocated, urut terbesar.
+Akses ditolak berarti angka kurang lengkap; ini bukan daftar tiap file. Angka direktori induk dan anak jangan dijumlah.
+
+=== FILESYSTEM ===
+Filesystem     Type  Size  Used Avail Use% Mounted on
+/dev/sda2      ext4   63G   58G  2.0G  97% /
+
+Return code: 0
+
+=== BLOK ===
+NAME     SIZE FSTYPE   MOUNTPOINTS
+loop0      4K squashfs /snap/bare/5
+loop1     74M squashfs /snap/core22/2955
+loop2     74M squashfs /snap/core22/2437
+loop3   66.8M squashfs /snap/core24/2124
+loop4   66.8M squashfs /snap/core24/1643
+loop5  283.8M squashfs /snap/firefox/9057
+loop6  283.4M squashfs /snap/firefox/9137
+loop7   12.7M squashfs /snap/firmware-updater/258
+loop8   12.7M squashfs /snap/firmware-updater/262
+loop9  614.5M squashfs /snap/gnome-46-2404/164
+loop10 531.5M squashfs /snap/gnome-42-2204/263
+loop11 615.3M squashfs /snap/gnome-46-2404/168
+loop12  91.7M squashfs /snap/gtk-common-themes/1535
+loop13   402M squashfs /snap/mesa-2404/1839
+loop14  11.6M squashfs /snap/snap-store/1468
+loop15  11.7M squashfs /snap/snap-store/1489
+loop16  44.7M squashfs /snap/snapd/28254
+loop17  32.5M squashfs /snap/snapd/28332
+loop18   828K squashfs /snap/snapd-desktop-integration/391
+sda      128G          
+├─sda1     1M          
+└─sda2    64G ext4     /
+sr0      5.9G iso9660  /media/dayes/Ubuntu 24.04.2 LTS amd64
+
+Return code: 0
+
+=== DIREKTORI ===
+37647908864	/
+14307418112	/home
+14307401728	/home/agentops
+7742496768	/var
+6979227648	/usr
+4756238336	/var/lib
+4224806912	/usr/lib
+3833339904	/srv
+3833155584	/srv/sketchbook
+2789072896	/var/log
+1314316288	/usr/share
+714076160	/usr/bin
+410398720	/boot
+389472256	/usr/src
+243761152	/usr/libexec
+167718912	/var/cache
+64458752	/opt
+64450560	/opt/google
+53641216	/usr/sbin
+30121984	/usr/include
+16240640	/var/crash
+12636160	/etc
+8994816	/usr/local
+8347648	/var/snap
+7606272	/boot/grub
+4763648	/var/backups
+3858432	/etc/brltty
+2838528	/tmp
+2625536	/tmp/node-compile-cache
+1200128	/etc/apparmor.d
+675840	/etc/ssh
+585728	/etc/ssl
+462848	/etc/X11
+372736	/etc/sane.d
+368640	/etc/systemd
+294912	/etc/cloud
+221184	/etc/xdg
+204800	/etc/console-setup
+159744	/etc/apt
+155648	/etc/grub.d
+151552	/etc/init.d
+143360	/etc/fonts
+135168	/etc/pam.d
+122880	/etc/speech-dispatcher
+110592	/etc/default
+110592	/etc/udev
+86016	/etc/ppp
+81920	/etc/cups
+77824	/tmp/opencode
+73728	/etc/gdm3
+73728	/etc/logrotate.d
+73728	/etc/libibverbs.d
+73728	/etc/security
+73728	/etc/kernel
+69632	/etc/initramfs-tools
+69632	/etc/sgml
+65536	/etc/network
+61440	/snap
+61440	/etc/ufw
+61440	/etc/pki
+61440	/etc/xml
+57344	/etc/modprobe.d
+57344	/etc/iproute2
+53248	/etc/NetworkManager
+53248	/etc/profile.d
+53248	/etc/update-motd.d
+53248	/var/tmp
+49152	/etc/dbus-1
+45056	/etc/sysctl.d
+45056	/etc/wpa_supplicant
+40960	/etc/cron.daily
+40960	/etc/ghostscript
+36864	/etc/dconf
+36864	/var/spool
+32768	/etc/fwupd
+32768	/etc/openal
+32768	/etc/dpkg
+28672	/etc/networkd-dispatcher
+28672	/etc/bluetooth
+28672	/usr/games
+24576	/etc/logcheck
+24576	/etc/opt
+20480	/etc/update-manager
+20480	/etc/apm
+20480	/etc/cron.d
+16384	/media
+16384	/etc/openvpn
+16384	/etc/vulkan
+16384	/etc/lighttpd
+16384	/etc/apport
+16384	/etc/avahi
+16384	/etc/ld.so.conf.d
+16384	/etc/pm
+16384	/etc/netplan
+16384	/etc/geoclue
+16384	/etc/skel
+16384	/etc/libblockdev
+16384	/etc/rsyslog.d
+16384	/etc/sysstat
+16384	/etc/cupshelpers
+16384	/etc/cron.weekly
+16384	/lost+found
+12288	/etc/ModemManager
+12288	/etc/init
+12288	/etc/perl
+12288	/etc/gdb
+12288	/etc/gtk-3.0
+12288	/etc/pulse
+12288	/etc/OpenCL
+12288	/etc/dkms
+12288	/etc/vim
+12288	/etc/alternatives
+12288	/etc/dhcp
+12288	/etc/libnl-3
+12288	/etc/cron.monthly
+12288	/etc/environment.d
+12288	/etc/polkit-1
+12288	/etc/emacs
+12288	/etc/qemu
+12288	/etc/groff
+12288	/etc/supercat
+12288	/etc/PackageKit
+12288	/etc/gnome
+12288	/etc/udisks2
+12288	/etc/apache2
+8192	/etc/netbird
+8192	/etc/hp
+8192	/etc/ubuntu-advantage
+8192	/etc/python3
+8192	/etc/selinux
+8192	/etc/apparmor
+8192	/etc/debuginfod
+8192	/etc/modules-load.d
+8192	/etc/newt
+8192	/etc/UPower
+8192	/etc/insserv.conf.d
+8192	/etc/cron.yearly
+8192	/etc/gss
+8192	/etc/snmp
+8192	/etc/alsa
+8192	/etc/terminfo
+8192	/etc/depmod.d
+8192	/etc/sudoers.d
+8192	/etc/thermald
+8192	/etc/nvidia-container-runtime
+8192	/etc/pcmcia
+8192	/etc/ldap
+8192	/etc/ca-certificates
+8192	/etc/dnsmasq.d
+8192	/etc/ipp-usb
+8192	/etc/bash_completion.d
+8192	/etc/cracklib
+8192	/etc/gtk-2.0
+8192	/etc/cni
+8192	/etc/nvidia-container-toolkit
+8192	/etc/docker
+8192	/etc/krb5.conf.d
+8192	/etc/gnutls
+8192	/etc/ifplugd
+8192	/etc/glvnd
+8192	/etc/python3.12
+8192	/etc/cron.hourly
+4096	/mnt
+4096	/media/deano
+4096	/media/dayes
+4096	/media/can
+4096	/root
+4096	/snap/core22
+4096	/snap/bare
+4096	/snap/mesa-2404
+4096	/snap/gnome-42-2204
+4096	/snap/gnome-46-2404
+4096	/snap/firmware-updater
+4096	/snap/snap-store
+4096	/snap/core24
+4096	/snap/bin
+4096	/snap/snapd-desktop-integration
+4096	/snap/gtk-common-themes
+4096	/snap/firefox
+4096	/snap/snapd
+4096	/etc/rc5.d
+4096	/etc/sssd
+4096	/etc/rc2.d
+4096	/etc/tmpfiles.d
+4096	/etc/credstore
+4096	/etc/rc3.d
+4096	/etc/update-notifier
+4096	/etc/binfmt.d
+4096	/etc/plymouth
+4096	/etc/penskeepalive
+4096	/etc/rc4.d
+4096	/etc/credstore.encrypted
+4096	/etc/dictionaries-common
+4096	/etc/libpaper.d
+4096	/etc/usb_modeswitch.d
+4096	/etc/rcS.d
+4096	/etc/rc0.d
+4096	/etc/colord
+4096	/etc/rc1.d
+4096	/etc/rc6.d
+4096	/etc/sensors.d
+4096	/etc/chatscripts
+4096	/etc/gnome-remote-desktop
+4096	/tmp/systemd-private-698f62458ed246779596ec899091ea54-upower.service-CKPGAQ
+4096	/tmp/snap-private-tmp
+4096	/tmp/systemd-private-698f62458ed246779596ec899091ea54-systemd-timesyncd.service-oxEu5M
+4096	/tmp/.font-unix
+4096	/tmp/RustDesk-1002
+4096	/tmp/RustDesk-service
+4096	/tmp/tmux-1001
+4096	/tmp/systemd-private-698f62458ed246779596ec899091ea54-fwupd.service-zxfcEQ
+4096	/tmp/systemd-private-698f62458ed246779596ec899091ea54-systemd-logind.service-eG7dsd
+4096	/tmp/systemd-private-698f62458ed246779596ec899091ea54-spice-vdagentd.service-jat3ow
+4096	/tmp/systemd-private-698f62458ed246779596ec899091ea54-systemd-oomd.service-h2XuqV
+4096	/tmp/systemd-private-698f62458ed246779596ec899091ea54-colord.service-KqsBVU
+4096	/tmp/.X11-unix
+4096	/tmp/RustDesk-120
+4096	/tmp/systemd-private-698f62458ed246779596ec899091ea54-switcheroo-control.service-Wo0aKg
+4096	/tmp/systemd-private-698f62458ed246779596ec899091ea54-polkit.service-UwoCzk
+4096	/tmp/.ICE-unix
+4096	/tmp/systemd-private-698f62458ed246779596ec899091ea54-ModemManager.service-SK4YFj
+4096	/tmp/.XIM-unix
+4096	/tmp/nautilus-sendto-7EWRY3
+4096	/tmp/systemd-private-698f62458ed246779596ec899091ea54-systemd-resolved.service-bVobL2
+4096	/tmp/systemd-private-698f62458ed246779596ec899091ea54-power-profiles-daemon.service-Vj6b6a
+4096	/usr/lib64
+4096	/sbin.usr-is-merged
+4096	/bin.usr-is-merged
+4096	/cdrom
+4096	/home/deano
+4096	/home/dayes
+4096	/home/can
+4096	/var/local
+4096	/var/mail
+4096	/var/metrics
+4096	/var/opt
+4096	/opt/containerd
+4096	/lib.usr-is-merged
+Return code: 1; permission denied: 95
+
+=== DOCKER ===
+Images space usage:
+
+REPOSITORY                         TAG                       IMAGE ID       CREATED        SIZE      SHARED SIZE   UNIQUE SIZE   CONTAINERS
+hitl-web                           latest                    2cd8bfd50514   24 hours ago   124MB     0B            123.9MB       1
+hitl-admin                         latest                    3285e062bda8   24 hours ago   223MB     0B            223.3MB       1
+ghcr.io/github/github-mcp-server   latest                    040c4e998100   32 hours ago   72.7MB    0B            72.73MB       1
+hitl-backend                       latest                    18dc5dae747e   5 days ago     3.41GB    0B            3.411GB       3
+airs_exhibition_server_v7-airs     latest                    fa9079d53fe4   6 weeks ago    7.69GB    141.4MB       7.547GB       1
+python                             3.11-slim                 da047cb8f9d1   2 months ago   189MB     141.4MB       47.81MB       0
+alpine                             3.22                      14358309a308   4 months ago   12.8MB    0B            12.83MB       0
+alpine                             latest                    28bd5fe8b56d   5 months ago   13MB      0B            13.01MB       0
+cloudflare/cloudflared             latest                    12ff5c6992a9   5 months ago   96MB      0B            95.96MB       1
+nvidia/cuda                        12.4.1-base-ubuntu22.04   0f6bfcbf267e   2 years ago    348MB     0B            347.9MB       0
+nvidia/cuda                        12.2.2-base-ubuntu22.04   1a8a738e81d4   3 years ago    341MB     0B            340.9MB       0
+
+Containers space usage:
+
+CONTAINER ID   IMAGE                                     COMMAND                   LOCAL VOLUMES   SIZE      CREATED        STATUS                  NAMES
+e5d8d3808aa8   d5f0f89a3b6f                              "caddy run --config …"    2               4.1kB     24 hours ago   Up 24 hours             hitl-web-1
+35ea646dc024   f4ded3db030c                              "docker-entrypoint.s…"    0               4.1kB     24 hours ago   Up 24 hours             hitl-admin-1
+ff831e1ef6b5   ghcr.io/github/github-mcp-server:latest   "/server/github-mcp-…"    0               4.1kB     27 hours ago   Up 27 hours             quizzical_galois
+35f5cc9bc852   hitl-backend                              "bash -c '\n    set -…"   1               98.3kB    4 days ago     Exited (0) 3 days ago   hitl-train
+6dcec38bc8e8   hitl-backend                              "bash -c '\n    set -…"   1               12.3kB    5 days ago     Exited (0) 5 days ago   hitl-eval
+b8d8268f19dc   hitl-backend                              "uvicorn backend.app…"    1               32.8kB    5 days ago     Up 2 days (healthy)     hitl-backend-1
+a9562c435529   cloudflare/cloudflared:latest             "cloudflared --no-au…"    0               4.1kB     9 days ago     Up 2 days               hitl-tunnel
+1960dafeeb9f   airs_exhibition_server_v7-airs            "/app/entrypoint.sh"      1               98.3kB    6 weeks ago    Created                 airs-exhibition-v7
+
+Local Volumes space usage:
+
+VOLUME NAME                                                        LINKS     SIZE
+c7331b7fccbefab59c014f40cb379a1095a2d153a65c846b9e459b2c94901b58   0         0B
+dfa8dbdaf2954fa9fd8c0ef5c0bfa3950155c1e59988aec66baa3a0460c9277c   0         0B
+hitl_backend-data                                                  1         86.02kB
+hitl_caddy-data                                                    1         143B
+196c3001b58b9181334e77d396e60f539a99e46aa5de5adee5c026496bad6485   0         0B
+3ce65e3661269af269cc7cd2de4bf6004d6bc2bcd9b1f115f0bc224879916e7d   1         0B
+61cb0677ab6f021ca7f4e561095e7d11284aadfa3699354091b17e3700ce91a3   0         0B
+8de6fbe8024ecc0e7c3b81881b6cdd5608141415734c7e69a8e5328f988b3b0a   1         0B
+ac6e136eaaf8d316f10bfef578770b48916650c21d0e509bb1cbdeae6a5a2759   0         0B
+cc2cc0affe71eaefc689fa3989098ae36c35f32332bb070869cd029b60e499f0   0         0B
+cce4723b5073cf008877597385691f346e634f417d652e4d659bad8528817d92   0         0B
+hitl_caddy-config                                                  1         929B
+airs_exhibition_server_v7_airs_runtime                             1         630.3MB
+
+Build cache usage: 2.141GB
+
+CACHE ID       CACHE TYPE     SIZE      CREATED       LAST USED     USAGE     SHARED
+wbiy2moharns   regular        181MB     5 hours ago   5 hours ago   1         false
+kva1f1oqil1f   regular        75.4MB    5 hours ago   5 hours ago   1         false
+zgi5233mo8a0   regular        258MB     5 hours ago   5 hours ago   1         false
+umlbo9ezw1nf   regular        831MB     5 hours ago   5 hours ago   1         false
+30y4tpe8phmq   regular        73kB      5 hours ago   5 hours ago   1         false
+bodgb8pv1xuw   regular        271MB     5 hours ago   5 hours ago   1         false
+rjnmaflakpsa   regular        6.66MB    5 hours ago   5 hours ago   1         false
+rps7n5dh8xwh   regular        4.13kB    5 hours ago   5 hours ago   1         false
+oubzz4ivzd50   regular        8.29kB    5 hours ago   5 hours ago   1         false
+6scfmrdgyz0t   regular        718kB     5 hours ago   5 hours ago   1         false
+z3gtbg7ploas   source.local   8.19kB    5 hours ago   5 hours ago   1         false
+zdxpmjymc5la   regular        39.5MB    5 hours ago   5 hours ago   1         false
+71p07bq3r7na   source.local   4.1kB     5 hours ago   5 hours ago   1         false
+nxzyj5a7nb0e   regular        20.9kB    5 hours ago   5 hours ago   1         false
+x73guv7ilb6r   source.local   360kB     5 hours ago   5 hours ago   1         false
+d8iampfd3s7d   regular        477MB     5 hours ago   5 hours ago   1         false
+
+Return code: 0
