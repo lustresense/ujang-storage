@@ -1,0 +1,12 @@
+name: watchdog
+version: "0.0.9"
+description: Supervisi worker untuk orchestrator Ujang (lease, batas keras PO, deteksi loop/macet, HOLD_FOR_PO)
+provides_hooks:
+  - pre_tool_call
+  - post_tool_call
+  - subagent_start
+  - subagent_stop
+  - pre_llm_call
+  - on_session_finalize
+  - on_session_reset
+  - pre_gateway_dispatch

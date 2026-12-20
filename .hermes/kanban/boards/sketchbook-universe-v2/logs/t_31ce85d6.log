@@ -1,0 +1,160 @@
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css
+@@ -40,9 +40,9 @@
+   margin: 0;
+   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+   color: var(--ink);
+-  background:
+-    radial-gradient(circle at 1px 1px, rgba(49, 45, 38, 0.16) 1px, transparent 1.2px) 0 0 / 22px 22px,
+-    linear-gradient(180deg, #f8f3ea 0%, #f3ecdf 100%);
++  background-color: #f7f2ea;
++  background-image: radial-gradient(#d9d0c3 1px, transparent 1px);
++  background-size: 22px 22px;
+   min-height: 100vh;
+   -webkit-font-smoothing: antialiased;
+   text-rendering: geometricPrecision;
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css
+@@ -1106,12 +1106,17 @@
+ 
+ 
+ /* One continuous post-cover sketchbook paper surface across every route. */
+-html:has(#app .global-camera-host.mode-floating),
+-body:has(.global-camera-host.mode-floating),
+-#app:has(.global-camera-host.mode-floating),
+-#screens:has(.global-camera-host.mode-floating),
++html:has(#app),
++body:has(#app),
++#app,
++#screens,
+ #screen-level-entry,
+-#screen-level-entry > .level-ribbon-page {
++#screen-level-entry > .level-ribbon-page,
++.student-number-screen,
++.tutorial-screen,
++#screen-drawing,
++#app:has(#screen-level-entry),
++#app:has(#screen-drawing) {
+   background-color: #f7f2ea !important;
+   background-image: radial-gradient(#d9d0c3 1px, transparent 1px) !important;
+   background-size: 22px 22px !important;
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/level-ribbon-bookmark.css → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/level-ribbon-bookmark.css
+@@ -42,7 +42,7 @@
+   gap: clamp(16px, 2.8vw, 32px);
+   width: 100%;
+   max-width: 1100px;
+-  margin-top: 4px !important;
++  margin-top: 0 !important;
+   padding: 0 16px;
+   box-sizing: border-box;
+ }
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/level-ribbon-bookmark.css → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/level-ribbon-bookmark.css
+@@ -777,7 +777,7 @@
+ .ribbon-status { min-height:34px; margin-top:20px; padding:6px 14px; display:inline-flex; align-items:center; box-sizing:border-box; border:2px solid #1a1a1a; border-radius:999px; background:linear-gradient(160deg,#7cc27a 0%,#4d9b58 55%,#2f7442 100%); color:#fffaf0; font-size:14px; font-weight:800; box-shadow:2px 3px 0 #1a1a1a; opacity:0; }
+ @media (max-width:600px) {
+  .level-ribbon-page { padding:0 12px 30px; }
+- .level-ribbon-brand { top:12px; left:14px; font-size:12px; }
++ .level-ribbon-brand { top:18px; left:24px; font-size:14px; }
+  .ribbon-shelf { gap:16px; }
+  .ribbon-slot { flex-basis:128px; width:128px; height:378px; }
+  .ribbon-heading { margin-top:40px; }
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css
+@@ -1106,17 +1106,27 @@
+ 
+ 
+ /* One continuous post-cover sketchbook paper surface across every route. */
+-html:has(#app),
+-body:has(#app),
+-#app,
+-#screens,
++html:has(.student-number-screen),
++body:has(.student-number-screen),
++html:has(.tutorial-screen),
++body:has(.tutorial-screen),
++html:has(#screen-level-entry),
++body:has(#screen-level-entry),
++html:has(#screen-drawing),
++body:has(#screen-drawing),
++#app:has(.student-number-screen),
++#screens:has(.student-number-screen),
++.student-number-screen,
++#app:has(.tutorial-screen),
++#screens:has(.tutorial-screen),
++.tutorial-screen,
++#app:has(#screen-level-entry),
++#screens:has(#screen-level-entry),
+ #screen-level-entry,
+ #screen-level-entry > .level-ribbon-page,
+-.student-number-screen,
+-.tutorial-screen,
+-#screen-drawing,
+-#app:has(#screen-level-entry),
+-#app:has(#screen-drawing) {
++#app:has(#screen-drawing),
++#screens:has(#screen-drawing),
++#screen-drawing {
+   background-color: #f7f2ea !important;
+   background-image: radial-gradient(#d9d0c3 1px, transparent 1px) !important;
+   background-size: 22px 22px !important;
+  ┊ review diff
+a//tmp/capture_levels_flush_top.mjs → b//tmp/capture_levels_flush_top.mjs
+@@ -0,0 +1,12 @@
++import { chromium } from "/srv/sketchbook/Sketchbook-Universe-v2/implementation/node_modules/playwright-core/index.mjs";
++const browser = await chromium.launch({ executablePath: "/home/agentops/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome", args: ["--no-sandbox"] });
++for (const [name, viewport] of [["desktop", { width: 1280, height: 800 }], ["mobile", { width: 390, height: 844 }]]) {
++  const page = await browser.newPage({ viewport });
++  await page.goto("http://localhost:3000/levels");
++  await page.waitForSelector(".ribbon-slot");
++  await page.waitForTimeout(700);
++  await page.screenshot({ path: `/tmp/ss_levels_flush_top_${name}.png` });
++  console.log(name, await page.evaluate(() => ({ path: location.pathname, brandTop: getComputedStyle(document.querySelector(".level-ribbon-brand")).top, rackTop: document.querySelector(".ribbon-shelf").getBoundingClientRect().top, headingMargin: getComputedStyle(document.querySelector(".ribbon-heading")).marginTop, pageBg: getComputedStyle(document.querySelector(".level-ribbon-page")).backgroundColor, bodyBg: getComputedStyle(document.body).backgroundColor })));
++  await page.close();
++}
++await browser.close();
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/level-ribbon-bookmark.css → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/level-ribbon-bookmark.css
+@@ -802,4 +802,5 @@
+ .level-ribbon-page .ribbon-slot.is-locked .ribbon-play { width:56px; height:56px; background:#ece7dc; }
+ .level-ribbon-page .ribbon-slot.is-locked .ribbon-play svg { width:24px; height:24px; margin:0; }
+ @media(max-width:600px) { .level-ribbon-page .ribbon-slot.level-card.level-ribbon,.level-ribbon-page .ribbon-slot.level-card.level-ribbon.is-locked { flex-basis:128px; width:128px; height:378px; } .level-ribbon-page .ribbon-slot .ribbon-label { font-size:15px; } .level-ribbon-page .ribbon-slot .ribbon-play,.level-ribbon-page .ribbon-slot.is-locked .ribbon-play { width:46px; height:46px; } }
++@media(max-width:420px) { .level-ribbon-page .ribbon-slot.level-card.level-ribbon,.level-ribbon-page .ribbon-slot.level-card.level-ribbon.is-locked { flex-basis:min(28vw,128px); width:min(28vw,128px); height: min(82.7vw,378px); } }
+ @media(max-width:420px) { .level-ribbon-page .ribbon-slot.level-card.level-ribbon,.level-ribbon-page .ribbon-slot.level-card.level-ribbon.is-locked { flex-basis:min(28vw,128px); width:min(28vw,128px); } }
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+I see there's now a duplicate media query. Let me fix that by removing the old one.
+I see there's now a duplicate media query. Let me fix that by removing the old one.
+  ⟳ compacting context…
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css
+@@ -40,9 +40,9 @@
+   margin: 0;
+   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+   color: var(--ink);
+-  background-color: #f7f2ea;
+-  background-image: radial-gradient(#d9d0c3 1px, transparent 1px);
+-  background-size: 22px 22px;
++  background:
++    radial-gradient(circle at 1px 1px, rgba(49, 45, 38, 0.16) 1px, transparent 1.2px) 0 0 / 22px 22px,
++    linear-gradient(180deg, #f8f3ea 0%, #f3ecdf 100%);
+   min-height: 100vh;
+   -webkit-font-smoothing: antialiased;
+   text-rendering: geometricPrecision;
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/level-ribbon-bookmark.css → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/level-ribbon-bookmark.css
+@@ -802,5 +802,4 @@
+ .level-ribbon-page .ribbon-slot.is-locked .ribbon-play { width:56px; height:56px; background:#ece7dc; }
+ .level-ribbon-page .ribbon-slot.is-locked .ribbon-play svg { width:24px; height:24px; margin:0; }
+ @media(max-width:600px) { .level-ribbon-page .ribbon-slot.level-card.level-ribbon,.level-ribbon-page .ribbon-slot.level-card.level-ribbon.is-locked { flex-basis:128px; width:128px; height:378px; } .level-ribbon-page .ribbon-slot .ribbon-label { font-size:15px; } .level-ribbon-page .ribbon-slot .ribbon-play,.level-ribbon-page .ribbon-slot.is-locked .ribbon-play { width:46px; height:46px; } }
+-@media(max-width:420px) { .level-ribbon-page .ribbon-slot.level-card.level-ribbon,.level-ribbon-page .ribbon-slot.level-card.level-ribbon.is-locked { flex-basis:min(28vw,128px); width:min(28vw,128px); height: min(82.7vw,378px); } }
+-@media(max-width:420px) { .level-ribbon-page .ribbon-slot.level-card.level-ribbon,.level-ribbon-page .ribbon-slot.level-card.level-ribbon.is-locked { flex-basis:min(28vw,128px); width:min(28vw,128px); } }
++@media(max-width:420px) { .level-ribbon-page .ribbon-slot.level-card.level-ribbon,.level-ribbon-page .ribbon-slot.level-card.level-ribbon.is-locked { flex-basis:min(28vw,128px); width:min(28vw,128px); height:min(82.7vw,378px); } }
+
+session_id: 20261013_132545_c1baed
+Task-kanban sudah berstatus **done** sebelum run ini; perubahan dan hasil verifikasi tercatat di run sebelumnya.
+
+Verifikasi ulang `/levels`: rak pita di Y=0; background `rgb(247, 242, 234)`; judul berjarak 64px desktop, 40px mobile. Typecheck, 101 test, dan build sebelumnya lolos. Screenshot: `/tmp/ss_levels_flush_top.png` dan `/tmp/ss_levels_flush_top_mobile.png`.
+
+Catatan: tampilan mobile menunjukkan pita kiri/kanan terpotong di viewport 390px.

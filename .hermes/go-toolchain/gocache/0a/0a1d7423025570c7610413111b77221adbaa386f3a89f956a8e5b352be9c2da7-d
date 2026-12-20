@@ -1,0 +1,110 @@
+//line /home/agentops/.hermes/agy-tg/internal/hook/session_start.go:1:1
+package hook; import _cover_atomic_ "sync/atomic"
+
+import (
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+)
+
+func buildBootstrapHeader(hermesDir string) string {_cover_atomic_.StoreUint32(&goCover_1ad6ef02b30e__0[0], 1) ; _cover_atomic_.StoreUint32(&goCover_1ad6ef02b30e__0[1], goCover_1ad6ef02b30e_P) ; _cover_atomic_.StoreUint32(&goCover_1ad6ef02b30e__0[2], 0) ; _cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__0[3], 1);
+	skillsRoot := filepath.ToSlash(filepath.Join(hermesDir, "skills")) + "/"
+	return fmt.Sprintf(
+		"NATIVE UJANG PERSONA BOOTSTRAP (LIVE SYNC WITH ~/.hermes). "+
+			"You are Ujang running natively on the agy agentloop harness with full Hermes workflow parity. "+
+			"Follow SOUL.md, USER.md, and MEMORY.md faithfully "+
+			"(delegate_task -> invoke_subagent/swarm/run_workflow, "+
+			"skill_view -> read_file on %s, "+
+			"memory/skill_manage -> autonomous edit_file on ~/.hermes/memories/ and ~/.hermes/skills/ without waiting for /learn, "+
+			"session_search -> read-only query on ~/.hermes/state.db or ~/.hermes/agy-tg/runtime/sessions.sqlite).",
+		skillsRoot,
+	)
+}
+
+type sessionStartPayload struct {
+	InjectSteps []injectStep `json:"injectSteps"`
+}
+
+type injectStep struct {
+	SystemMessage systemMessage `json:"systemMessage"`
+}
+
+type systemMessage struct {
+	SystemMessage string `json:"systemMessage"`
+}
+
+// BuildSessionStartJSON produces the exact JSON payload expected by AGY's
+// SessionStart hook, replacing python3 ./scripts/load_hermes_ujang.py natively.
+func BuildSessionStartJSON(hermesDir string) ([]byte, error) {_cover_atomic_.StoreUint32(&goCover_1ad6ef02b30e__1[0], 9) ; _cover_atomic_.StoreUint32(&goCover_1ad6ef02b30e__1[1], goCover_1ad6ef02b30e_P) ; _cover_atomic_.StoreUint32(&goCover_1ad6ef02b30e__1[2], 1) ; _cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__1[3], 1);
+	sections := []string{buildBootstrapHeader(hermesDir)}
+
+	_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__1[4], 1);files := [][2]string{
+		{"SOUL.md", filepath.Join(hermesDir, "SOUL.md")},
+		{"memories/USER.md", filepath.Join(hermesDir, "memories", "USER.md")},
+		{"memories/MEMORY.md", filepath.Join(hermesDir, "memories", "MEMORY.md")},
+	}
+	_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__1[5], 1);for _, f := range files {_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__1[9], 1);
+		data, err := os.ReadFile(f[1])
+		if err == nil {_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__1[10], 1);
+			sections = append(sections, "\n=== ~/.hermes/"+f[0]+" ===\n"+string(data))
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__1[6], 1);skills := listSkills(filepath.Join(hermesDir, "skills"))
+	if len(skills) > 0 {_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__1[11], 1);
+		sections = append(sections, "\n=== ~/.hermes/skills (INDEX) ===\n"+strings.Join(skills, ", "))
+	}
+
+	_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__1[7], 1);payload := sessionStartPayload{
+		InjectSteps: []injectStep{
+			{
+				SystemMessage: systemMessage{
+					SystemMessage: strings.Join(sections, "\n"),
+				},
+			},
+		},
+	}
+	_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__1[8], 1);return json.Marshal(payload)
+}
+
+func listSkills(skillsDir string) []string {_cover_atomic_.StoreUint32(&goCover_1ad6ef02b30e__2[0], 18) ; _cover_atomic_.StoreUint32(&goCover_1ad6ef02b30e__2[1], goCover_1ad6ef02b30e_P) ; _cover_atomic_.StoreUint32(&goCover_1ad6ef02b30e__2[2], 2) ; _cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__2[3], 1);
+	info, err := os.Stat(skillsDir)
+	if err != nil || !info.IsDir() {_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__2[6], 1);
+		return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__2[4], 1);var items []string
+	_ = filepath.WalkDir(skillsDir, func(path string, d fs.DirEntry, err error) error {_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__2[7], 1);
+		if err != nil {_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__2[13], 1);
+			return nil
+		}
+		_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__2[8], 1);if d.IsDir() {_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__2[14], 1);
+			name := d.Name()
+			if path != skillsDir && strings.HasPrefix(name, ".") {_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__2[16], 1);
+				return filepath.SkipDir
+			}
+			_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__2[15], 1);return nil
+		}
+		_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__2[9], 1);if d.Name() != "SKILL.md" {_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__2[17], 1);
+			return nil
+		}
+		_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__2[10], 1);rel, err := filepath.Rel(skillsDir, filepath.Dir(path))
+		if err != nil || rel == "." {_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__2[18], 1);
+			return nil
+		}
+		_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__2[11], 1);for _, part := range strings.Split(filepath.ToSlash(rel), "/") {_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__2[19], 1);
+			if strings.HasPrefix(part, ".") {_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__2[20], 1);
+				return nil
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__2[12], 1);items = append(items, filepath.ToSlash(rel))
+		return nil
+	})
+	_cover_atomic_.AddUint32(&goCover_1ad6ef02b30e__2[5], 1);sort.Strings(items)
+	return items
+}
+
+var _ = _cover_atomic_.LoadUint32

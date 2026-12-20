@@ -1,0 +1,942 @@
+=== shutdown diagnostic @ SIGTERM ===
+--- date ---
+2026-10-18T09:37:19Z
+--- ps auxf (top 60 by cpu) ---
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           2  0.0  0.0      0     0 ?        S    Oct17   0:00 [kthreadd]
+root      790708  0.0  0.0      0     0 ?        I    16:35   0:00  \_ [kworker/2:0-rcu_gp]
+root           1  0.0  0.1  23672 14824 ?        Rs   Oct17   0:11 /sbin/init splash
+root      791846 16.6  0.1  23596 13180 ?        Rs   16:37   0:00 /usr/bin/python3 /usr/share/apport/apport --stop
+--- pstree of self ---
+hermes,100220,agentops -m hermes_cli.main gateway run
+  |-timeout,791875 5 bash -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 100220 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |   `-bash,791876 -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 100220 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |       |-head,791906 -40
+  |       `-pstree,791905 -plau 100220
+  |-{hermes},100238
+  |-{hermes},100239
+  |-{hermes},100240
+  |-{hermes},100241
+  |-{hermes},100250
+  |-{hermes},100493
+  |-{hermes},100494
+  |-{hermes},100583
+  |-{hermes},100584
+  |-{hermes},178711
+  |-{hermes},178763
+  |-{hermes},178921
+  |-{hermes},181124
+  |-{hermes},194255
+  |-{hermes},719043
+  `-{hermes},791877
+--- /proc/loadavg ---
+0.46 0.48 0.36 36/739 791915
+--- recent dmesg (oom/killed) ---
+=== end ===
+=== shutdown diagnostic @ SIGTERM ===
+--- date ---
+2026-10-19T22:23:26Z
+--- ps auxf (top 60 by cpu) ---
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           2  0.0  0.0      0     0 ?        S    Oct18   0:00 [kthreadd]
+root          15  0.0  0.0      0     0 ?        R    Oct18   0:31  \_ [rcu_preempt]
+root           1  0.0  0.1  23704 14248 ?        Rs   Oct18   0:06 /sbin/init splash
+root      706802 35.2  0.1  34312 23632 ?        Rs   05:23   0:00 /usr/bin/python3 /usr/share/apport/apport --stop
+--- pstree of self ---
+hermes,1164,agentops -m hermes_cli.main gateway run
+  |-timeout,706854 5 bash -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 1164 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |   `-bash,706863 -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 1164 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |       |-head,706879 -40
+  |       `-pstree,706878 -plau 1164
+  |-{hermes},2275
+  |-{hermes},2276
+  |-{hermes},2277
+  |-{hermes},2278
+  |-{hermes},2294
+  |-{hermes},2769
+  |-{hermes},2770
+  |-{hermes},2775
+  |-{hermes},2776
+  |-{hermes},214140
+  |-{hermes},214217
+  |-{hermes},214424
+  |-{hermes},367563
+  |-{hermes},452540
+  `-{hermes},706871
+--- /proc/loadavg ---
+0.68 0.50 0.46 19/469 706892
+--- recent dmesg (oom/killed) ---
+=== end ===
+=== shutdown diagnostic @ SIGTERM ===
+--- date ---
+2026-10-22T10:12:17Z
+--- ps auxf (top 60 by cpu) ---
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           2  0.0  0.0      0     0 ?        S    14:00   0:00 [kthreadd]
+root          15  0.0  0.0      0     0 ?        I    14:00   0:02  \_ [rcu_preempt]
+root           1  0.0  0.1  23544 15000 ?        Rs   14:00   0:06 /sbin/init splash
+root       59474 14.2  0.1  22468 12556 ?        Rs   17:12   0:00 /usr/bin/python3 /usr/share/apport/apport --stop
+--- pstree of self ---
+hermes,1178,agentops -m hermes_cli.main gateway run
+  |-python,1941 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 1178 -- /home/agentops/tools/canoPi-kanban/.venv/bin/python3 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   |-python3,1948 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   `-{python},1949
+  |-timeout,59499 5 bash -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 1178 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |   `-bash,59502 -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 1178 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |       |-head,59512 -40
+  |       `-pstree,59511 -plau 1178
+  |-{hermes},1871
+  |-{hermes},1872
+  |-{hermes},1873
+  |-{hermes},1874
+  |-{hermes},1937
+  |-{hermes},1939
+  |-{hermes},1942
+  |-{hermes},1973
+  |-{hermes},1974
+  |-{hermes},3026
+  |-{hermes},3027
+  |-{hermes},3029
+  |-{hermes},3093
+  |-{hermes},3674
+  |-{hermes},6475
+  |-{hermes},6488
+  |-{hermes},6534
+  |-{hermes},7269
+  |-{hermes},22475
+  |-{hermes},24842
+  |-{hermes},53417
+  `-{hermes},59501
+--- /proc/loadavg ---
+0.09 0.07 0.06 13/351 59522
+--- recent dmesg (oom/killed) ---
+=== end ===
+=== shutdown diagnostic @ SIGTERM ===
+--- date ---
+2026-10-25T08:05:33Z
+--- ps auxf (top 60 by cpu) ---
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           2  0.0  0.0      0     0 ?        S    Oct23   0:00 [kthreadd]
+root          15  0.0  0.0      0     0 ?        R    Oct23   0:43  \_ [rcu_preempt]
+root      759898  0.0  0.0      0     0 ?        D    14:59   0:00  \_ [kworker/u16:3+netns]
+root      755558  0.0  0.0      0     0 ?        I    14:41   0:00  \_ [kworker/u16:0-events_unbound]
+root      749472  0.0  0.0      0     0 ?        I    14:15   0:00  \_ [kworker/u16:1-events_unbound]
+root           1  0.0  0.1  23616 15316 ?        Rs   Oct23   1:37 /sbin/init splash
+root      761514 33.3  0.1  25344 14824 ?        Rs   15:05   0:00 /usr/bin/python3 /usr/share/apport/apport --stop
+--- pstree of self ---
+hermes,1212,agentops -m hermes_cli.main gateway run
+  |-bash,761436 /home/agentops/.hermes/scripts/poll_wsl_backup_status.sh
+  |   `-duplicacy,761466 init wsl-projects gcd://PA BACKUP/WSL
+  |       |-{duplicacy},761467
+  |       |-{duplicacy},761468
+  |       |-{duplicacy},761469
+  |       |-{duplicacy},761470
+  |       |-{duplicacy},761471
+  |       |-{duplicacy},761472
+  |       |-{duplicacy},761473
+  |       `-{duplicacy},761474
+  |-python,2307 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 1212 -- /home/agentops/tools/canoPi-kanban/.venv/bin/python3 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   |-python3,2309 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   `-{python},2310
+  |-timeout,761524 5 bash -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 1212 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |   `-bash,761535 -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 1212 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |       |-head,761587 -40
+  |       `-pstree,761586 -plau 1212
+  |-{hermes},2222
+  |-{hermes},2236
+  |-{hermes},2237
+  |-{hermes},2238
+  |-{hermes},2295
+  |-{hermes},2296
+  |-{hermes},2308
+  |-{hermes},2346
+  |-{hermes},2347
+  |-{hermes},3023
+  |-{hermes},3024
+  |-{hermes},3026
+  |-{hermes},3060
+  |-{hermes},15469
+  |-{hermes},15490
+  |-{hermes},19336
+  |-{hermes},134050
+  |-{hermes},370492
+  |-{hermes},379068
+  |-{hermes},465011
+  |-{hermes},474244
+  |-{hermes},474638
+--- /proc/loadavg ---
+0.02 0.05 0.04 42/451 761672
+--- recent dmesg (oom/killed) ---
+=== end ===
+=== shutdown diagnostic @ SIGTERM ===
+--- date ---
+2026-10-31T01:14:37Z
+--- ps auxf (top 60 by cpu) ---
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           2  0.0  0.0      0     0 ?        S    Oct25   0:00 [kthreadd]
+root          15  0.0  0.0      0     0 ?        I    Oct25   2:18  \_ [rcu_preempt]
+root     2563129  0.0  0.0      0     0 ?        I    08:06   0:00  \_ [kworker/u16:3-events_unbound]
+root           1  0.0  0.1  23540 13676 ?        Rs   Oct25   8:01 /sbin/init splash
+root     2565432 16.6  0.1  22572 13012 ?        Rs   08:14   0:00 /usr/bin/python3 /usr/share/apport/apport --stop
+--- pstree of self ---
+hermes,595491,agentops -m hermes_cli.main gateway run
+  |-python,595510 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 595491 -- /home/agentops/tools/canoPi-kanban/.venv/bin/python3 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   |-python3,595512 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   `-{python},595513
+  |-ssh,1068816 -N -o BatchMode=yes -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -L 127.0.0.1:15558:127.0.0.1:5555 pa-windows
+  |-timeout,2565464 5 bash -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 595491 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |   `-bash,2565465 -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 595491 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |       |-head,2565492 -40
+  |       `-pstree,2565491 -plau 595491
+  |-{hermes},595503
+  |-{hermes},595504
+  |-{hermes},595505
+  |-{hermes},595506
+  |-{hermes},595508
+  |-{hermes},595509
+  |-{hermes},595511
+  |-{hermes},595519
+  |-{hermes},595520
+  |-{hermes},595589
+  |-{hermes},595590
+  |-{hermes},595616
+  |-{hermes},595789
+  |-{hermes},595819
+  |-{hermes},595941
+  |-{hermes},596720
+  |-{hermes},721722
+  |-{hermes},722043
+  |-{hermes},722415
+  |-{hermes},722576
+  |-{hermes},728652
+  |-{hermes},770332
+  |-{hermes},772330
+  |-{hermes},784456
+  |-{hermes},796576
+  |-{hermes},854712
+  |-{hermes},866663
+  |-{hermes},902829
+  |-{hermes},1068817
+  |-{hermes},1200758
+  |-{hermes},1809819
+--- /proc/loadavg ---
+0.10 0.09 0.08 37/886 2565513
+--- recent dmesg (oom/killed) ---
+=== end ===
+=== shutdown diagnostic @ SIGTERM ===
+--- date ---
+2026-11-10T08:17:49Z
+--- ps auxf (top 60 by cpu) ---
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           2  0.0  0.0      0     0 ?        S    Oct31   0:00 [kthreadd]
+root          15  0.0  0.0      0     0 ?        I    Oct31   4:18  \_ [rcu_preempt]
+root           1  0.0  0.1  23616 14004 ?        Rs   Oct31  11:15 /sbin/init splash
+root     1538210 31.8  0.1  34164 22844 ?        Rs   15:17   0:00 /usr/bin/python3 /usr/share/apport/apport --stop
+gdm      1534672  3.3  1.6 26276804 198168 ?     S    15:16   0:02 /usr/lib/xorg/Xorg vt1 -displayfd 3 -auth /run/user/120/gdm/Xauthority -nolisten tcp -background none -noreset -keeptty -novtswitch -verbose 3
+dayes     608998  1.3  0.8 26301460 98128 ?      Dl   Nov09  23:03 /usr/lib/xorg/Xorg vt2 -displayfd 3 -auth /run/user/1002/gdm/Xauthority -nolisten tcp -background none -noreset -keeptty -novtswitch -verbose 3
+--- pstree of self ---
+hermes,3774844,agentops -m hermes_cli.main gateway run
+  |-python,3774863 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 3774844 -- /home/agentops/tools/canoPi-kanban/.venv/bin/python3 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   |-python3,3774865 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   `-{python},3774866
+  |-timeout,1538239 5 bash -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 3774844 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |   `-bash,1538280 -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 3774844 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |       |-head,1538379 -40
+  |       `-pstree,1538378 -plau 3774844
+  |-{hermes},3774849
+  |-{hermes},3774851
+  |-{hermes},3774852
+  |-{hermes},3774853
+  |-{hermes},3774854
+  |-{hermes},3774861
+  |-{hermes},3774862
+  |-{hermes},3774864
+  |-{hermes},3774871
+  |-{hermes},3774872
+  |-{hermes},3774941
+  |-{hermes},3774942
+  |-{hermes},3774966
+  |-{hermes},3775009
+  |-{hermes},3775039
+  |-{hermes},3775073
+  |-{hermes},3775178
+  |-{hermes},3775424
+  |-{hermes},3777068
+  |-{hermes},3778083
+  |-{hermes},3778091
+  |-{hermes},3788695
+  |-{hermes},3816761
+  |-{hermes},3823127
+  |-{hermes},3926494
+  |-{hermes},3926495
+  |-{hermes},3926496
+  |-{hermes},3926636
+  |-{hermes},3955391
+  |-{hermes},3958706
+  |-{hermes},3959217
+  |-{hermes},3991142
+--- /proc/loadavg ---
+0.55 0.35 0.21 17/1113 1538422
+--- recent dmesg (oom/killed) ---
+=== end ===
+=== shutdown diagnostic @ SIGTERM ===
+--- date ---
+2026-11-10T08:24:32Z
+--- ps auxf (top 60 by cpu) ---
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           2  0.0  0.0      0     0 ?        S    15:18   0:00 [kthreadd]
+root          47  0.1  0.0      0     0 ?        D    15:18   0:00  \_ [kworker/u16:1+netns]
+root           1  0.3  0.1  23548 14976 ?        Rs   15:18   0:01 /sbin/init splash
+root       15073 50.0  0.1  24148 14720 ?        Rs   15:24   0:00 /usr/bin/python3 /usr/share/apport/apport --stop
+--- pstree of self ---
+hermes,2057,agentops -m hermes_cli.main gateway run
+  |-python,3737 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 2057 -- /home/agentops/tools/canoPi-kanban/.venv/bin/python3 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   |-python3,3742 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   `-{python},3743
+  |-timeout,15096 5 bash -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 2057 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |   `-bash,15101 -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 2057 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |       |-head,15203 -40
+  |       `-pstree,15202 -plau 2057
+  |-{hermes},3148
+  |-{hermes},3287
+  |-{hermes},3443
+  |-{hermes},3449
+  |-{hermes},3481
+  |-{hermes},3735
+  |-{hermes},3736
+  |-{hermes},3738
+  |-{hermes},3786
+  |-{hermes},3787
+  |-{hermes},4454
+  |-{hermes},4455
+  |-{hermes},4457
+  |-{hermes},4599
+  |-{hermes},7486
+  |-{hermes},8319
+  |-{hermes},8414
+  |-{hermes},8416
+  |-{hermes},8635
+  |-{hermes},10855
+  |-{hermes},12231
+  |-{hermes},14697
+  `-{hermes},15107
+--- /proc/loadavg ---
+0.80 0.39 0.17 25/453 15228
+--- recent dmesg (oom/killed) ---
+=== end ===
+=== shutdown diagnostic @ SIGTERM ===
+--- date ---
+2026-11-15T14:21:51Z
+--- ps auxf (top 60 by cpu) ---
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           2  0.0  0.0      0     0 ?        S    Nov10   0:00 [kthreadd]
+root          51  0.0  0.0      0     0 ?        S    Nov10   2:48  \_ [kcompactd0]
+root          15  0.0  0.0      0     0 ?        I    Nov10   2:22  \_ [rcu_preempt]
+root           1  0.1  0.1  23544 13120 ?        Rs   Nov10   9:11 /usr/lib/systemd/systemd --system --deserialize=127 splash
+root     3570531 35.7  0.1  25512 15908 ?        Rs   21:21   0:00 /usr/bin/python3 /usr/share/apport/apport --stop
+--- pstree of self ---
+hermes,1364891,agentops -m hermes_cli.main gateway run
+  |-bash,3569276 -c source /tmp/hermes-snap-b9898eb9f2d5.sh >/dev/null 2>&1 || true\012export AI_AGENT="${AI_AGENT:-hermes-agent}" HERMES_AGENT="${HERMES_AGENT:-true}"\012builtin cd -- /home/agentops || exit 126\012eval 'ssh pa-windows '\\''wsl --cd /home/user_06/projects/sketchbook-ujang-claude-base/frontend/implementation bash -c "export PATH=/home/user_06/.nvm/versions/node/v20.20.2/bin:\\$PATH && ./node_modules/.bin/vitest run"'\\'''\012__hermes_ec=$?\012umask 077\012__hermes_snap_tmp=$(mktemp /tmp/hermes-snap-b9898eb9f2d5.sh.tmp.XXXXXXXXXX) && { { ( unset ${!HERMES_SESSION_*} ${!HERMES_CRON_AUTO_DELIVER_*} ${!HERMES_BROWSER_CONTROL_*} AI_AGENT HERMES_AGENT HERMES_UI_SESSION_ID 2>/dev/null; export -p; ) || true; } > "$__hermes_snap_tmp" && mv -f "$__hermes_snap_tmp" /tmp/hermes-snap-b9898eb9f2d5.sh; } 2>/dev/null || rm -f "$__hermes_snap_tmp" 2>/dev/null || true\012printf '\\n__HERMES_CWD_b9898eb9f2d5__%s__HERMES_CWD_b9898eb9f2d5__\\n' "$(pwd -P)"\012exit $__hermes_ec
+  |   `-ssh,3569278 pa-windows wsl --cd /home/user_06/projects/sketchbook-ujang-claude-base/frontend/implementation bash -c "export PATH=/home/user_06/.nvm/versions/node/v20.20.2/bin:\\$PATH && ./node_modules/.bin/vitest run"
+  |-python,1364910 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 1364891 -- /home/agentops/tools/canoPi-kanban/.venv/bin/python3 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   |-python3,1364912 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   `-{python},1364913
+  |-timeout,3570553 5 bash -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 1364891 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |   `-bash,3570560 -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 1364891 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |       |-head,3570641 -40
+  |       `-pstree,3570640 -plau 1364891
+  |-{hermes},1364898
+  |-{hermes},1364900
+  |-{hermes},1364901
+  |-{hermes},1364902
+  |-{hermes},1364903
+  |-{hermes},1364908
+  |-{hermes},1364909
+  |-{hermes},1364911
+  |-{hermes},1364918
+  |-{hermes},1364919
+  |-{hermes},1364968
+  |-{hermes},1365159
+  |-{hermes},1365160
+  |-{hermes},1365163
+  |-{hermes},1365183
+  |-{hermes},1365549
+  |-{hermes},1365553
+  |-{hermes},1365601
+  |-{hermes},1365854
+  |-{hermes},1366287
+  |-{hermes},1366407
+  |-{hermes},1375140
+  |-{hermes},1381669
+  |-{hermes},1661148
+  |-{hermes},1880497
+  |-{hermes},1954203
+  |-{hermes},1988458
+  |-{hermes},2170495
+  |-{hermes},2176990
+  |-{hermes},2177792
+--- /proc/loadavg ---
+0.17 0.25 0.26 30/1328 3570707
+--- recent dmesg (oom/killed) ---
+=== end ===
+=== shutdown diagnostic @ SIGTERM ===
+--- date ---
+2026-11-25T06:24:12Z
+--- ps auxf (top 60 by cpu) ---
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           2  0.0  0.0      0     0 ?        S    Nov21   0:00 [kthreadd]
+root          74  0.9  0.0      0     0 ?        S    Nov21  59:31  \_ [kcompactd0]
+root           1  0.1  0.0  23836 10152 ?        Ds   Nov21   8:12 /sbin/init splash
+root     2800887 28.5  0.0  25344 15496 ?        Rs   13:24   0:00 /usr/bin/python3 /usr/share/apport/apport --stop
+deano     279437  1.4  0.0 4156236 1260 ?        Dl   Nov21  88:03 agy --dangerously-skip-permissions
+deano     279452  0.0  0.0 1291300  616 ?        Dl   Nov21   0:04  \_ /srv/sketchbook/mediapipe-optimize/r18-ux0-sandbox/tools/bin/github-mcp-server stdio
+--- pstree of self ---
+hermes,2185,agentops -m hermes_cli.main gateway run
+  |-python,268396 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 2185 -- /home/agentops/tools/canoPi-kanban/.venv/bin/python3 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   |-python3,268401 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   `-{python},268409
+  |-python,268398 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 2185 -- /usr/bin/docker run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |-docker,268402 run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |   |-{docker},268404
+  |   |   |-{docker},268405
+  |   |   |-{docker},268406
+  |   |   |-{docker},268407
+  |   |   |-{docker},268408
+  |   |   |-{docker},268410
+  |   |   |-{docker},268411
+  |   |   |-{docker},268412
+  |   |   |-{docker},268413
+  |   |   |-{docker},268414
+  |   |   |-{docker},280792
+  |   |   `-{docker},291114
+  |   `-{python},268403
+  |-timeout,2800960 5 bash -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 2185 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |   `-bash,2800974 -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 2185 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |       |-head,2801032 -40
+  |       `-pstree,2801030 -plau 2185
+  |-{hermes},3364
+  |-{hermes},3486
+  |-{hermes},3488
+  |-{hermes},3490
+  |-{hermes},3491
+  |-{hermes},4020
+  |-{hermes},4021
+  |-{hermes},4022
+  |-{hermes},4206
+  |-{hermes},4207
+  |-{hermes},4306
+  |-{hermes},4342
+  |-{hermes},4343
+  |-{hermes},4345
+  |-{hermes},4347
+  |-{hermes},4371
+  |-{hermes},90355
+--- /proc/loadavg ---
+0.15 0.06 0.06 2/1114 2801062
+--- recent dmesg (oom/killed) ---
+=== end ===
+=== shutdown diagnostic @ SIGTERM ===
+--- date ---
+2026-12-03T22:47:47Z
+--- ps auxf (top 60 by cpu) ---
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           2  0.0  0.0      0     0 ?        S    Nov25   0:00 [kthreadd]
+root          15  0.0  0.0      0     0 ?        I    Nov25   3:48  \_ [rcu_preempt]
+root           1  0.0  0.0  23972 14856 ?        Ss   Nov25  11:20 /sbin/init splash
+root        1704  0.4  0.2 538232 33380 ?        Ssl  Nov25  54:59 /usr/bin/rustdesk --service
+root     3834795  0.0  0.0  20084  7760 ?        S    05:29   0:00  \_ sudo -E XDG_RUNTIME_DIR=/run/user/120 -u gdm /usr/share/rustdesk/rustdesk --server
+gdm      3834796  0.6  0.2 2767936 46528 ?       Sl   05:29   0:07      \_ /usr/share/rustdesk/rustdesk --server
+gdm      3834804  0.0  0.3 1267044 60000 ?       Sl   05:29   0:00          \_ /usr/share/rustdesk/rustdesk --tray
+--- pstree of self ---
+hermes,3838190,agentops -m hermes_cli.main gateway run
+  |-python,3838206 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 3838190 -- /home/agentops/tools/canoPi-kanban/.venv/bin/python3 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   |-python3,3838210 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   `-{python},3838211
+  |-python,3838208 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 3838190 -- /usr/bin/docker run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |-docker,3838212 run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |   |-{docker},3838214
+  |   |   |-{docker},3838215
+  |   |   |-{docker},3838216
+  |   |   |-{docker},3838217
+  |   |   |-{docker},3838218
+  |   |   |-{docker},3838219
+  |   |   |-{docker},3838220
+  |   |   |-{docker},3838221
+  |   |   |-{docker},3838222
+  |   |   `-{docker},3838223
+  |   `-{python},3838213
+  |-timeout,3842320 5 bash -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 3838190 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |   `-bash,3842323 -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 3838190 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |       |-head,3842328 -40
+  |       `-pstree,3842327 -plau 3838190
+  |-{hermes},3838198
+  |-{hermes},3838199
+  |-{hermes},3838200
+  |-{hermes},3838201
+  |-{hermes},3838203
+  |-{hermes},3838204
+  |-{hermes},3838205
+  |-{hermes},3838207
+  |-{hermes},3838209
+  |-{hermes},3838338
+  |-{hermes},3838339
+  |-{hermes},3838415
+  |-{hermes},3838416
+  |-{hermes},3838451
+  |-{hermes},3838728
+  |-{hermes},3838729
+  `-{hermes},3842322
+--- /proc/loadavg ---
+0.05 0.15 0.14 1/957 3842329
+--- recent dmesg (oom/killed) ---
+=== end ===
+=== shutdown diagnostic @ SIGTERM ===
+--- date ---
+2026-12-03T22:59:54Z
+--- ps auxf (top 60 by cpu) ---
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           2  0.0  0.0      0     0 ?        S    Nov25   0:00 [kthreadd]
+root     3845806  0.0  0.0      0     0 ?        I    05:56   0:00  \_ [kworker/u32:0-ext4-rsv-conversion]
+root           1  0.0  0.0  23972 14856 ?        Ss   Nov25  11:20 /sbin/init splash
+root        1704  0.4  0.2 538232 33380 ?        Ssl  Nov25  55:03 /usr/bin/rustdesk --service
+root     3834795  0.0  0.0  20084  7760 ?        S    05:29   0:00  \_ sudo -E XDG_RUNTIME_DIR=/run/user/120 -u gdm /usr/share/rustdesk/rustdesk --server
+gdm      3834796  0.6  0.2 2767936 46528 ?       Sl   05:29   0:11      \_ /usr/share/rustdesk/rustdesk --server
+gdm      3834804  0.0  0.3 1267044 60000 ?       Sl   05:29   0:00          \_ /usr/share/rustdesk/rustdesk --tray
+--- pstree of self ---
+hermes,3842383,agentops -m hermes_cli.main gateway run
+  |-python,3842400 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 3842383 -- /home/agentops/tools/canoPi-kanban/.venv/bin/python3 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   |-python3,3842404 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   `-{python},3842405
+  |-python,3842402 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 3842383 -- /usr/bin/docker run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |-docker,3842406 run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |   |-{docker},3842408
+  |   |   |-{docker},3842409
+  |   |   |-{docker},3842410
+  |   |   |-{docker},3842411
+  |   |   |-{docker},3842412
+  |   |   |-{docker},3842413
+  |   |   |-{docker},3842414
+  |   |   |-{docker},3842415
+  |   |   |-{docker},3842416
+  |   |   `-{docker},3842417
+  |   `-{python},3842407
+  |-timeout,3846952 5 bash -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 3842383 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |   `-bash,3846953 -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 3842383 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |       |-head,3846961 -40
+  |       `-pstree,3846960 -plau 3842383
+  |-{hermes},3842392
+  |-{hermes},3842393
+  |-{hermes},3842394
+  |-{hermes},3842395
+  |-{hermes},3842397
+  |-{hermes},3842398
+  |-{hermes},3842399
+  |-{hermes},3842401
+  |-{hermes},3842403
+  |-{hermes},3842541
+  |-{hermes},3842542
+  |-{hermes},3842605
+  |-{hermes},3842606
+  |-{hermes},3842608
+  |-{hermes},3842647
+  |-{hermes},3843245
+  `-{hermes},3846954
+--- /proc/loadavg ---
+0.04 0.14 0.13 1/953 3846963
+--- recent dmesg (oom/killed) ---
+=== end ===
+=== shutdown diagnostic @ SIGTERM ===
+--- date ---
+2026-12-05T10:41:59Z
+--- ps auxf (top 60 by cpu) ---
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           2  0.0  0.0      0     0 ?        S    Nov25   0:00 [kthreadd]
+root          15  0.0  0.0      0     0 ?        I    Nov25   4:26  \_ [rcu_preempt]
+root           1  0.0  0.0  23760 14792 ?        Ss   Nov25  13:21 /sbin/init splash
+root        1704  0.4  0.2 538232 33384 ?        Ssl  Nov25  64:45 /usr/bin/rustdesk --service
+root      334229  0.0  0.0  20092  7740 ?        S    17:29   0:00  \_ sudo -E XDG_RUNTIME_DIR=/run/user/120 -u gdm /usr/share/rustdesk/rustdesk --server
+gdm       334230  0.6  0.2 2565172 46568 ?       Sl   17:29   0:04      \_ /usr/share/rustdesk/rustdesk --server
+gdm       334238  0.0  0.3 1267040 59984 ?       Sl   17:29   0:00          \_ /usr/share/rustdesk/rustdesk --tray
+--- pstree of self ---
+hermes,3847017,agentops -m hermes_cli.main gateway run
+  |-python,3847035 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 3847017 -- /home/agentops/tools/canoPi-kanban/.venv/bin/python3 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   |-python3,3847039 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   `-{python},3847040
+  |-python,3847037 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 3847017 -- /usr/bin/docker run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |-docker,3847041 run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |   |-{docker},3847043
+  |   |   |-{docker},3847044
+  |   |   |-{docker},3847045
+  |   |   |-{docker},3847046
+  |   |   |-{docker},3847047
+  |   |   |-{docker},3847048
+  |   |   |-{docker},3847049
+  |   |   |-{docker},3847050
+  |   |   |-{docker},3847051
+  |   |   |-{docker},3847052
+  |   |   `-{docker},3896919
+  |   `-{python},3847042
+  |-timeout,338183 5 bash -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 3847017 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |   `-bash,338185 -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 3847017 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |       |-head,338190 -40
+  |       `-pstree,338189 -plau 3847017
+  |-{hermes},3847026
+  |-{hermes},3847028
+  |-{hermes},3847029
+  |-{hermes},3847030
+  |-{hermes},3847032
+  |-{hermes},3847033
+  |-{hermes},3847034
+  |-{hermes},3847036
+  |-{hermes},3847038
+  |-{hermes},3847170
+  |-{hermes},3847171
+  |-{hermes},3847513
+  |-{hermes},3847514
+  |-{hermes},3847522
+  |-{hermes},3847523
+  |-{hermes},3847525
+  |-{hermes},3847578
+  |-{hermes},150952
+--- /proc/loadavg ---
+0.02 0.05 0.05 1/982 338191
+--- recent dmesg (oom/killed) ---
+=== end ===
+=== shutdown diagnostic @ SIGTERM ===
+--- date ---
+2026-12-06T02:30:13Z
+--- ps auxf (top 60 by cpu) ---
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           2  0.0  0.0      0     0 ?        S    Nov25   0:00 [kthreadd]
+root          15  0.0  0.0      0     0 ?        I    Nov25   4:44  \_ [rcu_preempt]
+root           1  0.0  0.0  23740 14772 ?        Ss   Nov25  14:17 /sbin/init splash
+root        1704  0.4  0.2 538232 33392 ?        Ssl  Nov25  69:07 /usr/bin/rustdesk --service
+root      608225  0.0  0.0  20088  7740 ?        S    08:30   0:00  \_ sudo -E XDG_RUNTIME_DIR=/run/user/120 -u gdm /usr/share/rustdesk/rustdesk --server
+gdm       608226  0.6  0.2 2565172 46392 ?       Sl   08:30   0:22      \_ /usr/share/rustdesk/rustdesk --server
+gdm       608234  0.0  0.3 1267040 60004 ?       Sl   08:30   0:01          \_ /usr/share/rustdesk/rustdesk --tray
+--- pstree of self ---
+hermes,338272,agentops -m hermes_cli.main gateway run
+  |-python,338301 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 338272 -- /home/agentops/tools/canoPi-kanban/.venv/bin/python3 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   |-python3,338305 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   `-{python},338306
+  |-python,338303 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 338272 -- /usr/bin/docker run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |-docker,338307 run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |   |-{docker},338309
+  |   |   |-{docker},338310
+  |   |   |-{docker},338311
+  |   |   |-{docker},338312
+  |   |   |-{docker},338313
+  |   |   |-{docker},338314
+  |   |   |-{docker},338315
+  |   |   |-{docker},338316
+  |   |   |-{docker},338317
+  |   |   |-{docker},338318
+  |   |   `-{docker},443010
+  |   `-{python},338308
+  |-timeout,627041 5 bash -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 338272 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |   `-bash,627043 -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 338272 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |       |-head,627049 -40
+  |       `-pstree,627048 -plau 338272
+  |-{hermes},338292
+  |-{hermes},338293
+  |-{hermes},338294
+  |-{hermes},338296
+  |-{hermes},338298
+  |-{hermes},338299
+  |-{hermes},338300
+  |-{hermes},338302
+  |-{hermes},338304
+  |-{hermes},338429
+  |-{hermes},338430
+  |-{hermes},338494
+  |-{hermes},338495
+  |-{hermes},338497
+  |-{hermes},338525
+  |-{hermes},339472
+  |-{hermes},344085
+  |-{hermes},344681
+--- /proc/loadavg ---
+0.19 0.17 0.11 1/997 627050
+--- recent dmesg (oom/killed) ---
+=== end ===
+=== shutdown diagnostic @ SIGTERM ===
+--- date ---
+2026-12-06T02:32:01Z
+--- ps auxf (top 60 by cpu) ---
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           2  0.0  0.0      0     0 ?        S    Nov25   0:00 [kthreadd]
+root          15  0.0  0.0      0     0 ?        I    Nov25   4:44  \_ [rcu_preempt]
+root           1  0.0  0.0  23740 14772 ?        Ss   Nov25  14:17 /sbin/init splash
+root        1704  0.4  0.2 538232 33392 ?        Ssl  Nov25  69:08 /usr/bin/rustdesk --service
+root      627287  0.0  0.0  20088  7728 ?        S    09:30   0:00  \_ sudo -E XDG_RUNTIME_DIR=/run/user/120 -u gdm /usr/share/rustdesk/rustdesk --server
+gdm       627288  0.7  0.2 2429996 46408 ?       Sl   09:30   0:00      \_ /usr/share/rustdesk/rustdesk --server
+gdm       627296  0.1  0.3 1267040 60204 ?       Sl   09:30   0:00          \_ /usr/share/rustdesk/rustdesk --tray
+--- pstree of self ---
+hermes,627112,agentops -m hermes_cli.main gateway run
+  |-python,627148 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 627112 -- /home/agentops/tools/canoPi-kanban/.venv/bin/python3 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   |-python3,627153 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   `-{python},627154
+  |-python,627150 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 627112 -- /usr/bin/docker run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |-docker,627155 run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |   |-{docker},627158
+  |   |   |-{docker},627159
+  |   |   |-{docker},627160
+  |   |   |-{docker},627161
+  |   |   |-{docker},627162
+  |   |   |-{docker},627163
+  |   |   |-{docker},627164
+  |   |   |-{docker},627165
+  |   |   |-{docker},627166
+  |   |   |-{docker},627167
+  |   |   `-{docker},627168
+  |   `-{python},627156
+  |-timeout,628066 5 bash -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 627112 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |   `-bash,628067 -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 627112 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |       |-head,628074 -40
+  |       `-pstree,628073 -plau 627112
+  |-{hermes},627139
+  |-{hermes},627141
+  |-{hermes},627142
+  |-{hermes},627143
+  |-{hermes},627145
+  |-{hermes},627146
+  |-{hermes},627147
+  |-{hermes},627149
+  |-{hermes},627151
+  |-{hermes},627285
+  |-{hermes},627286
+  |-{hermes},627455
+  |-{hermes},627456
+  |-{hermes},627458
+  |-{hermes},627459
+  |-{hermes},627488
+  `-{hermes},628068
+--- /proc/loadavg ---
+0.05 0.12 0.10 1/1000 628075
+--- recent dmesg (oom/killed) ---
+=== end ===
+=== shutdown diagnostic @ SIGTERM ===
+--- date ---
+2026-12-06T08:25:12Z
+--- ps auxf (top 60 by cpu) ---
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           2  0.0  0.0      0     0 ?        S    Nov25   0:00 [kthreadd]
+root          15  0.0  0.0      0     0 ?        I    Nov25   4:51  \_ [rcu_preempt]
+root      731495  0.0  0.0      0     0 ?        I    15:15   0:00  \_ [kworker/u32:2-events_unbound]
+root           1  0.0  0.0  23740 14772 ?        Ss   Nov25  14:38 /sbin/init splash
+root        1704  0.4  0.2 538232 33392 ?        Ssl  Nov25  70:46 /usr/bin/rustdesk --service
+root      717511  0.0  0.0  20088  7784 ?        S    14:30   0:00  \_ sudo -E XDG_RUNTIME_DIR=/run/user/120 -u gdm /usr/share/rustdesk/rustdesk --server
+gdm       717512  0.6  0.2 2565172 46404 ?       Sl   14:30   0:20      \_ /usr/share/rustdesk/rustdesk --server
+gdm       717520  0.0  0.3 1267036 59828 ?       Sl   14:30   0:01          \_ /usr/share/rustdesk/rustdesk --tray
+--- pstree of self ---
+hermes,628121,agentops -m hermes_cli.main gateway run
+  |-python,628157 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 628121 -- /home/agentops/tools/canoPi-kanban/.venv/bin/python3 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   |-python3,628162 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   `-{python},628163
+  |-python,628159 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 628121 -- /usr/bin/docker run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |-docker,628161 run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |   |-{docker},628165
+  |   |   |-{docker},628166
+  |   |   |-{docker},628167
+  |   |   |-{docker},628168
+  |   |   |-{docker},628169
+  |   |   |-{docker},628170
+  |   |   |-{docker},628171
+  |   |   |-{docker},628172
+  |   |   |-{docker},628173
+  |   |   |-{docker},628174
+  |   |   `-{docker},628175
+  |   `-{python},628164
+  |-timeout,735378 5 bash -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 628121 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |   `-bash,735380 -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 628121 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |       |-head,735385 -40
+  |       `-pstree,735384 -plau 628121
+  |-{hermes},628142
+  |-{hermes},628143
+  |-{hermes},628144
+  |-{hermes},628145
+  |-{hermes},628154
+  |-{hermes},628155
+  |-{hermes},628156
+  |-{hermes},628158
+  |-{hermes},628160
+  |-{hermes},628288
+  |-{hermes},628289
+  |-{hermes},628375
+  |-{hermes},628376
+  |-{hermes},628378
+  |-{hermes},628406
+  |-{hermes},629286
+  `-{hermes},735379
+--- /proc/loadavg ---
+0.05 0.11 0.09 1/1006 735386
+--- recent dmesg (oom/killed) ---
+=== end ===
+=== shutdown diagnostic @ SIGTERM ===
+--- date ---
+2026-12-08T07:19:24Z
+--- ps auxf (top 60 by cpu) ---
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           2  0.0  0.0      0     0 ?        S    Nov25   0:00 [kthreadd]
+root          15  0.0  0.0      0     0 ?        I    Nov25   5:43  \_ [rcu_preempt]
+root     1602154  0.0  0.0      0     0 ?        I    14:17   0:00  \_ [kworker/u32:0-events_unbound]
+root           1  0.0  0.0  23740 14772 ?        Ss   Nov25  17:26 /sbin/init splash
+root        1704  0.4  0.2 538232 33412 ?        Ssl  Nov25  83:42 /usr/bin/rustdesk --service
+root     1586218  0.0  0.0  20088  7768 ?        S    13:31   0:00  \_ sudo -E XDG_RUNTIME_DIR=/run/user/120 -u gdm /usr/share/rustdesk/rustdesk --server
+gdm      1586219  0.6  0.2 2565172 46568 ?       Sl   13:31   0:19      \_ /usr/share/rustdesk/rustdesk --server
+gdm      1586227  0.0  0.3 1267048 60048 ?       Sl   13:31   0:00          \_ /usr/share/rustdesk/rustdesk --tray
+--- pstree of self ---
+hermes,735447,agentops -m hermes_cli.main gateway run
+  |-python,735474 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 735447 -- /home/agentops/tools/canoPi-kanban/.venv/bin/python3 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   |-python3,735478 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   `-{python},735479
+  |-python,735476 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 735447 -- /usr/bin/docker run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |-docker,735480 run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |   |-{docker},735482
+  |   |   |-{docker},735483
+  |   |   |-{docker},735484
+  |   |   |-{docker},735485
+  |   |   |-{docker},735486
+  |   |   |-{docker},735487
+  |   |   |-{docker},735488
+  |   |   |-{docker},735489
+  |   |   |-{docker},735490
+  |   |   |-{docker},735491
+  |   |   `-{docker},735492
+  |   `-{python},735481
+  |-timeout,1602872 5 bash -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 735447 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |   `-bash,1602875 -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 735447 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |       |-head,1602881 -40
+  |       `-pstree,1602880 -plau 735447
+  |-{hermes},735466
+  |-{hermes},735467
+  |-{hermes},735468
+  |-{hermes},735469
+  |-{hermes},735471
+  |-{hermes},735472
+  |-{hermes},735473
+  |-{hermes},735475
+  |-{hermes},735477
+  |-{hermes},735611
+  |-{hermes},735612
+  |-{hermes},735677
+  |-{hermes},735678
+  |-{hermes},735680
+  |-{hermes},735681
+  |-{hermes},735726
+  |-{hermes},743582
+  |-{hermes},813522
+--- /proc/loadavg ---
+0.11 0.11 0.09 1/991 1602882
+--- recent dmesg (oom/killed) ---
+=== end ===
+=== shutdown diagnostic @ SIGTERM ===
+--- date ---
+2026-12-08T11:08:52Z
+--- ps auxf (top 60 by cpu) ---
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           2  0.0  0.0      0     0 ?        S    Nov25   0:00 [kthreadd]
+root          15  0.0  0.0      0     0 ?        I    Nov25   5:48  \_ [rcu_preempt]
+root           1  0.0  0.0  23740 14752 ?        Ss   Nov25  17:41 /sbin/init splash
+root        1704  0.4  0.2 538232 33412 ?        Ssl  Nov25  84:44 /usr/bin/rustdesk --service
+root     1674116  0.0  0.0  20088  7724 ?        S    17:31   0:00  \_ sudo -E XDG_RUNTIME_DIR=/run/user/120 -u gdm /usr/share/rustdesk/rustdesk --server
+gdm      1674117  0.6  0.2 2565172 46412 ?       Sl   17:31   0:13      \_ /usr/share/rustdesk/rustdesk --server
+gdm      1674125  0.0  0.3 1267048 60120 ?       Sl   17:31   0:00          \_ /usr/share/rustdesk/rustdesk --tray
+--- pstree of self ---
+hermes,1686245,agentops -m hermes_cli.main gateway run
+  |-python,1686270 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 1686245 -- /home/agentops/tools/canoPi-kanban/.venv/bin/python3 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   |-python3,1686274 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   `-{python},1686276
+  |-python,1686272 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 1686245 -- /usr/bin/docker run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |-docker,1686275 run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |   |-{docker},1686278
+  |   |   |-{docker},1686279
+  |   |   |-{docker},1686280
+  |   |   |-{docker},1686281
+  |   |   |-{docker},1686282
+  |   |   |-{docker},1686283
+  |   |   |-{docker},1686284
+  |   |   |-{docker},1686285
+  |   |   |-{docker},1686286
+  |   |   `-{docker},1686287
+  |   `-{python},1686277
+  |-timeout,1687691 5 bash -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 1686245 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |   `-bash,1687692 -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 1686245 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |       |-head,1687698 -40
+  |       `-pstree,1687697 -plau 1686245
+  |-{hermes},1686259
+  |-{hermes},1686260
+  |-{hermes},1686261
+  |-{hermes},1686262
+  |-{hermes},1686266
+  |-{hermes},1686267
+  |-{hermes},1686268
+  |-{hermes},1686271
+  |-{hermes},1686273
+  |-{hermes},1686403
+  |-{hermes},1686404
+  |-{hermes},1686499
+  |-{hermes},1686500
+  |-{hermes},1686516
+  |-{hermes},1686517
+  |-{hermes},1686520
+  |-{hermes},1686555
+  `-{hermes},1687693
+--- /proc/loadavg ---
+0.21 0.22 0.17 1/1014 1687699
+--- recent dmesg (oom/killed) ---
+=== end ===
+=== shutdown diagnostic @ SIGTERM ===
+--- date ---
+2026-12-19T14:18:40Z
+--- ps auxf (top 60 by cpu) ---
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           2  0.0  0.0      0     0 ?        S    Nov25   0:00 [kthreadd]
+root     2478510  0.0  0.0      0     0 ?        I    21:16   0:00  \_ [kworker/7:2-cgroup_free]
+root           1  0.0  0.0  23848 15012 ?        Ss   Nov25  34:11 /usr/lib/systemd/systemd --system --deserialize=127 splash
+root     2483668 17.8  0.1 114792 30644 ?        Dl   21:18   0:00 /usr/sbin/plymouthd --mode=shutdown --attach-to-session
+--- pstree of self ---
+hermes,1687793,agentops -m hermes_cli.main gateway run
+  |-python,1687814 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 1687793 -- /home/agentops/tools/canoPi-kanban/.venv/bin/python3 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   |-python3,1687818 /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+  |   `-{python},1687819
+  |-python,2483681 /home/agentops/.hermes/hermes-agent/tools/mcp_stdio_watchdog.py --ppid 1687793 -- /usr/bin/docker run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |-docker,2483683 run -i --rm -e GITHUB_OAUTH_SCOPES=repo,read:org ghcr.io/github/github-mcp-server:latest
+  |   |   |-{docker},2483685
+  |   |   |-{docker},2483686
+  |   |   |-{docker},2483687
+  |   |   |-{docker},2483688
+  |   |   |-{docker},2483689
+  |   |   |-{docker},2483690
+  |   |   |-{docker},2483691
+  |   |   |-{docker},2483692
+  |   |   |-{docker},2483693
+  |   |   |-{docker},2483694
+  |   |   `-{docker},2483695
+  |   `-{python},2483684
+  |-timeout,2483733 5 bash -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 1687793 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |   `-bash,2483734 -c echo '=== shutdown diagnostic @ SIGTERM ==='; echo '--- date ---'; date -u +%Y-%m-%dT%H:%M:%SZ; echo '--- ps auxf (top 60 by cpu) ---'; ps auxf --sort=-pcpu 2>/dev/null | head -60; echo '--- pstree of self ---'; pstree -plau 1687793 2>/dev/null | head -40 || true; echo '--- /proc/loadavg ---'; cat /proc/loadavg 2>/dev/null || true; echo '--- recent dmesg (oom/killed) ---'; dmesg -T 2>/dev/null | tail -20 || journalctl --user -n 20 --no-pager 2>/dev/null | tail -20 || true; echo '=== end ==='
+  |       |-head,2483749 -40
+  |       `-pstree,2483747 -plau 1687793
+  |-{hermes},1687802
+  |-{hermes},1687803
+  |-{hermes},1687804
+  |-{hermes},1687805
+  |-{hermes},1687811
+  |-{hermes},1687812
+  |-{hermes},1687813
+  |-{hermes},1687815
+  |-{hermes},1687968
+  |-{hermes},1687969
+  |-{hermes},1688037
+  |-{hermes},1688038
+  |-{hermes},1688054
+  |-{hermes},1688079
+  |-{hermes},1688365
+  |-{hermes},1717537
+  |-{hermes},1720056
+  |-{hermes},1720067
+--- /proc/loadavg ---
+0.52 0.30 0.16 4/382 2483755
+--- recent dmesg (oom/killed) ---
+=== end ===

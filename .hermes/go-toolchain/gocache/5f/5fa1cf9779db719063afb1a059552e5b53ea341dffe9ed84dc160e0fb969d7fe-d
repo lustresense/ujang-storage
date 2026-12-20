@@ -1,0 +1,44 @@
+//line /home/agentops/.hermes/agy-tg/internal/socket/peercred_linux.go:1:1
+//go:build linux
+
+package socket; import _cover_atomic_ "sync/atomic"
+
+import (
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	"syscall"
+)
+
+func verifyPeerUID(conn net.Conn) error {_cover_atomic_.StoreUint32(&goCover_d944a474b3eb__0[0], 14) ; _cover_atomic_.StoreUint32(&goCover_d944a474b3eb__0[1], goCover_d944a474b3eb_P) ; _cover_atomic_.StoreUint32(&goCover_d944a474b3eb__0[2], 0) ; _cover_atomic_.AddUint32(&goCover_d944a474b3eb__0[3], 1);
+	uc, ok := conn.(*net.UnixConn)
+	if !ok {_cover_atomic_.AddUint32(&goCover_d944a474b3eb__0[9], 1);
+		return errors.New("not a unix connection")
+	}
+	_cover_atomic_.AddUint32(&goCover_d944a474b3eb__0[4], 1);raw, err := uc.SyscallConn()
+	if err != nil {_cover_atomic_.AddUint32(&goCover_d944a474b3eb__0[10], 1);
+		return err
+	}
+	_cover_atomic_.AddUint32(&goCover_d944a474b3eb__0[5], 1);var credErr error
+	var uid uint32
+	if err := raw.Control(func(fd uintptr) {_cover_atomic_.AddUint32(&goCover_d944a474b3eb__0[11], 1);
+		ucred, gerr := syscall.GetsockoptUcred(int(fd), syscall.SOL_SOCKET, syscall.SO_PEERCRED)
+		if gerr != nil {_cover_atomic_.AddUint32(&goCover_d944a474b3eb__0[13], 1);
+			credErr = gerr
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_d944a474b3eb__0[12], 1);uid = ucred.Uid
+	}); err != nil {_cover_atomic_.AddUint32(&goCover_d944a474b3eb__0[14], 1);
+		return err
+	}
+	_cover_atomic_.AddUint32(&goCover_d944a474b3eb__0[6], 1);if credErr != nil {_cover_atomic_.AddUint32(&goCover_d944a474b3eb__0[15], 1);
+		return credErr
+	}
+	_cover_atomic_.AddUint32(&goCover_d944a474b3eb__0[7], 1);if int(uid) != os.Getuid() {_cover_atomic_.AddUint32(&goCover_d944a474b3eb__0[16], 1);
+		return fmt.Errorf("unauthorized peer uid %d", uid)
+	}
+	_cover_atomic_.AddUint32(&goCover_d944a474b3eb__0[8], 1);return nil
+}
+
+var _ = _cover_atomic_.LoadUint32

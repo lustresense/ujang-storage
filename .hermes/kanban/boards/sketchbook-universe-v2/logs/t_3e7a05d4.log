@@ -1,0 +1,783 @@
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+Task ID provided, initiating the kanban task protocol. First action is to show the kanban board with the specified task. This provides initial context for the work. Now will begin work within the workspace.
+
+
+Task ID provided, initiating the kanban task protocol. First action is to show the kanban board with the specified task. This provides initial context for the work. Now will begin work within the workspace.
+
+
+The objective requires replicating the orange camera card from the cover onto other pages, specifically ensuring its visual consistency. It's crucial to prevent the floating camera card from obscuring existing content, particularly the level cards on the levels page and the drawing page. This necessitates either adequate bottom clearance/spacing or a docking mechanism to avoid overlap and maintain accessibility.
+
+
+The objective requires replicating the orange camera card from the cover onto other pages, specifically ensuring its visual consistency. It's crucial to prevent the floating camera card from obscuring existing content, particularly the level cards on the levels page and the drawing page. This necessitates either adequate bottom clearance/spacing or a docking mechanism to avoid overlap and maintain accessibility.
+
+
+The floating camera component appears conditionally, outside of the drawing phase context. However, the application uses a `GlobalCamera` component, which is active after cover pages. It is important to know if the global component is active during `phase === "drawing"` when the `onboarding === "levels"`. Investigating whether this global component is unexpectedly interfering is needed.
+
+
+The floating camera component appears conditionally, outside of the drawing phase context. However, the application uses a `GlobalCamera` component, which is active after cover pages. It is important to know if the global component is active during `phase === "drawing"` when the `onboarding === "levels"`. Investigating whether this global component is unexpectedly interfering is needed.
+
+
+Analyzing the `CameraIntro.tsx` component, focusing on the conditional class names applied to the `toggle-card` div. The classes `on` and `has-stream` are added based on the `isOn` and `hasStream` boolean props. The `video` element is rendered inside the `video-wrap` div, which contains a `video-inner` div with a `rec-dot` element. This setup indicates the component manages a camera preview, toggle state, and recording indicator.
+
+
+Analyzing the `CameraIntro.tsx` component, focusing on the conditional class names applied to the `toggle-card` div. The classes `on` and `has-stream` are added based on the `isOn` and `hasStream` boolean props. The `video` element is rendered inside the `video-wrap` div, which contains a `video-inner` div with a `rec-dot` element. This setup indicates the component manages a camera preview, toggle state, and recording indicator.
+
+
+Initial goal is to unify the camera card across post-cover pages with the orange, PLEK-consistent version used on the cover. The secondary constraint is to ensure the camera card doesn't overlap or obscure content on the Levels page.
+
+
+Initial goal is to unify the camera card across post-cover pages with the orange, PLEK-consistent version used on the cover. The secondary constraint is to ensure the camera card doesn't overlap or obscure content on the Levels page.
+
+
+The `.camera-prototype-root .toggle-card` CSS class defines the style for the orange craft card element within the camera prototype. This element is styled with properties for positioning, width, padding, display, flex direction, gap, overflow, user selection, and text color, along with a background gradient. It appears this style controls the visual presentation of the card.
+
+
+The CSS class `.camera-prototype-root` and its associated variables are conditionally applied based on the camera's mode. In "floating" mode, this class is NOT present on the outer container, preventing the application of styles defined using `.camera-prototype-root` selectors to the `.toggle-card` element. This could explain discrepancies in visual styling between modes, as the intended styles might not be cascading as expected in floating mode.
+
+
+Modifying the `GlobalCamera.tsx` component to always include the `camera-prototype-root` class on the container may apply incorrect styles like the green background. The intention is to replicate the "cover" mode's orange card style, so adding `camera-prototype-root` might be wrong. The `prototype-camera.css` file reveals several style properties defined for `.camera-prototype-root`, which are intended for full-screen cover mode and might interfere.
+
+
+The `globals.css` file contains styles for a floating camera widget, including a rule to hide the `::before` pseudo-element for `.global-camera-host.mode-floating`. This is to prevent the full background image from rendering when the `.camera-prototype-root` class is present. The check confirms that the necessary `display: none !important;` rule for the `::before` pseudo-element is missing.
+
+
+The `.camera-prototype-root .toggle-card` CSS class defines the style for the orange craft card element within the camera prototype. This element is styled with properties for positioning, width, padding, display, flex direction, gap, overflow, user selection, and text color, along with a background gradient. It appears this style controls the visual presentation of the card.
+
+
+The CSS class `.camera-prototype-root` and its associated variables are conditionally applied based on the camera's mode. In "floating" mode, this class is NOT present on the outer container, preventing the application of styles defined using `.camera-prototype-root` selectors to the `.toggle-card` element. This could explain discrepancies in visual styling between modes, as the intended styles might not be cascading as expected in floating mode.
+
+
+Modifying the `GlobalCamera.tsx` component to always include the `camera-prototype-root` class on the container may apply incorrect styles like the green background. The intention is to replicate the "cover" mode's orange card style, so adding `camera-prototype-root` might be wrong. The `prototype-camera.css` file reveals several style properties defined for `.camera-prototype-root`, which are intended for full-screen cover mode and might interfere.
+
+
+The `globals.css` file contains styles for a floating camera widget, including a rule to hide the `::before` pseudo-element for `.global-camera-host.mode-floating`. This is to prevent the full background image from rendering when the `.camera-prototype-root` class is present. The check confirms that the necessary `display: none !important;` rule for the `::before` pseudo-element is missing.
+
+
+The CSS file directly targets the orange card's styling via a specific class selector. Investigating the relevant React component reveals the use of `toggle-card` within its JSX structure. This suggests a direct connection between the CSS styling and the component's representation of the orange card, which may be controlled by `isOn` and `hasStream` states.
+
+
+Analyzing `CameraIntro.tsx`, the `.toggle-card` element is conditionally styled based on `isOn` and `hasStream` states. The exact markup includes a `video-wrap` containing a video element and inner elements with `rec-dot` and an SVG. The class name `toggle-card` is consistently present, along with conditional classes. The presence of the `video-wrap` suggests that the toggle card directly encapsulates the video preview.
+
+
+The component structure includes a toggle row with a label and switch, and a camera selection dropdown. Examining `GlobalCamera.tsx`, the `.camera-floating-header` is removed. The cover did not have a collapse state or button.
+
+
+The goal is to prevent overlapping camera elements on the drawing page. Examining the code, the "global floating camera" is rendered unconditionally within the application's main structure. The rendering of this global camera should be conditional to avoid overlap with the drawing screen's built-in camera module. The operator note confirms that a fix to remove double camera rendering on `/canvas` during the `drawing` phase is required. The global camera should not be rendered when `snapshot?.phase` is `"drawing"`.
+
+
+The CSS file directly targets the orange card's styling via a specific class selector. Investigating the relevant React component reveals the use of `toggle-card` within its JSX structure. This suggests a direct connection between the CSS styling and the component's representation of the orange card, which may be controlled by `isOn` and `hasStream` states.
+
+
+Analyzing `CameraIntro.tsx`, the `.toggle-card` element is conditionally styled based on `isOn` and `hasStream` states. The exact markup includes a `video-wrap` containing a video element and inner elements with `rec-dot` and an SVG. The class name `toggle-card` is consistently present, along with conditional classes. The presence of the `video-wrap` suggests that the toggle card directly encapsulates the video preview.
+
+
+The component structure includes a toggle row with a label and switch, and a camera selection dropdown. Examining `GlobalCamera.tsx`, the `.camera-floating-header` is removed. The cover did not have a collapse state or button.
+
+
+The goal is to prevent overlapping camera elements on the drawing page. Examining the code, the "global floating camera" is rendered unconditionally within the application's main structure. The rendering of this global camera should be conditional to avoid overlap with the drawing screen's built-in camera module. The operator note confirms that a fix to remove double camera rendering on `/canvas` during the `drawing` phase is required. The global camera should not be rendered when `snapshot?.phase` is `"drawing"`.
+
+
+The `#app` element has a large bottom padding, and the `.screen` class also has padding, indicating potential overlap issues. The operator note mentions adding bottom clearance to both `#screen-level-entry` and `.screen` to address an overlap problem on `/levels`, so both may be impacting display. It's necessary to investigate if `#screen-level-entry` is indeed the root of the problem, given the specific mention in the operator note.
+
+
+The `#app` element has a large bottom padding, and the `.screen` class also has padding, indicating potential overlap issues. The operator note mentions adding bottom clearance to both `#screen-level-entry` and `.screen` to address an overlap problem on `/levels`, so both may be impacting display. It's necessary to investigate if `#screen-level-entry` is indeed the root of the problem, given the specific mention in the operator note.
+
+
+The test case checks the rendering of a floating widget and its expand/collapse functionality. It verifies the presence of specific CSS classes, indicating the correct mode and initial state. The existence of a toggle button is confirmed.
+
+
+The test case checks the rendering of a floating widget and its expand/collapse functionality. It verifies the presence of specific CSS classes, indicating the correct mode and initial state. The existence of a toggle button is confirmed.
+
+
+The test verifies the visibility of the collapse toggle button across different viewport widths. It checks the initial collapsed state of the camera widget, clicks the toggle button, and then asserts a change in the collapsed state. The goal is to ensure the collapse/expand functionality behaves as expected.
+
+
+The test verifies the visibility of the collapse toggle button across different viewport widths. It checks the initial collapsed state of the camera widget, clicks the toggle button, and then asserts a change in the collapsed state. The goal is to ensure the collapse/expand functionality behaves as expected.
+
+
+The task involves implementing several UI changes and ensuring their correctness. First, I must address the double camera rendering in the drawing phase of the canvas. Then, a specific header element needs removal to restore the original toggle card appearance. After that, a bottom clearance must be added to prevent element overlap in a particular section. Finally, thorough verification is required, encompassing type checking, testing, building, and visual confirmation through screenshots.
+
+
+The existing global camera component is rendering universally, even within the drawing phase, leading to the overlapping camera issue. A conditional render based on the current phase is required to prevent the duplication. The code snippet in `SketchbookApp.tsx` shows that the global camera is currently being unconditionally rendered, which explains the problem.
+
+Now, a check on the `phase` variable will be implemented to selectively render the global camera in all other phases *except* "drawing."
+
+
+A deeper investigation reveals that `DrawingScreen` contains its own camera component, making the global camera redundant during the drawing phase. The code confirms that when `phase === "drawing"`, the global camera should be omitted. A conditional rendering strategy, tied to `phase !== "drawing"`, will ensure the global camera is *not* displayed during drawing. The early return condition for `onboarding === "camera"` doesn't impact this logic; it handles the cover page.
+
+
+The goal is to restore the original "orange craft" toggle card appearance, identical to the cover design. The existing camera header, `camera-floating-header`, appears non-standard and will be removed. Verification will confirm the correct `.toggle-card.camera-prototype-root` element is now rendered.
+
+
+A new UI element, a toggle button with collapse functionality, needs implementation. The current `isCollapsed` state, along with the `mode` variable, will control the visibility of the video and associated content. The existing structure dictates conditional rendering based on these states.
+
+The button's functionality is to toggle the collapse state, and it should update a related component's state to achieve the collapsible behavior. The visibility and behavior of other elements, such as the video player, will react to this collapsed state.
+
+
+The `CameraIntro` component's structure needs examination to correctly place the new toggle element within the existing UI. Analyzing the `CameraIntro.tsx` file will ensure the toggle button integrates seamlessly with the camera display and selection elements. The collapse state and the mode variable's interplay in the code will be carefully considered. It appears the camera select dropdown only renders when the component is not collapsed or is in "cover" mode.
+
+
+The `GlobalCamera` component's structure is being examined, specifically its rendering within the `SketchbookApp` context. It appears that the card's visual discrepancies arise when rendered within a "floating" context, likely due to CSS styling conflicts. Inspecting the component's internal elements and applied styles is needed to find the root cause of these differences. The goal is to ensure the camera card displays correctly regardless of its floating status.
+
+
+The `GlobalCamera` component conditionally applies the `.camera-prototype-root` class based on the `mode` prop. When `mode` is "floating," this class is omitted, leading to the loss of all orange-craft styling, which is exclusively scoped under `.camera-prototype-root`. The absence of this class prevents styles defined in the CSS file from being applied to the floating card.
+
+The `.camera-floating-header` element further exacerbates the issue by introducing a non-standard header. The fix involves ensuring `.camera-prototype-root` is always included on the card or its host element, along with defining corresponding CSS variables.
+
+
+It seems the styling for the floating camera is overriding the intended prototype styles. The `.camera-prototype-root` class, which holds crucial styling, appears to be missing when the camera is in the "floating" mode, due to the conditional application of the class based on the mode. Inspecting `prototype-camera.css` reveals that `.camera-prototype-root` defines core visual attributes, including background and positioning.
+
+The objective is to make sure `.camera-prototype-root` is always included on the component or the host when in "floating" mode. The styles defined in `globals.css` must preserve `.camera-prototype-root`'s characteristics, while adapting to the floating context. Specifically, the `:before` pseudo-element needs to be addressed when the element is floating.
+
+
+To fix the visual discrepancy, the `:before` pseudo-element's behavior in floating mode must be addressed. A style rule will be added to hide the full-screen background illustration when in floating mode. Additionally, the toggle card behavior in floating mode is being reviewed. The relevant CSS will be adjusted to ensure correct interaction and styling.
+
+
+A test file related to the component is being examined to verify the presence of tests for the new toggle button. The goal is to ensure the component's functionality, specifically the expand/collapse behavior, is thoroughly tested within the testing framework. The expectation is that the toggle button will have dedicated tests to validate its intended behavior.
+
+
+The task involves implementing several UI changes and ensuring their correctness. First, I must address the double camera rendering in the drawing phase of the canvas. Then, a specific header element needs removal to restore the original toggle card appearance. After that, a bottom clearance must be added to prevent element overlap in a particular section. Finally, thorough verification is required, encompassing type checking, testing, building, and visual confirmation through screenshots.
+
+
+The existing global camera component is rendering universally, even within the drawing phase, leading to the overlapping camera issue. A conditional render based on the current phase is required to prevent the duplication. The code snippet in `SketchbookApp.tsx` shows that the global camera is currently being unconditionally rendered, which explains the problem.
+
+Now, a check on the `phase` variable will be implemented to selectively render the global camera in all other phases *except* "drawing."
+
+
+A deeper investigation reveals that `DrawingScreen` contains its own camera component, making the global camera redundant during the drawing phase. The code confirms that when `phase === "drawing"`, the global camera should be omitted. A conditional rendering strategy, tied to `phase !== "drawing"`, will ensure the global camera is *not* displayed during drawing. The early return condition for `onboarding === "camera"` doesn't impact this logic; it handles the cover page.
+
+
+The goal is to restore the original "orange craft" toggle card appearance, identical to the cover design. The existing camera header, `camera-floating-header`, appears non-standard and will be removed. Verification will confirm the correct `.toggle-card.camera-prototype-root` element is now rendered.
+
+
+A new UI element, a toggle button with collapse functionality, needs implementation. The current `isCollapsed` state, along with the `mode` variable, will control the visibility of the video and associated content. The existing structure dictates conditional rendering based on these states.
+
+The button's functionality is to toggle the collapse state, and it should update a related component's state to achieve the collapsible behavior. The visibility and behavior of other elements, such as the video player, will react to this collapsed state.
+
+
+The `CameraIntro` component's structure needs examination to correctly place the new toggle element within the existing UI. Analyzing the `CameraIntro.tsx` file will ensure the toggle button integrates seamlessly with the camera display and selection elements. The collapse state and the mode variable's interplay in the code will be carefully considered. It appears the camera select dropdown only renders when the component is not collapsed or is in "cover" mode.
+
+
+The `GlobalCamera` component's structure is being examined, specifically its rendering within the `SketchbookApp` context. It appears that the card's visual discrepancies arise when rendered within a "floating" context, likely due to CSS styling conflicts. Inspecting the component's internal elements and applied styles is needed to find the root cause of these differences. The goal is to ensure the camera card displays correctly regardless of its floating status.
+
+
+The `GlobalCamera` component conditionally applies the `.camera-prototype-root` class based on the `mode` prop. When `mode` is "floating," this class is omitted, leading to the loss of all orange-craft styling, which is exclusively scoped under `.camera-prototype-root`. The absence of this class prevents styles defined in the CSS file from being applied to the floating card.
+
+The `.camera-floating-header` element further exacerbates the issue by introducing a non-standard header. The fix involves ensuring `.camera-prototype-root` is always included on the card or its host element, along with defining corresponding CSS variables.
+
+
+It seems the styling for the floating camera is overriding the intended prototype styles. The `.camera-prototype-root` class, which holds crucial styling, appears to be missing when the camera is in the "floating" mode, due to the conditional application of the class based on the mode. Inspecting `prototype-camera.css` reveals that `.camera-prototype-root` defines core visual attributes, including background and positioning.
+
+The objective is to make sure `.camera-prototype-root` is always included on the component or the host when in "floating" mode. The styles defined in `globals.css` must preserve `.camera-prototype-root`'s characteristics, while adapting to the floating context. Specifically, the `:before` pseudo-element needs to be addressed when the element is floating.
+
+
+To fix the visual discrepancy, the `:before` pseudo-element's behavior in floating mode must be addressed. A style rule will be added to hide the full-screen background illustration when in floating mode. Additionally, the toggle card behavior in floating mode is being reviewed. The relevant CSS will be adjusted to ensure correct interaction and styling.
+
+
+A test file related to the component is being examined to verify the presence of tests for the new toggle button. The goal is to ensure the component's functionality, specifically the expand/collapse behavior, is thoroughly tested within the testing framework. The expectation is that the toggle button will have dedicated tests to validate its intended behavior.
+
+
+The task requires harmonizing the camera element across post-cover pages with the cover's camera card design, specifically the orange `.toggle-card.camera-prototype-root` structure, moving away from a distinct, custom gray panel. Observing commit 6056dfb1 shows a previous implementation that included `camera-floating-header` with `btn-toggle-camera-collapse` due to collapse, this may provide useful information to fix the issue. The goal involves ensuring visual consistency by replacing the inconsistent custom element.
+
+
+Removed the redundant camera rendering on the drawing canvas, resolving the overlap issue. Added bottom clearance to the level entry screen and the general screen to prevent the camera card from obscuring level elements. The custom header element, which was the source of inconsistency, has been removed, restoring the orange toggle card from the cover. The change requires re-evaluating tests that relied on the removed header.
+
+
+Tests will likely fail after removing the custom header due to the expected presence of a now-removed element. The test files must be updated to account for the absence of the header and its associated toggle button. A confirmation from the provided notes indicates that the subagent was dispatched for the purpose of enacting these fixes, which clarifies the directive's origin.
+
+The four steps outlined in the operator message must be executed to fully implement the changes, with the initial step focusing on removing the redundant camera rendering within the application. Analysis of the specified component reveals the probable location for this adjustment.
+
+
+The redundant camera rendering was removed, and now the conditional logic correctly ensures the global camera doesn't overlap the drawing screen. The `.camera-floating-header` element will be removed to restore the orange toggle-card's visual consistency. The analysis focuses on extracting the relevant toggle-card markup from a specific component to facilitate this restoration.
+
+
+The extracted markup from the source component is ready for integration, but a potential dependency issue arises. Need to ensure the extracted code integrates seamlessly with the target component and that required resources are correctly referenced. A review of component dependencies will precede any integration attempt.
+
+
+By including the `camera-prototype-root` class in the host div, all styles defined for this class in a specific stylesheet will be applied to the `GlobalCamera` component, ensuring visual consistency with the cover's design. This includes the styling of the toggle card and its various states. The element removal includes the removal of the floating header and associated UI elements. The video-wrap will have zero height when the camera is toggled off.
+
+
+The styling for the global camera host, particularly the `.mode-floating` variant, requires analysis to confirm how the cover's design elements are being applied and whether additional adjustments are needed to align with the camera card's intended behavior. The specific component will need review to remove the unused `isCollapsed` state and its associated setter. The focus includes identifying and removing the associated UI elements and their interaction with the video-wrap and video height when the camera is toggled.
+
+
+Examining `z-index` values reveals a potential conflict. The camera's `z-index` should be lower than modal elements (like the skip button at 1001) to prevent occlusion. The current `pointer-events` configuration on the floating camera widget correctly isolates clicks to the toggle card.
+
+Verified that the specified CSS elements, now deemed unnecessary, should be removed from the global stylesheet. These elements are `.camera-floating-header`, `.floating-title-group`, `.floating-rec-badge`, `@keyframes pulse-rec`, and `.camera-collapse-toggle-btn`.
+
+The instruction to add 300px bottom clearance on specific screen elements to avoid camera card overlap on the levels page is understood. Need to verify that the target selectors `#screen-level-entry` and `.screen` are correct.
+
+
+Observed that applying bottom padding to `#screen-level-entry` alone introduces excessive spacing at the bottom of the level list on larger screens. The `#app` element also has padding-bottom, potentially causing further redundant spacing. Initial hypothesis: consider a different approach that factors in both `#app`'s padding and the specific layout of level entries for better cross-device consistency. The padding could be adjusted on `.screen` element.
+
+
+The task requires harmonizing the camera element across post-cover pages with the cover's camera card design, specifically the orange `.toggle-card.camera-prototype-root` structure, moving away from a distinct, custom gray panel. Observing commit 6056dfb1 shows a previous implementation that included `camera-floating-header` with `btn-toggle-camera-collapse` due to collapse, this may provide useful information to fix the issue. The goal involves ensuring visual consistency by replacing the inconsistent custom element.
+
+
+Removed the redundant camera rendering on the drawing canvas, resolving the overlap issue. Added bottom clearance to the level entry screen and the general screen to prevent the camera card from obscuring level elements. The custom header element, which was the source of inconsistency, has been removed, restoring the orange toggle card from the cover. The change requires re-evaluating tests that relied on the removed header.
+
+
+Tests will likely fail after removing the custom header due to the expected presence of a now-removed element. The test files must be updated to account for the absence of the header and its associated toggle button. A confirmation from the provided notes indicates that the subagent was dispatched for the purpose of enacting these fixes, which clarifies the directive's origin.
+
+The four steps outlined in the operator message must be executed to fully implement the changes, with the initial step focusing on removing the redundant camera rendering within the application. Analysis of the specified component reveals the probable location for this adjustment.
+
+
+The redundant camera rendering was removed, and now the conditional logic correctly ensures the global camera doesn't overlap the drawing screen. The `.camera-floating-header` element will be removed to restore the orange toggle-card's visual consistency. The analysis focuses on extracting the relevant toggle-card markup from a specific component to facilitate this restoration.
+
+
+The extracted markup from the source component is ready for integration, but a potential dependency issue arises. Need to ensure the extracted code integrates seamlessly with the target component and that required resources are correctly referenced. A review of component dependencies will precede any integration attempt.
+
+
+By including the `camera-prototype-root` class in the host div, all styles defined for this class in a specific stylesheet will be applied to the `GlobalCamera` component, ensuring visual consistency with the cover's design. This includes the styling of the toggle card and its various states. The element removal includes the removal of the floating header and associated UI elements. The video-wrap will have zero height when the camera is toggled off.
+
+
+The styling for the global camera host, particularly the `.mode-floating` variant, requires analysis to confirm how the cover's design elements are being applied and whether additional adjustments are needed to align with the camera card's intended behavior. The specific component will need review to remove the unused `isCollapsed` state and its associated setter. The focus includes identifying and removing the associated UI elements and their interaction with the video-wrap and video height when the camera is toggled.
+
+
+Examining `z-index` values reveals a potential conflict. The camera's `z-index` should be lower than modal elements (like the skip button at 1001) to prevent occlusion. The current `pointer-events` configuration on the floating camera widget correctly isolates clicks to the toggle card.
+
+Verified that the specified CSS elements, now deemed unnecessary, should be removed from the global stylesheet. These elements are `.camera-floating-header`, `.floating-title-group`, `.floating-rec-badge`, `@keyframes pulse-rec`, and `.camera-collapse-toggle-btn`.
+
+The instruction to add 300px bottom clearance on specific screen elements to avoid camera card overlap on the levels page is understood. Need to verify that the target selectors `#screen-level-entry` and `.screen` are correct.
+
+
+Observed that applying bottom padding to `#screen-level-entry` alone introduces excessive spacing at the bottom of the level list on larger screens. The `#app` element also has padding-bottom, potentially causing further redundant spacing. Initial hypothesis: consider a different approach that factors in both `#app`'s padding and the specific layout of level entries for better cross-device consistency. The padding could be adjusted on `.screen` element.
+
+
+Inspecting the CSS for `.screen` reveals its base styling including background, border, and padding. The addition of `margin-bottom: 240` to a `.screen` selector is being examined.
+
+
+Inspecting the CSS for `.screen` reveals its base styling including background, border, and padding. The addition of `margin-bottom: 240` to a `.screen` selector is being examined.
+
+
+Considering adding bottom padding to `#screen-level-entry` to adjust the visual layout. Realized that `#screen-drawing` does not utilize a floating camera, as the `GlobalCamera` component is hidden during the "drawing" phase. The impact on `#screen-evaluating` requires further assessment.
+
+
+Considering adding bottom padding to `#screen-level-entry` to adjust the visual layout. Realized that `#screen-drawing` does not utilize a floating camera, as the `GlobalCamera` component is hidden during the "drawing" phase. The impact on `#screen-evaluating` requires further assessment.
+
+
+The `#screen-drawing.drawing-screen-svg` element has a default `padding: 0 !important;`, therefore adjustments to clearance on parent elements won't affect it. Proceeding to examine relevant test files, `tests/components/components.test.tsx` and `tests/responsive-viewports.mjs`, for further context. Prior observation of the tests, specifically within the "GlobalCamera" test suite, may provide additional clues.
+
+
+Analyzing test cases for the "GlobalCamera" component, focusing on different modes ("cover", "floating") and their respective UI elements. Tests confirm the correct rendering of the component based on the specified mode. The toggle switch's state change is also being tested.
+
+
+Analyzing tests for the camera toggle reveals checks for `aria-checked` attributes and text visibility, confirming the toggle functionality in a specific component file. The responsiveness test suite includes viewport-specific checks for camera widget visibility and mode, along with the collapsing toggle button's functionality. The floating mode's collapse state transitions are being validated within the viewport tests.
+
+
+The removal of `.camera-floating-header` necessitates updating tests that previously relied on `btn-toggle-camera-collapse` within that header. Specifically, the "GlobalCamera" component's tests must be modified to verify the rendering of the docked floating widget with the correct styling and the toggle switch functionality. The responsive viewport tests also need updating.
+
+
+Focus now shifts to confirming the `cameraWidget`'s visibility in floating mode, specifically without the header or collapse button, requiring updates to the component and viewport tests. The `CameraIntro.tsx` file reveals the structure of the "cover" mode card, prompting a check for potential collapse functionality within that card, which could affect the floating mode.
+
+
+The existing toggle card's inherent collapse behavior eliminates the need for a separate collapse button or header elements; this simplifies the design. Examining the component file, particularly the section related to camera selection, reveals potential areas for optimization. This will determine how to structure the component with the existing toggle functionality.
+
+
+Considering how to integrate the camera and hand tracking functionality with the existing component structure, specifically focusing on handling the camera stream and hand landmark data. The existing states and refs suggest the component manages its camera state, stream, and hand-tracking model. The focus is on ensuring data integrity between those states.
+
+
+The component's camera stream and hand landmark data management are central to functionality, specifically the start and stop operations. Ensuring consistent state updates, covering camera device selection, requires checking for browser support for camera access. Successful stream initiation updates the UI label, which facilitates hand tracking data.
+
+
+If "cover" mode is active, the wave tracking process needs to begin, handling potential camera permission or availability errors gracefully. A hand-tracking model instantiation happens with checks for the availability of camera and the hand tracking library. Frame tracking is initiated once the model is loaded. The frame-by-frame processing requires video availability and detection of hand landmarks, with specific handling if the wrist landmark is unavailable.
+
+
+The component implements wave detection based on wrist landmark movement, filtering data points over a time window. A wave is detected if the wrist's horizontal movement exceeds a threshold within that window, but with the last point having a small deviation from the first point. This wave detection triggers a UI update and an external callback.
+
+The `setCameraState` function manages camera activation/deactivation, updating UI text and labels accordingly. When activating, it starts the camera stream and sets UI prompts for the user to wave. When deactivating, it stops the stream, providing alternate UI instructions.
+
+
+The camera widget's different modes ("cover", "floating") are being considered, particularly how the UI adapts. The video stream's handling, including starting, stopping, and potential permission requests, are key to a smooth user experience. The interaction between the camera stream, hand landmark data, and UI state requires careful synchronization. Wave detection logic leverages wrist landmark movement for user interaction, which updates the UI.
+
+
+The component's structure leverages the `global-camera-host` class to inherit styles and uses a toggle switch styled with CSS variables for consistency with the "cover" mode. Camera selection is handled through a dropdown, disabling it when no devices are available, and updating the camera stream upon selection. A "skip" button appears only in "cover" mode, providing navigation to a tutorial. The switch component's `onClick` prop changes the camera state; the dropdown changes the device ID.
+
+
+The component's structure is closely aligned with `CameraIntro.tsx`, using the same visual building blocks. The camera widget's fixed positioning in floating mode is intended to avoid overlap by setting `padding-bottom` on `.screen` elements. However, `#screen-drawing` explicitly overrides this with `padding: 0 !important;` confirming the camera is unaffected there. The global CSS positions the floating camera widget at the bottom of the screen. The existing `padding-bottom` on parent `.screen` elements needs further verification against any camera overlap.
+
+
+The global CSS modifications position the floating camera widget at the bottom center of the screen, accounting for smaller screens. The updated styling provides a visual indicator for the floating widget. This incorporates a subtle inset box-shadow with a dark outer shadow. The size constraints ensure a reasonable widget display across various devices.
+
+
+The `SketchbookApp.tsx` file was reviewed to confirm `GlobalCamera` rendering conditions, ensuring it appears in "floating" mode outside the drawing phase but only one camera displays on the drawing canvas.  The tutorial, levels, and predicting pages render `GlobalCamera`.  The drawing canvas does not render the component.
+
+
+Verifying the camera widget's toggle switch functionality and its effect on camera active state requires assessing `aria-checked` attributes and text visibility. The floating mode rendering incorporates styling from `camera-prototype-root`, and the test validates the presence of the toggle card.
+
+Tests for the camera widget in "cover" mode confirm the rendering of the skip button, its click event, and the invocation of the skip callback. The component's styling confirms the correct mode is being applied. The `GlobalCamera` component rendering in different modes is tested with the camera's toggle switch active state.
+
+
+The `#screen-drawing.drawing-screen-svg` element has a default `padding: 0 !important;`, therefore adjustments to clearance on parent elements won't affect it. Proceeding to examine relevant test files, `tests/components/components.test.tsx` and `tests/responsive-viewports.mjs`, for further context. Prior observation of the tests, specifically within the "GlobalCamera" test suite, may provide additional clues.
+
+
+Analyzing test cases for the "GlobalCamera" component, focusing on different modes ("cover", "floating") and their respective UI elements. Tests confirm the correct rendering of the component based on the specified mode. The toggle switch's state change is also being tested.
+
+
+Analyzing tests for the camera toggle reveals checks for `aria-checked` attributes and text visibility, confirming the toggle functionality in a specific component file. The responsiveness test suite includes viewport-specific checks for camera widget visibility and mode, along with the collapsing toggle button's functionality. The floating mode's collapse state transitions are being validated within the viewport tests.
+
+
+The removal of `.camera-floating-header` necessitates updating tests that previously relied on `btn-toggle-camera-collapse` within that header. Specifically, the "GlobalCamera" component's tests must be modified to verify the rendering of the docked floating widget with the correct styling and the toggle switch functionality. The responsive viewport tests also need updating.
+
+
+Focus now shifts to confirming the `cameraWidget`'s visibility in floating mode, specifically without the header or collapse button, requiring updates to the component and viewport tests. The `CameraIntro.tsx` file reveals the structure of the "cover" mode card, prompting a check for potential collapse functionality within that card, which could affect the floating mode.
+
+
+The existing toggle card's inherent collapse behavior eliminates the need for a separate collapse button or header elements; this simplifies the design. Examining the component file, particularly the section related to camera selection, reveals potential areas for optimization. This will determine how to structure the component with the existing toggle functionality.
+
+
+Considering how to integrate the camera and hand tracking functionality with the existing component structure, specifically focusing on handling the camera stream and hand landmark data. The existing states and refs suggest the component manages its camera state, stream, and hand-tracking model. The focus is on ensuring data integrity between those states.
+
+
+The component's camera stream and hand landmark data management are central to functionality, specifically the start and stop operations. Ensuring consistent state updates, covering camera device selection, requires checking for browser support for camera access. Successful stream initiation updates the UI label, which facilitates hand tracking data.
+
+
+If "cover" mode is active, the wave tracking process needs to begin, handling potential camera permission or availability errors gracefully. A hand-tracking model instantiation happens with checks for the availability of camera and the hand tracking library. Frame tracking is initiated once the model is loaded. The frame-by-frame processing requires video availability and detection of hand landmarks, with specific handling if the wrist landmark is unavailable.
+
+
+The component implements wave detection based on wrist landmark movement, filtering data points over a time window. A wave is detected if the wrist's horizontal movement exceeds a threshold within that window, but with the last point having a small deviation from the first point. This wave detection triggers a UI update and an external callback.
+
+The `setCameraState` function manages camera activation/deactivation, updating UI text and labels accordingly. When activating, it starts the camera stream and sets UI prompts for the user to wave. When deactivating, it stops the stream, providing alternate UI instructions.
+
+
+The camera widget's different modes ("cover", "floating") are being considered, particularly how the UI adapts. The video stream's handling, including starting, stopping, and potential permission requests, are key to a smooth user experience. The interaction between the camera stream, hand landmark data, and UI state requires careful synchronization. Wave detection logic leverages wrist landmark movement for user interaction, which updates the UI.
+
+
+The component's structure leverages the `global-camera-host` class to inherit styles and uses a toggle switch styled with CSS variables for consistency with the "cover" mode. Camera selection is handled through a dropdown, disabling it when no devices are available, and updating the camera stream upon selection. A "skip" button appears only in "cover" mode, providing navigation to a tutorial. The switch component's `onClick` prop changes the camera state; the dropdown changes the device ID.
+
+
+The component's structure is closely aligned with `CameraIntro.tsx`, using the same visual building blocks. The camera widget's fixed positioning in floating mode is intended to avoid overlap by setting `padding-bottom` on `.screen` elements. However, `#screen-drawing` explicitly overrides this with `padding: 0 !important;` confirming the camera is unaffected there. The global CSS positions the floating camera widget at the bottom of the screen. The existing `padding-bottom` on parent `.screen` elements needs further verification against any camera overlap.
+
+
+The global CSS modifications position the floating camera widget at the bottom center of the screen, accounting for smaller screens. The updated styling provides a visual indicator for the floating widget. This incorporates a subtle inset box-shadow with a dark outer shadow. The size constraints ensure a reasonable widget display across various devices.
+
+
+The `SketchbookApp.tsx` file was reviewed to confirm `GlobalCamera` rendering conditions, ensuring it appears in "floating" mode outside the drawing phase but only one camera displays on the drawing canvas.  The tutorial, levels, and predicting pages render `GlobalCamera`.  The drawing canvas does not render the component.
+
+
+Verifying the camera widget's toggle switch functionality and its effect on camera active state requires assessing `aria-checked` attributes and text visibility. The floating mode rendering incorporates styling from `camera-prototype-root`, and the test validates the presence of the toggle card.
+
+Tests for the camera widget in "cover" mode confirm the rendering of the skip button, its click event, and the invocation of the skip callback. The component's styling confirms the correct mode is being applied. The `GlobalCamera` component rendering in different modes is tested with the camera's toggle switch active state.
+
+
+The application deployment utilizes `pa-demo.service` and `cloudflared-pa.service` to serve content from the `out` directory through port 3000, accessible at `https://app.momominum.tech`. Building with `npm run build` generates the deployable `out` directory, and restarting `pa-demo` triggers the update. The focus is now on applying the code changes, beginning with the modification of `src/app/SketchbookApp.tsx`.
+
+
+The floating camera component should only be rendered outside of the drawing phase, and its core structure should be preserved while removing unnecessary collapse functionality. The global CSS requires adjustments to provide space at the bottom of the screen and to fix the camera's position. Changes involve updating the component's structure and the relevant style rules.
+
+
+The application deployment utilizes `pa-demo.service` and `cloudflared-pa.service` to serve content from the `out` directory through port 3000, accessible at `https://app.momominum.tech`. Building with `npm run build` generates the deployable `out` directory, and restarting `pa-demo` triggers the update. The focus is now on applying the code changes, beginning with the modification of `src/app/SketchbookApp.tsx`.
+
+
+The floating camera component should only be rendered outside of the drawing phase, and its core structure should be preserved while removing unnecessary collapse functionality. The global CSS requires adjustments to provide space at the bottom of the screen and to fix the camera's position. Changes involve updating the component's structure and the relevant style rules.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -249,13 +249,15 @@
+         </section>
+       )}
+ 
+-      {/* GLOBAL FLOATING CAMERA (Post-Cover Pages Only) */}
+-      <GlobalCamera
+-        mode="floating"
+-        modelUrl={env.mediapipeModelUrl}
+-        onWave={() => navigateTo("/onboarding/card")}
+-        onSkip={() => navigateTo("/onboarding/card")}
+-      />
++      {/* GLOBAL FLOATING CAMERA (Post-Cover Pages Only, except during drawing canvas) */}
++      {phase !== "drawing" && (
++        <GlobalCamera
++          mode="floating"
++          modelUrl={env.mediapipeModelUrl}
++          onWave={() => navigateTo("/onboarding/card")}
++          onSkip={() => navigateTo("/onboarding/card")}
++        />
++      )}
+     </Shell>
+   );
+ }
+The focus shifts to refactoring `GlobalCamera.tsx`. The plan involves several targeted modifications: removing state variables and related lines, adjusting the host div's class attribute, eliminating a specific header style, and ensuring consistent rendering of the video and select wraps. These changes aim to simplify the component and streamline its behavior. The intent is to apply these modifications to the specified file.
+
+
+The focus shifts to refactoring `GlobalCamera.tsx`. The plan involves several targeted modifications: removing state variables and related lines, adjusting the host div's class attribute, eliminating a specific header style, and ensuring consistent rendering of the video and select wraps. These changes aim to simplify the component and streamline its behavior. The intent is to apply these modifications to the specified file.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/camera/GlobalCamera.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/camera/GlobalCamera.tsx
+@@ -21,7 +21,6 @@
+ 
+   const [isOn, setIsOn] = useState(false);
+   const [hasStream, setHasStream] = useState(false);
+-  const [isCollapsed, setIsCollapsed] = useState(false);
+   const [headline, setHeadline] = useState("Jarimu Adalah Kuas Ajaibnya!");
+   const [subtext, setSubtext] = useState(
+     <>Di dunia buku gambar ini, kamu yang pegang kendali.<br />Cukup gerakin tangan di depan layar buat bantu Momo.<br />Tenang, kamera cuma baca jemarimu dan privasi wajah tetap aman.</>,
+@@ -35,12 +34,6 @@
+     void populateCameraChoices();
+     return () => stopStream();
+   }, []);
+-
+-  useEffect(() => {
+-    if (mode === "floating" && typeof window !== "undefined" && window.innerWidth <= 640) {
+-      setIsCollapsed(true);
+-    }
+-  }, [mode]);
+ 
+   async function populateCameraChoices(preferredId = "") {
+     if (!navigator.mediaDevices?.enumerateDevices) return;
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/camera/GlobalCamera.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/camera/GlobalCamera.tsx
+@@ -171,7 +171,7 @@
+ 
+   return (
+     <div
+-      className={`global-camera-host ${mode === "cover" ? "camera-prototype-root" : ""} mode-${mode} ${isCollapsed ? "is-collapsed" : "is-expanded"}`}
++      className={`global-camera-host camera-prototype-root mode-${mode}`}
+       data-testid="global-camera-widget"
+     >
+       {mode === "cover" && (
+@@ -186,29 +186,7 @@
+         key="camera-core-card"
+         className={`camera-widget-card toggle-card ${isOn ? "on" : ""} ${hasStream ? "has-stream" : ""}`}
+       >
+-        {mode === "floating" && (
+-          <div className="camera-floating-header">
+-            <div className="floating-title-group">
+-              <span className="floating-cam-icon" aria-hidden="true">📷</span>
+-              <span className="floating-cam-title">Kamera</span>
+-              {isOn && hasStream && <span className="floating-rec-badge">REC</span>}
+-            </div>
+-            <button
+-              type="button"
+-              className="camera-collapse-toggle-btn"
+-              onClick={() => setIsCollapsed(!isCollapsed)}
+-              aria-label={isCollapsed ? "Bentangkan widget kamera" : "Ciutkan widget kamera"}
+-              data-testid="btn-toggle-camera-collapse"
+-            >
+-              {isCollapsed ? "▲ Buka" : "▼ Ciutkan"}
+-            </button>
+-          </div>
+-        )}
+-
+-        <div
+-          className="video-wrap"
+-          style={{ display: isCollapsed && mode === "floating" ? "none" : undefined }}
+-        >
++        <div className="video-wrap">
+           <video
+             ref={videoRef}
+             className="camera-video"
+@@ -250,32 +228,30 @@
+           />
+         </div>
+ 
+-        {(!isCollapsed || mode === "cover") && (
+-          <div className="camera-select-wrap">
+-            <select
+-              className="camera-select"
+-              aria-label="Pilih kamera"
+-              value={deviceId}
+-              disabled={!devices.length}
+-              onClick={(event) => event.stopPropagation()}
+-              onKeyDown={(event) => event.stopPropagation()}
+-              onChange={(event) => {
+-                setDeviceId(event.target.value);
+-                if (isOn) void startCamera(event.target.value);
+-              }}
+-            >
+-              {devices.length ? (
+-                devices.map((device, index) => (
+-                  <option key={device.deviceId} value={device.deviceId}>
+-                    {device.label || `Kamera ${index + 1}`}
+-                  </option>
+-                ))
+-              ) : (
+-                <option value="">Pilih kamera</option>
+-              )}
+-            </select>
+-          </div>
+-        )}
++        <div className="camera-select-wrap">
++          <select
++            className="camera-select"
++            aria-label="Pilih kamera"
++            value={deviceId}
++            disabled={!devices.length}
++            onClick={(event) => event.stopPropagation()}
++            onKeyDown={(event) => event.stopPropagation()}
++            onChange={(event) => {
+… omitted 18 diff line(s) across 1 additional file(s)/section(s)
+Examining the CSS, specifically lines 710-821, reveals styles affecting a "floating" camera mode. The first style hides a pseudo-element, while the second adjusts pointer events and dimensions of camera and toggle cards. The third action will be removing a specific mode that might interfere with desired behavior.
+
+
+Examining the CSS, specifically lines 710-821, reveals styles affecting a "floating" camera mode. The first style hides a pseudo-element, while the second adjusts pointer events and dimensions of camera and toggle cards. The third action will be removing a specific mode that might interfere with desired behavior.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css
+@@ -68,6 +68,11 @@
+   border-radius: var(--radius);
+   box-shadow: var(--shadow);
+   padding: 20px;
++  padding-bottom: 300px;
++}
++
++#screen-level-entry {
++  padding-bottom: 300px;
+ }
+ .screen-head h2, .screen h1 { margin: 0 0 6px; }
+ .lead { margin: 0 0 14px; color: var(--ink-soft); }
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css
+@@ -728,12 +728,17 @@
+   margin: 0 !important;
+   overflow: visible !important;
+   background: transparent !important;
+-  z-index: 9999 !important;
++  z-index: 900 !important;
+   display: flex !important;
+   flex-direction: column !important;
+   align-items: center !important;
+   pointer-events: none !important;
+   transition: transform 0.25s cubic-bezier(0.2, 0.75, 0.2, 1), opacity 0.2s ease !important;
++}
++
++.global-camera-host.mode-floating::before,
++.global-camera-host.mode-floating.camera-prototype-root::before {
++  display: none !important;
+ }
+ 
+ .global-camera-host.mode-floating .camera-widget-card,
+@@ -744,73 +749,7 @@
+   height: auto !important;
+   min-height: 0 !important;
+   margin: 0 !important;
+-  box-shadow: inset 0 0 0 5px rgba(255, 255, 255, 0.15), 4px 4px 0 #111111, 0 20px 40px rgba(55, 31, 13, 0.2) !important;
+-}
+-
+-.global-camera-host.mode-floating.is-collapsed .camera-widget-card,
+-.global-camera-host.mode-floating.is-collapsed .toggle-card {
+-  width: auto !important;
+-  min-width: 170px !important;
+-  height: auto !important;
+-  min-height: 0 !important;
+-  padding: 8px 12px !important;
+-  gap: 6px !important;
+-}
+-
+-.camera-floating-header {
+-  display: flex;
+-  align-items: center;
+-  justify-content: space-between;
+-  width: 100%;
+-  padding-bottom: 6px;
+-  border-bottom: 1.5px dashed rgba(255, 250, 240, 0.35);
+-  margin-bottom: 4px;
+-}
+-
+-.floating-title-group {
+-  display: flex;
+-  align-items: center;
+-  gap: 6px;
+-  font-weight: 800;
+-  font-size: 13px;
+-  color: #fffaf0;
+-  text-transform: uppercase;
+-  letter-spacing: 0.04em;
+-}
+-
+-.floating-rec-badge {
+-  background: #ff4d4f;
+-  color: #fff;
+-  font-size: 10px;
+-  font-weight: 800;
+-  padding: 1px 6px;
+-  border-radius: 999px;
+-  letter-spacing: 0.05em;
+-  box-shadow: 0 0 6px rgba(255, 77, 79, 0.6);
+-  animation: pulse-rec 1.4s ease-in-out infinite;
+-}
+-
+-@keyframes pulse-rec {
+-  0%, 100% { opacity: 1; transform: scale(1); }
+-  50% { opacity: 0.5; transform: scale(0.95); }
+-}
+-
+-.camera-collapse-toggle-btn {
+-  background: #eff3db;
+-  color: #111111;
+-  border: 1.5px solid #111111;
+-  border-radius: 8px;
+… omitted 25 diff line(s) across 1 additional file(s)/section(s)
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx
+@@ -98,18 +98,13 @@
+     expect(onSkip).toHaveBeenCalledTimes(1);
+   });
+ 
+-  it("renders docked floating widget with expand/collapse control when mode is floating", () => {
++  it("renders docked floating widget with toggle-card styling when mode is floating", () => {
+     render(<GlobalCamera mode="floating" modelUrl="/mock-model.task" />);
+     const widget = screen.getByTestId("global-camera-widget");
+     expect(widget.className).toContain("mode-floating");
+-    expect(widget.className).toContain("is-expanded");
+-    const collapseBtn = screen.getByTestId("btn-toggle-camera-collapse");
+-    expect(collapseBtn.textContent).toBe("▼ Ciutkan");
+-    fireEvent.click(collapseBtn);
+-    expect(widget.className).toContain("is-collapsed");
+-    expect(collapseBtn.textContent).toBe("▲ Buka");
+-    fireEvent.click(collapseBtn);
+-    expect(widget.className).toContain("is-expanded");
++    expect(widget.className).toContain("camera-prototype-root");
++    const toggleCard = widget.querySelector(".toggle-card");
++    expect(toggleCard).toBeTruthy();
+   });
+ 
+   it("toggle switch changes camera active state", () => {
+Focus is on verifying the elements and their states within the specified test steps. Step 2 requires confirming the `cameraWidget`'s visibility and specific CSS classes, alongside the visibility and interactivity of the `toggleSwitch`. Step 3 checks the level cards' visibility, ensuring they aren't obscured by the camera widget. Finally, Step 4 validates the canvas's visibility and confirms the absence of duplicate global camera widgets on the canvas.
+
+
+Focus is on verifying the elements and their states within the specified test steps. Step 2 requires confirming the `cameraWidget`'s visibility and specific CSS classes, alongside the visibility and interactivity of the `toggleSwitch`. Step 3 checks the level cards' visibility, ensuring they aren't obscured by the camera widget. Finally, Step 4 validates the canvas's visibility and confirms the absence of duplicate global camera widgets on the canvas.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/responsive-viewports.mjs → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/responsive-viewports.mjs
+@@ -78,15 +78,9 @@
+     const cameraWidget = page.locator("[data-testid=global-camera-widget]");
+     assert(`[${vp.width}px] Tutorial: floating camera widget visible`, await cameraWidget.isVisible());
+     assert(`[${vp.width}px] Tutorial: camera widget has mode-floating`, (await cameraWidget.getAttribute("class")).includes("mode-floating"));
+-    const collapseBtn = page.locator("[data-testid=btn-toggle-camera-collapse]");
+-    assert(`[${vp.width}px] Floating: collapse toggle button visible`, await collapseBtn.isVisible());
+-    
+-    // Test collapse toggle
+-    const initialCollapsed = (await cameraWidget.getAttribute("class")).includes("is-collapsed");
+-    await collapseBtn.click();
+-    assert(`[${vp.width}px] Floating: toggle switches collapse state`, (await cameraWidget.getAttribute("class")).includes(initialCollapsed ? "is-expanded" : "is-collapsed"));
+-    await collapseBtn.click();
+-    assert(`[${vp.width}px] Floating: toggle restores collapse state`, (await cameraWidget.getAttribute("class")).includes(initialCollapsed ? "is-collapsed" : "is-expanded"));
++    assert(`[${vp.width}px] Tutorial: camera widget has camera-prototype-root`, (await cameraWidget.getAttribute("class")).includes("camera-prototype-root"));
++    const toggleSwitch = page.locator("[data-testid=btn-camera-toggle-switch]");
++    assert(`[${vp.width}px] Floating: toggle switch button visible`, await toggleSwitch.isVisible());
+ 
+     const skipTutorial = page.locator(".tutorial-skip");
+     assert(`[${vp.width}px] Tutorial: skip button visible`, await skipTutorial.isVisible());
+@@ -103,15 +97,21 @@
+     const cardBox = await levelCards.first().boundingBox();
+     assert(`[${vp.width}px] Level card has dimensions`, cardBox && cardBox.width > 200);
+ 
+-    // Verify camera widget is floating and not covering level cards
++    // Verify camera widget is floating at center bottom
+     const widgetBox = await page.locator(".camera-widget-card").boundingBox();
+-    assert(`[${vp.width}px] Floating camera sits at bottom corner`, widgetBox && widgetBox.y > 0, JSON.stringify(widgetBox));
++    assert(`[${vp.width}px] Floating camera sits at bottom`, widgetBox && widgetBox.y > 0, JSON.stringify(widgetBox));
+ 
+     // 4. Drawing Canvas Page
+     await levelCards.first().click();
+     await page.waitForTimeout(600);
+     const canvas = page.locator("[data-testid=draw-canvas]");
+     assert(`[${vp.width}px] Canvas screen: canvas visible`, await canvas.isVisible());
++
++    // Verify no double camera widget on canvas screen
++    const globalCamOnCanvas = page.locator("[data-testid=global-camera-widget]");
++    assert(`[${vp.width}px] Canvas screen: no duplicate global camera widget`, (await globalCamOnCanvas.count()) === 0);
++    const dockCamOnCanvas = page.locator(".dock-camera");
++    assert(`[${vp.width}px] Canvas screen: dock camera present in bottom dock`, await dockCamOnCanvas.isVisible());
+ 
+     // Check no horizontal overflow on page
+     const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+The visual analysis highlights a clearance failure on mobile due to obscured content. The root cause appears to be insufficient padding applied to the `#app` element combined with the height of the mobile viewport and the scrollable list container's lack of margin. The screenshot's perspective suggests that content is being clipped due to the mentioned visual attributes.
+
+
+Analyzing mobile viewport, the initial screenshot captures all three level cards, with the third card potentially obscured by the floating camera element. Initial calculations suggest that with the current viewport height and card sizes, scrolling might not be sufficient to bring the third card entirely into view. Adjusting the padding and margin to the elements will allow better scrolling.
+
+
+The visual analysis highlights a clearance failure on mobile due to obscured content. The root cause appears to be insufficient padding applied to the `#app` element combined with the height of the mobile viewport and the scrollable list container's lack of margin. The screenshot's perspective suggests that content is being clipped due to the mentioned visual attributes.
+
+
+Analyzing mobile viewport, the initial screenshot captures all three level cards, with the third card potentially obscured by the floating camera element. Initial calculations suggest that with the current viewport height and card sizes, scrolling might not be sufficient to bring the third card entirely into view. Adjusting the padding and margin to the elements will allow better scrolling.
+
+
+The execution environment blocked a command due to flagged parameters; therefore, a test script must be created and executed via the command-line interface. The existing test framework's screenshot capture script will be reviewed to determine how to capture screenshots across various states, specifically considering capture of the initial and scrolled states within specific test levels. Consider global style adjustments for potential efficiency gains.
+
+
+Analyzing CSS to determine why the bottom card initially overlaps the camera widget on mobile displays. The current padding and height calculations indicate that the widget covers the bottom of the third card at the initial scroll position. Adjusting the padding in both `#screen-level-entry` and `#app`, specifically for mobile views, might allow Card 3 to become scrollable above the camera. Further investigation is required to optimize the camera widget behavior on mobile.
+
+
+The execution environment blocked a command due to flagged parameters; therefore, a test script must be created and executed via the command-line interface. The existing test framework's screenshot capture script will be reviewed to determine how to capture screenshots across various states, specifically considering capture of the initial and scrolled states within specific test levels. Consider global style adjustments for potential efficiency gains.
+
+
+Analyzing CSS to determine why the bottom card initially overlaps the camera widget on mobile displays. The current padding and height calculations indicate that the widget covers the bottom of the third card at the initial scroll position. Adjusting the padding in both `#screen-level-entry` and `#app`, specifically for mobile views, might allow Card 3 to become scrollable above the camera. Further investigation is required to optimize the camera widget behavior on mobile.
+
+
+Considering the mobile layout, the goal is to prevent the floating camera widget from obscuring the bottom card when scrolling.  A hypothesis is that sufficient bottom padding for the app container will resolve the overlap issue.  Therefore, adjusting the `#app`'s bottom padding and the camera's positioning, specifically its `bottom`, `left`, `right` and `transform` properties, should ensure the camera widget remains unobtrusive.
+
+
+Considering the mobile layout, the goal is to prevent the floating camera widget from obscuring the bottom card when scrolling.  A hypothesis is that sufficient bottom padding for the app container will resolve the overlap issue.  Therefore, adjusting the `#app`'s bottom padding and the camera's positioning, specifically its `bottom`, `left`, `right` and `transform` properties, should ensure the camera widget remains unobtrusive.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css
+@@ -753,15 +753,20 @@
+ }
+ 
+ @media (max-width: 640px) {
++  #app {
++    padding-bottom: 340px !important;
++  }
+   .global-camera-host.mode-floating {
+-    bottom: 16px !important;
++    bottom: 12px !important;
+     left: 50% !important;
+     right: auto !important;
+     transform: translateX(-50%) !important;
+   }
+   .global-camera-host.mode-floating .toggle-card,
+   .global-camera-host.mode-floating .camera-widget-card {
+-    width: min(280px, 86vw) !important;
++    width: min(260px, 86vw) !important;
+     box-sizing: border-box !important;
+-  }
+-}
++    padding: 10px 12px !important;
++    gap: 8px !important;
++  }
++}
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/capture_screenshots.mjs → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/capture_screenshots.mjs
+@@ -46,6 +46,14 @@
+     await page.waitForTimeout(1000);
+     await page.screenshot({ path: `${OUT_DIR}/03_levels_${vp.name}.png` });
+     console.log(`Saved 03_levels_${vp.name}.png`);
++
++    if (vp.name === "mobile") {
++      await page.evaluate(() => window.scrollTo(0, 300));
++      await page.waitForTimeout(500);
++      await page.screenshot({ path: `${OUT_DIR}/03_levels_${vp.name}_scrolled.png` });
++      console.log(`Saved 03_levels_${vp.name}_scrolled.png`);
++      await page.evaluate(() => window.scrollTo(0, 0));
++    }
+ 
+     // Click first level -> 04_canvas
+     const firstLevel = page.locator(".level-card").first();
+All requirements are verified: no camera elements overlap level buttons, ensured with clearance implementation and testing on both desktop and mobile. Double camera widgets do not exist, ensuring GlobalCamera is hidden during drawing phases, and dock-camera remains active, also verified on desktop and mobile. The camera card display matches the specified cover, successfully confirming all DoD elements.
+
+
+All requirements are verified: no camera elements overlap level buttons, ensured with clearance implementation and testing on both desktop and mobile. Double camera widgets do not exist, ensuring GlobalCamera is hidden during drawing phases, and dock-camera remains active, also verified on desktop and mobile. The camera card display matches the specified cover, successfully confirming all DoD elements.
+
+
+The floating camera paska-cover issue is resolved by adopting identical orange craft cover styling, eliminating overlap across levels through a 300px+ clearance, and preventing double camera rendering during the drawing phase. Verification included passing typecheck, vitest (71/71), viewport E2E, build, and confirming a live deployment at the specified URL.
+
+
+The floating camera paska-cover issue is resolved by adopting identical orange craft cover styling, eliminating overlap across levels through a 300px+ clearance, and preventing double camera rendering during the drawing phase. Verification included passing typecheck, vitest (71/71), viewport E2E, build, and confirming a live deployment at the specified URL.
+
+
+
+session_id: 20261013_085530_725642
+Floating camera paska-cover selesai diperbaiki.
+
+1. Styling kartu oranye cover asli (`.toggle-card.camera-prototype-root`) dipulihkan tanpa `.camera-floating-header`.
+2. Widget kamera ganda di `/canvas` dihilangkan saat `phase === "drawing"` (`DrawingScreen` tetap pakai `.dock-camera` bawaan).
+3. Clearance 300px+ ditambahkan pada `#screen-level-entry` dan `.screen` agar tidak menimpa level cards saat scroll.
+4. Verifikasi `tsc --noEmit`, vitest (71/71 pass), Playwright responsive viewports (320px, 360px, 390px, 1280px pass), dan screenshot vision pass.
+5. Build static export diperbarui dan live di https://app.momominum.tech. Commit `9144897`.

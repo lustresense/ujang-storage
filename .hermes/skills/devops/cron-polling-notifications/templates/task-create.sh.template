@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# Task create wrapper template
+# Usage: task-create "name (stack)" [priority] [status] [day] [place] [deadline]
+# Customize: STACK_MAP, property IDs, database IDs, API endpoint
+
+set -euo pipefail
+
+# === LOAD ENV ===
+NOTION_API_KEY=$(grep NOTION_API_KEY ~/.hermes/.env 2>/dev/null | cut -d= -f2- | tr -d '\n\r ')
+export NOTION_API_TOKEN="$NOTION_API_KEY"
+export NOTION_KEYRING=0
+
+# === CONFIGURATION ===
+DB_DATA_SOURCE="YOUR_DATA_SOURCE_ID"
+DB_DATABASE_ID="YOUR_DATABASE_ID"
+STACKS_DATA_SOURCE="YOUR_STACKS_DATA_SOURCE_ID"
+
+# Property IDs (get from ntn api v1/data_sources/<id>/query)
+PROP_NAME="title"
+PROP_STATUS="YOUR_STATUS_PROP_ID"
+PROP_PRIORITY="YOUR_PRIORITY_PROP_ID"
+PROP_DAY="YOUR_DAY_PROP_ID"
+PROP_PLACE="YOUR_PLACE_PROP_ID"
+PROP_STACKS="YOUR_STACKS_RELATION_PROP_ID"
+PROP_TIMELINE="YOUR_TIMELINE_PROP_ID"
+
+# Stack mapping: lowercase key -> Notion page ID
+declare -A STACK_MAP=(
+  ["your-stack-key"]="YOUR_STACK_PAGE_ID"
+)
+
+# Day mapping
+declare -A DAY_MAP=(
+  ["senin"]="Senin"
+  ["selasa"]="Selasa"
+  ["rabu"]="Rabu"
+  ["kamis"]="Kamis"
+  ["jumat"]="Jumat"
+  ["sabtu"]="Sabtu"
+  ["minggu"]="Minggu"
+)
+
+# Priority mapping
+declare -A PRIO_MAP=(
+  ["high"]="1. High"
+  ["1. high"]="1. High"
+  ["medium"]="2. Medium"
+  ["2. medium"]="2. Medium"
+  ["low"]="3. Low"
+  ["3. low"]="3. Low"
+)
+
+# Status mapping
+declare -A STATUS_MAP=(
+  ["todo"]="To-do"
+  ["to-do"]="To-do"
+  ["doing"]="Doing"
+  ["in progress"]="Doing"
+  ["done"]="Done"
+)
+
+# === PARSE ARGS ===
+if [[ "$1" == "--list-stacks" ]]; then
+  echo "Available stacks:"
+  for k in "${!STACK_MAP[@]}"; do echo "  - $k"; done | sort
+  exit 0
+fi
+
+if [[ $# -lt 1 ]]; then
+  echo "Usage: task-create \"name (stack)\" [priority] [status] [day] [place] [deadline]"
+  echo "       task-create --list-stacks"
+  exit 1
+fi
+
+RAW_NAME="$1"
+PRIORITY="${2:-2. Medium}"
+STATUS="${3:-To-do}"
+DAY="${4:-}"
+PLACE="${5:-Flexible}"
+DEADLINE="${6:-}"
+
+# Extract stack from parentheses
+if [[ "$RAW_NAME" =~ ^(.*)\(([^)]+)\)$ ]]; then
+  TASK_NAME="${BASH_REMATCH[1]}"
+  STACK_KEY="${BASH_REMATCH[2],,}"  # lowercase
+else
+  echo "Error: Stack required. Format: \"task name (stack name)\""
+  echo "Available stacks:"
+  for k in "${!STACK_MAP[@]}"; do echo "  - $k"; done | sort
+  exit 1
+fi
+
+TASK_NAME=$(echo "$TASK_NAME" | xargs)  # trim
+
+# Validate stack
+if [[ -z "${STACK_MAP[$STACK_KEY]:-}" ]]; then
+  echo "Error: Unknown stack '$STACK_KEY'"
+  echo "Available stacks:"
+  for k in "${!STACK_MAP[@]}"; do echo "  - $k"; done | sort
+  exit 1
+fi
+STACK_ID="${STACK_MAP[$STACK_KEY]}"
+
+# Normalize priority/status/day
+PRIORITY="${PRIO_MAP[${PRIORITY,,}]:-$PRIORITY}"
+STATUS="${STATUS_MAP[${STATUS,,}]:-$STATUS}"
+DAY_NAME="${DAY_MAP[${DAY,,}]:-$DAY}"
+
+# Build ntn command
+CMD=(ntn api v1/pages
+  parent[data_source_id]="$DB_DATA_SOURCE"
+  parent[database_id]="$DB_DATABASE_ID"
+  properties[$PROP_NAME][title][0][text][content]="$TASK_NAME"
+  properties[$PROP_STATUS][status][name]="$STATUS"
+  properties[$PROP_PRIORITY][select][name]="$PRIORITY"
+  properties[$PROP_PLACE][multi_select][0][name]="$PLACE"
+  properties[$PROP_STACKS][relation][0][id]="$STACK_ID"
+)
+
+# Optional fields
+if [[ -n "$DAY_NAME" ]]; then
+  CMD+=(properties[$PROP_DAY][select][name]="$DAY_NAME")
+fi
+
+if [[ -n "$DEADLINE" ]]; then
+  CMD+=(properties[$PROP_TIMELINE][date][start]="$DEADLINE")
+fi
+
+# Execute
+echo "Stack matched: $STACK_KEY -> $STACK_ID"
+"${CMD[@]}"

@@ -1,0 +1,26 @@
+[Unit]
+Description=AGY Non-ACP Stream-JSON Socket Router (Single Go Binary)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/home/agentops/.hermes/.env
+Environment="HOME=/home/agentops"
+Environment="HERMES_HOME=/home/agentops/.hermes"
+Environment="AGY_TG_RUNTIME_DIR=/home/agentops/.hermes/agy-tg/runtime"
+Environment="PATH=/home/agentops/.hermes/go-toolchain/go/bin:/home/agentops/.hermes/bin:/home/agentops/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="GOMEMLIMIT=128MiB"
+ExecStart=/home/agentops/.hermes/agy-tg/bin/agy-tg serve-socket
+WorkingDirectory=/home/agentops
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15s
+UMask=0077
+NoNewPrivileges=true
+KillMode=control-group
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

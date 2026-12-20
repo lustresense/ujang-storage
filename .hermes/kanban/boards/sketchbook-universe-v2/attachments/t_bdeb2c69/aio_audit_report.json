@@ -1,0 +1,44 @@
+{
+  "audit_target": "aio.co.id",
+  "period": "8 September 2026 - 8 October 2026",
+  "brand": "Pocari Sweat",
+  "audited_at": "2026-10-15T00:05:00Z",
+  "articles_found_count": 2,
+  "articles": [
+    {
+      "date": "2026-09-20",
+      "format": "Artikel (News / Siaran Pers)",
+      "campaign": "POCARI SWEAT Run Bandung 2026",
+      "sub_campaign": "Otsuka Eco Blue Program (Zero Waste to Landfill)",
+      "title": "POCARI SWEAT Run Bandung 2026: Tertib Berlari, Bersama Jaga Kebersihan Kota",
+      "title_en": "POCARI SWEAT Run Bandung 2026: Run in Order, Together Keeping the City Clean",
+      "direct_link": "https://www.aio.co.id/news/pocari-sweat-run-bandung-2026-run-in-order-together-keeping-the-city-clean",
+      "summary": "Penutupan rangkaian POCARI SWEAT Run 2026 di Balai Kota Bandung (19-20 September 2026) dengan 16.000 pelari (7.600 10K, 8.400 half marathon) dan total 56.559 pelari se-Indonesia. Mengusung ketertiban acara, estimasi dampak ekonomi langsung Rp89,4 miliar bagi Jawa Barat/Bandung, inisiatif Zero Waste to Landfill bersama Pandawara Group & DLH Kota Bandung, serta partisipasi debut 10K penyanyi Rizky Febian.",
+      "views": "N/A",
+      "likes": "N/A",
+      "comments": "N/A",
+      "engagement_metrics": "Tidak tersedia (website korporat aio.co.id tidak menyediakan counter views/likes publik)"
+    },
+    {
+      "date": "2026-10-01",
+      "format": "Artikel (CSR / Community Development)",
+      "campaign": "Otsuka Satu Hati",
+      "sub_campaign": "Bantuan Kemanusiaan Gempa NTT",
+      "title": "Otsuka Salurkan Bantuan Kemanusiaan Untuk Korban Bencana Gempa Nusa Tenggara Timur (NTT), Melalui Kolaborasi Bersama PMI dan BPOM",
+      "title_en": "Otsuka Provides Humanitarian Aid to Earthquake Victims in East Nusa Tenggara (NTT) Through Collaboration with PMI and BPOM",
+      "direct_link": "https://www.aio.co.id/community-development/otsuka-provides-humanitarian-aid-to-earthquake-victims-in-east-nusa-tenggara-ntt-through-collaboration-with-pmi-and-bpom",
+      "summary": "PT Amerta Indah Otsuka menyalurkan 10.000 botol POCARI SWEAT 350 ml dan 10.000 batang SOYJOY untuk korban gempa NTT (Nagekeo dan Manggarai Timur) bersama PMI, BPOM, dan BPBD. Distribusi berlangsung 29 Agustus hingga 11 September 2026 pascagempa M7,7 dan gempa susulan 21 September 2026.",
+      "views": "N/A",
+      "likes": "N/A",
+      "comments": "N/A",
+      "engagement_metrics": "Tidak tersedia (website korporat aio.co.id tidak menyediakan counter views/likes publik)"
+    }
+  ],
+  "campaigns_detected": [
+    "POCARI SWEAT Run Bandung 2026 (Found)",
+    "Otsuka Eco Blue Program / Zero Waste to Landfill (Found)",
+    "Otsuka Satu Hati CSR (Found)",
+    "Chief ION Officer (Not found on aio.co.id in this period)",
+    "Hydration Education (No dedicated standalone article found on aio.co.id in this period)"
+  ]
+}

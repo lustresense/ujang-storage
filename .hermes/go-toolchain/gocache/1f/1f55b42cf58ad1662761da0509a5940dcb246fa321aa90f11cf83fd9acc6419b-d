@@ -1,0 +1,1255 @@
+//line /home/agentops/.hermes/agy-tg/internal/router/dispatcher.go:1:1
+package router; import _cover_atomic_ "sync/atomic"
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"agy-tg/internal/config"
+	"agy-tg/internal/fallback"
+	"agy-tg/internal/redact"
+	"agy-tg/internal/state"
+	"agy-tg/internal/streamcli"
+	"agy-tg/internal/telegram"
+)
+
+type runningEntry struct {
+	pid int
+	seq uint64
+}
+
+// Dispatcher routes authorized Telegram messages to persistent non-ACP AGY
+// stream-json sessions, slash-command handlers, or the optional 9Router fallback.
+type Dispatcher struct {
+	cfg      config.Config
+	store    *state.Store
+	sender   telegram.Sender
+	fallback *fallback.Client
+	usage    *LiveUsageManager
+
+	mu          sync.Mutex
+	sessions    map[string]*streamcli.Session
+	running     map[string]runningEntry
+	acquiring   map[string]int
+	stopGen     map[string]uint64
+	gates       map[string]*sync.Mutex
+	uiProjCache map[string][]ProjectCandidate
+	jobSeq      atomic.Uint64
+}
+
+// NewDispatcher constructs a standalone Dispatcher with its backing state store and Telegram sender.
+func NewDispatcher(cfg config.Config, store *state.Store, sender telegram.Sender, fb *fallback.Client) *Dispatcher {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__5[0], 2) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__5[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__5[2], 5) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__5[3], 1);
+	d := &Dispatcher{
+		cfg:         cfg,
+		store:       store,
+		sender:      sender,
+		fallback:    fb,
+		sessions:    make(map[string]*streamcli.Session),
+		running:     make(map[string]runningEntry),
+		acquiring:   make(map[string]int),
+		stopGen:     make(map[string]uint64),
+		gates:       make(map[string]*sync.Mutex),
+		uiProjCache: make(map[string][]ProjectCandidate),
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__5[4], 1);d.usage = NewLiveUsageManager(cfg, store, sender)
+	d.usage.SetBusyFn(d.hasAnyActiveTurn)
+	return d
+}
+
+// StartLiveUsage runs the background live `/agy usage` updater until ctx is canceled.
+func (d *Dispatcher) StartLiveUsage(ctx context.Context) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__6[0], 2) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__6[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__6[2], 6) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__6[3], 1);
+	if d.usage != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__6[4], 1);
+		go d.usage.RunLoop(ctx)
+	}
+}
+
+// Shutdown terminates all live non-ACP `streamcli` child process trees cleanly.
+func (d *Dispatcher) Shutdown() {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__7[0], 5) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__7[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__7[2], 7) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__7[3], 1);
+	d.mu.Lock()
+	sessions := make([]*streamcli.Session, 0, len(d.sessions))
+	for k, s := range d.sessions {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__7[6], 1);
+		sessions = append(sessions, s)
+		delete(d.sessions, k)
+		d.stopGen[k]++
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__7[4], 1);d.running = make(map[string]runningEntry)
+	d.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__7[5], 1);for _, s := range sessions {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__7[7], 1);
+		s.Kill()
+	}
+}
+
+// ReapIdleSessions closes warm non-ACP child processes that have no active turn
+// and have been idle longer than maxIdle while preserving conversation continuity
+// in state.json (`--conversation`).
+func (d *Dispatcher) ReapIdleSessions(maxIdle time.Duration) int {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__8[0], 11) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__8[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__8[2], 8) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__8[3], 1);
+	if maxIdle <= 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__8[8], 1);
+		return 0
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__8[4], 1);d.mu.Lock()
+	var victims []*streamcli.Session
+	for k, s := range d.sessions {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__8[9], 1);
+		if _, busy := d.running[k]; busy || d.acquiring[k] > 0 || s.HasActiveTurn() {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__8[11], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__8[10], 1);if !s.IsAlive() || s.IdleDuration() >= maxIdle {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__8[12], 1);
+			victims = append(victims, s)
+			delete(d.sessions, k)
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__8[5], 1);d.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__8[6], 1);for _, s := range victims {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__8[13], 1);
+		s.Kill()
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__8[7], 1);return len(victims)
+}
+
+// StartIdleReaper periodically reaps idle child processes and expired inbound
+// cache files until ctx is canceled.
+func (d *Dispatcher) StartIdleReaper(ctx context.Context, maxIdle time.Duration) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__9[0], 16) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__9[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__9[2], 9) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__9[3], 1);
+	if maxIdle <= 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__9[6], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__9[4], 1);interval := time.Minute
+	if maxIdle < interval {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__9[7], 1);
+		interval = maxIdle
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__9[5], 1);lastCacheClean := time.Now()
+	go func() {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__9[8], 1);
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__9[9], 1);
+			select {
+			case <-ctx.Done():_cover_atomic_.AddUint32(&goCover_4563a3cb104d__9[10], 1);
+				return
+			case <-ticker.C:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__9[11], 1);
+				if n := d.ReapIdleSessions(maxIdle); n > 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__9[13], 1);
+					log.Printf("reaped %d idle AGY stream-json session(s) to free RAM", n)
+				}
+				_cover_atomic_.AddUint32(&goCover_4563a3cb104d__9[12], 1);if time.Since(lastCacheClean) >= time.Hour {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__9[14], 1);
+					lastCacheClean = time.Now()
+					if removed := CleanInboundCache(d.cfg.CacheDir, 7*24*time.Hour); removed > 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__9[16], 1);
+						log.Printf("cleaned %d expired inbound cache file(s)", removed)
+					}
+					_cover_atomic_.AddUint32(&goCover_4563a3cb104d__9[15], 1);if d.store != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__9[17], 1);
+						if pruned, err := d.store.PruneOldRows(10000); err == nil && pruned > 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__9[18], 1);
+							log.Printf("pruned %d old state processed/job entries", pruned)
+						}
+					}
+				}
+			}
+		}
+	}()
+}
+
+// CleanInboundCache removes regular files older than maxAge inside CacheDir/inbound.
+func CleanInboundCache(cacheDir string, maxAge time.Duration) int {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__10[0], 13) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__10[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__10[2], 10) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__10[3], 1);
+	if cacheDir == "" || maxAge <= 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__10[7], 1);
+		return 0
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__10[4], 1);dir := filepath.Join(cacheDir, "inbound")
+	entries, err := os.ReadDir(dir)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__10[8], 1);
+		return 0
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__10[5], 1);cutoff := time.Now().Add(-maxAge)
+	removed := 0
+	for _, entry := range entries {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__10[9], 1);
+		if entry.IsDir() || entry.Type()&os.ModeSymlink != 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__10[12], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__10[10], 1);info, err := entry.Info()
+		if err != nil || !info.Mode().IsRegular() {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__10[13], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__10[11], 1);if info.ModTime().Before(cutoff) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__10[14], 1);
+			if err := os.Remove(filepath.Join(dir, entry.Name())); err == nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__10[15], 1);
+				removed++
+			}
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__10[6], 1);return removed
+}
+
+// IsFastStop reports whether msg is an authorized stop command (`/agy stop` or `/stop`)
+// that should bypass per-topic ingress queues immediately.
+func (d *Dispatcher) IsFastStop(msg *telegram.Message) bool {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__11[0], 10) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__11[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__11[2], 11) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__11[3], 1);
+	if !telegram.Authorized(msg, d.cfg.OwnerID, d.cfg.AllowedChats) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__11[8], 1);
+		return false
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__11[4], 1);rawCmd := msg.Text
+	if strings.TrimSpace(rawCmd) == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__11[9], 1);
+		rawCmd = msg.Caption
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__11[5], 1);rawCmd = telegram.StripBotMention(rawCmd, d.cfg.BotUsername)
+	if telegram.MatchesAgyCommand(msg) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__11[10], 1);
+		return ParseCommand(telegram.StripAgyCommand(rawCmd)).Kind == ActionStop
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__11[6], 1);if d.cfg.DirectSlash {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__11[11], 1);
+		if act, ok := ParseDirectSlashCommand(rawCmd); ok {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__11[12], 1);
+			return act.Kind == ActionStop
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__11[7], 1);return false
+}
+
+// HandleMessage processes one incoming Telegram message end-to-end synchronously.
+func (d *Dispatcher) HandleMessage(ctx context.Context, msg *telegram.Message) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__12[0], 2) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__12[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__12[2], 12) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__12[3], 1);
+	if done := d.StartOrdered(ctx, msg); done != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__12[4], 1);
+		<-done
+	}
+}
+
+// StartOrdered runs ingress, claim, control commands, and turn start deterministically
+// in arrival order, returning an async completion channel when a prompt/fallback turn
+// was launched in the background.
+func (d *Dispatcher) StartOrdered(ctx context.Context, msg *telegram.Message) <-chan struct{} {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__13[0], 46) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__13[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__13[2], 13) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[3], 1);
+	if !telegram.Authorized(msg, d.cfg.OwnerID, d.cfg.AllowedChats) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[16], 1);
+		return nil
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[4], 1);user := strconv.FormatInt(msg.From.ID, 10)
+	chat := strconv.FormatInt(msg.Chat.ID, 10)
+	thread := telegram.NormalizeThread(msg)
+	msgID := strconv.FormatInt(msg.MessageID, 10)
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[5], 1);project, ok := Classify(chat, thread, d.cfg.AllowedChats)
+	if !ok {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[17], 1);
+		return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[6], 1);project, workDir := ResolveTopicWorkDir(d.store, d.cfg, user, chat, thread, msg, project)
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[7], 1);claimed, err := d.store.ClaimMessage(chat, msgID)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[18], 1);
+		_, _ = d.sender.SendMessage(ctx, chat, thread, "Indeks tidak tersedia.", false, true)
+		return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[8], 1);if !claimed {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[19], 1);
+		return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[9], 1);for _, extraID := range msg.ExtraMessageIDs {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[20], 1);
+		_, _ = d.store.ClaimMessage(chat, strconv.FormatInt(extraID, 10))
+	}
+
+	// Pure forum topic creation/rename service events only record topic metadata.
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[10], 1);if (msg.ForumTopicCreated != nil || msg.ForumTopicEdited != nil) &&
+		strings.TrimSpace(msg.Text) == "" && strings.TrimSpace(msg.Caption) == "" && !msg.HasMedia() {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[21], 1);
+		log.Printf("topic metadata updated chat=%s thread=%s project=%s workDir=%s", chat, thread, project, workDir)
+		return nil
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[11], 1);topicKey := fmt.Sprintf("%s:%s:%s", user, chat, thread)
+	explicit := telegram.MatchesAgyCommand(msg)
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[12], 1);if !explicit {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[22], 1);
+		rawText := strings.TrimSpace(msg.Text)
+		rawCap := strings.TrimSpace(msg.Caption)
+		enabled, enabledErr := d.store.IsEnabledDefault(user, chat, thread, d.cfg.DefaultStickyOn)
+
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[23], 1);slashSrc := ""
+		if !msg.HasMedia() && strings.HasPrefix(rawText, "/") {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[27], 1);
+			slashSrc = rawText
+		} else{ _cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[28], 1);if strings.HasPrefix(rawCap, "/") {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[29], 1);
+			slashSrc = rawCap
+		}}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[24], 1);if d.cfg.DirectSlash && slashSrc != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[30], 1);
+			cleanedSlash := telegram.StripBotMention(slashSrc, d.cfg.BotUsername)
+			if act, isDirect := ParseDirectSlashCommand(cleanedSlash); isDirect {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[31], 1);
+				log.Printf("msg chat=%s thread=%s msg=%s project=%s direct=true action=%d", chat, thread, msgID, project, act.Kind)
+				d.dispatchAction(ctx, act, project, workDir, topicKey, user, chat, thread, msgID)
+				return nil
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[25], 1);if cmd, isSlashCmd := isTelegramSlashCommand(slashSrc); isSlashCmd {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[32], 1);
+			switch cmd {
+			case "/help", "/start":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[33], 1);
+				d.sendWithOptionalMarkup(ctx, chat, thread, HelpText, d.dashboardMarkup(user, chat, thread))
+				return nil
+			case "/new", "/stop", "/status", "/usage", "/model", "/sessions", "/resume", "/on", "/off":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[34], 1);
+				if enabledErr == nil && enabled {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[37], 1);
+					_, _ = d.sender.SendMessage(ctx, chat, thread, "Pakai prefix /agy (mis. /agy status, /agy new).", false, true)
+				}
+				_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[35], 1);return nil
+			default:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[36], 1);
+				if enabledErr != nil || !enabled {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[38], 1);
+					return nil
+				}
+			}
+		}
+
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[26], 1);if enabledErr != nil || !enabled {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[39], 1);
+			log.Printf("msg chat=%s thread=%s msg=%s project=%s route=fallback", chat, thread, msgID, project)
+			done := make(chan struct{})
+			go func() {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[41], 1);
+				defer close(done)
+				d.handleFallback(ctx, topicKey, chat, thread, msg)
+			}()
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[40], 1);return done
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[13], 1);var action Action
+	if explicit {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[42], 1);
+		rawCmd := msg.Text
+		if strings.TrimSpace(rawCmd) == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[45], 1);
+			rawCmd = msg.Caption
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[43], 1);rawCmd = telegram.StripBotMention(rawCmd, d.cfg.BotUsername)
+		rawCmd = telegram.StripAgyCommand(rawCmd)
+		action = ParseCommand(rawCmd)
+		if action.Kind == ActionHelp && strings.TrimSpace(rawCmd) == "" && (msg.HasMedia() || hasExplicitReply(msg)) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[46], 1);
+			action = Action{Kind: ActionPrompt, HasArg: true, Arg: ""}
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[44], 1);if action.Kind != ActionPrompt {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[47], 1);
+			log.Printf("msg chat=%s thread=%s msg=%s project=%s explicit=true action=%d", chat, thread, msgID, project, action.Kind)
+			d.dispatchAction(ctx, action, project, workDir, topicKey, user, chat, thread, msgID)
+			return nil
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[14], 1);promptText, mediaErr := d.buildPromptText(ctx, msg, explicit, chat, msgID, true)
+	if mediaErr != nil && strings.TrimSpace(promptText) == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[48], 1);
+		_, _ = d.sender.SendMessage(ctx, chat, thread, "Gagal mengunduh lampiran dari Telegram: "+mediaErr.Error(), false, true)
+		return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__13[15], 1);log.Printf("msg chat=%s thread=%s msg=%s project=%s workDir=%s explicit=%v action=prompt media_group=%q", chat, thread, msgID, project, workDir, explicit, msg.MediaGroupID)
+	return d.startPromptOrdered(ctx, topicKey, workDir, user, chat, thread, msgID, strings.TrimSpace(promptText))
+}
+
+func isSlashCommandIdent(s string) bool {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__14[0], 6) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__14[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__14[2], 14) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__14[3], 1);
+	if s == "" || len(s) > 64 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__14[6], 1);
+		return false
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__14[4], 1);for i := 0; i < len(s); i++ {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__14[7], 1);
+		c := s[i]
+		isValid := (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'
+		if !isValid {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__14[8], 1);
+			return false
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__14[5], 1);return true
+}
+
+func isTelegramSlashCommand(s string) (string, bool) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__15[0], 11) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__15[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__15[2], 15) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__15[3], 1);
+	fields := strings.Fields(s)
+	if len(fields) == 0 || !strings.HasPrefix(fields[0], "/") {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__15[8], 1);
+		return "", false
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__15[4], 1);tok := fields[0][1:]
+	if tok == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__15[9], 1);
+		return "", false
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__15[5], 1);if name, bot, hasAt := strings.Cut(tok, "@"); hasAt {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__15[10], 1);
+		if name == "" || bot == "" || !isSlashCommandIdent(bot) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__15[12], 1);
+			return "", false
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__15[11], 1);tok = name
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__15[6], 1);if !isSlashCommandIdent(tok) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__15[13], 1);
+		return "", false
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__15[7], 1);return "/" + strings.ToLower(tok), true
+}
+
+func hasExplicitReply(msg *telegram.Message) bool {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__16[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__16[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__16[2], 16) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__16[3], 1);
+	return msg != nil && msg.ReplyToMessage != nil && (msg.MessageThreadID == 0 || msg.ReplyToMessage.MessageID != msg.MessageThreadID)
+}
+
+func (d *Dispatcher) recordUserReplyTS(chat, thread string) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__17[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__17[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__17[2], 17) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__17[3], 1);
+	nowTS := strconv.FormatInt(time.Now().Unix(), 10)
+	_ = d.store.SetKV("last_user_msg_ts:"+chat+":"+thread, nowTS)
+	_ = d.store.SetKV("last_user_msg_ts:"+chat, nowTS)
+	_ = d.store.SetKV("last_user_msg_ts", nowTS)
+}
+
+func looksLikeSessionUUID(s string) bool {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__18[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__18[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__18[2], 18) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__18[3], 1);
+	s = strings.TrimSpace(s)
+	return len(s) >= 24 && strings.Contains(s, "-") && !strings.ContainsAny(s, " \t\r\n/\\")
+}
+
+func (d *Dispatcher) dispatchAction(ctx context.Context, action Action, project, workDir, key, user, chat, thread, msgID string) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__19[0], 99) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__19[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__19[2], 19) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[3], 1);
+	replyPlain := func(text string) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[6], 1);
+		_, _ = d.sender.SendMessage(ctx, chat, thread, text, false, true)
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[4], 1);switch action.Kind {
+	case ActionHelp:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[7], 1);
+		d.sendWithOptionalMarkup(ctx, chat, thread, HelpText, d.dashboardMarkup(user, chat, thread))
+
+	case ActionMenu, ActionStatus:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[8], 1);
+		txt := d.formatStatusText(project, workDir, key, user, chat, thread)
+		d.sendWithOptionalMarkup(ctx, chat, thread, txt, d.dashboardMarkup(user, chat, thread))
+
+	case ActionOn:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[9], 1);
+		if err := d.store.SetEnabled(user, chat, thread, true); err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[45], 1);
+			replyPlain("Gagal menyimpan mode topic.")
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[10], 1);replyPlain("Mode sticky AGY AKTIF di topic ini. Chat biasa langsung masuk ke AGY; pakai /agy off untuk nonaktifkan sticky mode.")
+
+	case ActionOff:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[11], 1);
+		if err := d.store.SetEnabled(user, chat, thread, false); err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[46], 1);
+			replyPlain("Gagal menyimpan mode topic.")
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[12], 1);if d.fallback != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[47], 1);
+			replyPlain("Mode sticky AGY NONAKTIF. Chat biasa masuk fallback 9Router; pakai /agy <pesan> atau /agy on untuk AGY.")
+		} else{ _cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[48], 1);{
+			replyPlain("Mode sticky AGY NONAKTIF (mode standby). Pakai /agy <pesan> atau /agy on untuk AGY.")
+		}}
+
+	case ActionSessions:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[13], 1);
+		txt, markup := d.buildSessionsView(project, user, chat, thread)
+		d.sendWithOptionalMarkup(ctx, chat, thread, txt, markup)
+
+	case ActionStop:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[14], 1);
+		wasRunning, sess := d.stopTopic(key)
+		if sess != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[49], 1);
+			hadActive := wasRunning || sess.HasActiveTurn()
+			sess.StopByUser()
+			if hadActive {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[50], 1);
+				replyPlain("Sinyal stop dikirim.")
+			} else{ _cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[51], 1);{
+				replyPlain("Stream AGY dihentikan.")
+			}}
+		} else{ _cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[52], 1);if wasRunning {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[53], 1);
+			replyPlain("Sinyal stop dikirim.")
+		} else{ _cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[54], 1);{
+			replyPlain("Tidak ada proses AGY aktif.")
+		}}}
+
+	case ActionNew:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[15], 1);
+		gate := d.topicGate(key)
+		if !gate.TryLock() {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[55], 1);
+			replyPlain("AGY masih berjalan.")
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[16], 1);defer gate.Unlock()
+		if d.isTopicBusy(key) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[56], 1);
+			replyPlain("AGY masih berjalan.")
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[17], 1);d.dropSession(key)
+		if d.fallback != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[57], 1);
+			d.fallback.ResetTopic(key)
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[18], 1);if err := d.store.ClearCurrent(user, chat, thread); err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[58], 1);
+			replyPlain("Gagal memperbarui indeks.")
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[19], 1);replyPlain("Sesi berikutnya akan baru; sesi lama tetap tersimpan.")
+
+	case ActionResume:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[20], 1);
+		gate := d.topicGate(key)
+		if !gate.TryLock() {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[59], 1);
+			replyPlain("AGY masih berjalan.")
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[21], 1);defer gate.Unlock()
+		if d.isTopicBusy(key) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[60], 1);
+			replyPlain("AGY masih berjalan.")
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[22], 1);arg := strings.TrimSpace(action.Arg)
+		sessions, _ := d.store.Sessions(user, chat, thread)
+		idx, err := strconv.Atoi(arg)
+		var chosen string
+		if err == nil && idx >= 1 && idx <= len(sessions) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[61], 1);
+			chosen = sessions[idx-1]
+			if err := d.store.Resume(user, chat, thread, chosen); err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[62], 1);
+				replyPlain(fmt.Sprintf("Pilih nomor sesi: /agy resume <nomor>\n%s", d.formatSessionList(user, chat, thread)))
+				return
+			}
+		} else{ _cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[63], 1);if looksLikeSessionUUID(arg) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[64], 1);
+			chosen = arg
+			if err := d.store.Record(user, chat, thread, chosen); err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[65], 1);
+				replyPlain("Gagal memperbarui indeks sesi.")
+				return
+			}
+		} else{ _cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[66], 1);{
+			replyPlain(fmt.Sprintf("Pilih nomor sesi: /agy resume <nomor>\n%s", d.formatSessionList(user, chat, thread)))
+			return
+		}}}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[23], 1);d.dropSession(key)
+		replyPlain(fmt.Sprintf("Sesi %s aktif.", chosen))
+
+	case ActionModel:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[24], 1);
+		if !action.HasArg {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[67], 1);
+			txt, markup := d.buildModelView(user, chat, thread)
+			d.sendWithOptionalMarkup(ctx, chat, thread, txt, markup)
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[25], 1);if strings.EqualFold(strings.TrimSpace(action.Arg), "list") {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[68], 1);
+			txt, err := ListModels(ctx, d.cfg.AgyBinary, workDir)
+			if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[70], 1);
+				replyPlain(err.Error())
+				return
+			}
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[69], 1);replyPlain(txt)
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[26], 1);gate := d.topicGate(key)
+		if !gate.TryLock() {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[71], 1);
+			replyPlain("AGY masih berjalan.")
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[27], 1);defer gate.Unlock()
+		if d.isTopicBusy(key) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[72], 1);
+			replyPlain("AGY masih berjalan.")
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[28], 1);resolved, isKnownAlias, err := ResolveModelWithMeta(action.Arg)
+		if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[73], 1);
+			replyPlain(err.Error())
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[29], 1);if !isKnownAlias && resolved != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[74], 1);
+			if err := ValidateRawModelAgainstCLI(ctx, d.cfg.AgyBinary, workDir, *resolved); err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[75], 1);
+				replyPlain(err.Error())
+				return
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[30], 1);d.dropSession(key)
+		if err := d.store.SetModel(user, chat, thread, resolved); err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[76], 1);
+			replyPlain("Gagal memperbarui model.")
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[31], 1);if resolved == nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[77], 1);
+			replyPlain("Model AGY dikembalikan ke default.")
+		} else{ _cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[78], 1);{
+			replyPlain(fmt.Sprintf("Model AGY diset ke: %s", *resolved))
+		}}
+
+	case ActionProject:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[32], 1);
+		if !action.HasArg {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[79], 1);
+			txt, markup := d.buildProjectView(key, project, workDir)
+			d.sendWithOptionalMarkup(ctx, chat, thread, txt, markup)
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[33], 1);gate := d.topicGate(key)
+		if !gate.TryLock() {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[80], 1);
+			replyPlain("AGY masih berjalan.")
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[34], 1);defer gate.Unlock()
+		if d.isTopicBusy(key) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[81], 1);
+			replyPlain("AGY masih berjalan.")
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[35], 1);argLow := strings.ToLower(strings.TrimSpace(action.Arg))
+		if argLow == "default" || argLow == "reset" || argLow == "home" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[82], 1);
+			d.dropSession(key)
+			if err := d.store.SetProjectDir(user, chat, thread, ""); err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[84], 1);
+				replyPlain("Gagal mereset folder project.")
+				return
+			}
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[83], 1);replyPlain(fmt.Sprintf("Folder project dikembalikan ke default (%s).", d.cfg.HomeDir))
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[36], 1);targetDir, err := ResolveProjectSelection(d.cfg, action.Arg)
+		if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[85], 1);
+			replyPlain(err.Error())
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[37], 1);d.dropSession(key)
+		if err := d.store.SetProjectDir(user, chat, thread, targetDir); err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[86], 1);
+			replyPlain("Gagal menyimpan folder project.")
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[38], 1);replyPlain(fmt.Sprintf("📁 Folder project topic ini diset ke: %s", targetDir))
+
+	case ActionReasoning:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[39], 1);
+		if !action.HasArg {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[87], 1);
+			cur, _ := d.store.IsReasoningDefault(user, chat, thread, d.cfg.DefaultReasoning)
+			stateStr := "OFF"
+			if cur {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[89], 1);
+				stateStr = "ON"
+			}
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[88], 1);replyPlain(fmt.Sprintf("Reasoning live saat tool call: %s\nPakai /reasoning on | /reasoning off | /reasoning default", stateStr))
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[40], 1);switch strings.ToLower(strings.TrimSpace(action.Arg)) {
+		case "on", "true", "1", "aktif":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[90], 1);
+			v := true
+			_ = d.store.SetReasoning(user, chat, thread, &v)
+			replyPlain("💭 Reasoning live AKTIF di thread ini.")
+		case "off", "false", "0", "nonaktif":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[91], 1);
+			v := false
+			_ = d.store.SetReasoning(user, chat, thread, &v)
+			replyPlain("Reasoning live NONAKTIF (hanya tampil tool calls).")
+		case "default", "reset":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[92], 1);
+			_ = d.store.SetReasoning(user, chat, thread, nil)
+			replyPlain("Reasoning live dikembalikan ke default.")
+		default:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[93], 1);
+			replyPlain("Gunakan: /reasoning on | /reasoning off | /reasoning default")
+		}
+
+	case ActionUsage:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[41], 1);
+		if d.usage != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[94], 1);
+			handled, txt, err := d.usage.Trigger(ctx, chat, thread, action.Arg)
+			if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[97], 1);
+				replyPlain(err.Error())
+				return
+			}
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[95], 1);if !handled && txt != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[98], 1);
+				replyPlain(txt)
+			}
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[96], 1);return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[42], 1);txt, err := RunUsage(ctx, d.cfg.AgyBinary, workDir)
+		if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[99], 1);
+			replyPlain(err.Error())
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[43], 1);replyPlain(txt)
+
+	case ActionPrompt:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[44], 1);
+		if done := d.startPromptOrdered(ctx, key, workDir, user, chat, thread, msgID, action.Arg); done != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[100], 1);
+			<-done
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[5], 1);if d.usage != nil && action.Kind != ActionUsage && action.Kind != ActionOff {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__19[101], 1);
+		d.usage.RecordActivityAndWake(chat, thread, false)
+	}
+}
+
+func isStaleConversationErr(errText string) bool {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__20[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__20[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__20[2], 20) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__20[3], 1);
+	low := strings.ToLower(errText)
+	return strings.Contains(low, "not found") && strings.Contains(low, "conversation")
+}
+
+func (d *Dispatcher) startPromptOrdered(ctx context.Context, key, workDir, user, chat, thread, msgID, prompt string) <-chan struct{} {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__21[0], 24) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__21[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__21[2], 21) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[3], 1);
+	if strings.TrimSpace(prompt) == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[15], 1);
+		_, _ = d.sender.SendMessage(ctx, chat, thread, "Prompt kosong.", false, true)
+		return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[4], 1);d.recordUserReplyTS(chat, thread)
+	if d.usage != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[16], 1);
+		d.usage.RecordActivityAndWake(chat, thread, false)
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[5], 1);gate := d.topicGate(key)
+	gate.Lock()
+	d.beginAcquiring(key)
+	gateReleased := false
+	releaseAcquireAndGate := func() {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[17], 1);
+		d.endAcquiring(key)
+		if !gateReleased {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[18], 1);
+			gateReleased = true
+			gate.Unlock()
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[6], 1);current, err := d.store.Current(user, chat, thread)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[19], 1);
+		releaseAcquireAndGate()
+		_, _ = d.sender.SendMessage(ctx, chat, thread, "Indeks tidak tersedia.", false, true)
+		return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[7], 1);desiredModel, _ := d.store.GetModel(user, chat, thread)
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[8], 1);sess, freshlySpawned, spawnStopped, err := d.acquireSessionLocked(key, workDir, user, chat, thread, desiredModel, current)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[20], 1);
+		releaseAcquireAndGate()
+		if spawnStopped {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[22], 1);
+			return nil
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[21], 1);_, _ = d.sender.SendMessage(ctx, chat, thread, redact.RedactSensitive(err.Error()), false, true)
+		return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[9], 1);if err := d.store.StartJob(chat, msgID); err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[23], 1);
+		releaseAcquireAndGate()
+		_, _ = d.sender.SendMessage(ctx, chat, thread, "Gagal mencatat pekerjaan; AGY tidak dijalankan.", false, true)
+		return nil
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[10], 1);seq := d.jobSeq.Add(1)
+	handle, queued, err := sess.SendPrompt(prompt)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[24], 1);
+		d.dropSessionIfSame(key, sess)
+		_ = d.store.FinishJob(chat, msgID, "failed")
+		releaseAcquireAndGate()
+		_, _ = d.sender.SendMessage(ctx, chat, thread, redact.RedactSensitive(err.Error()), false, true)
+		return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[11], 1);if queued {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[25], 1);
+		log.Printf("turn queued_active key=%s sid=%s seq=%d", key, sess.ID(), seq)
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[12], 1);d.mu.Lock()
+	d.running[key] = runningEntry{pid: sess.PID, seq: seq}
+	d.mu.Unlock()
+	releaseAcquireAndGate()
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[13], 1);done := make(chan struct{})
+	go func() {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[26], 1);
+		defer close(done)
+		d.runTurnWithStaleRetry(ctx, key, workDir, user, chat, thread, msgID, prompt, desiredModel, current, sess, freshlySpawned, queued, seq, handle)
+	}()
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__21[14], 1);return done
+}
+
+func (d *Dispatcher) runTurnWithStaleRetry(
+	ctx context.Context,
+	key, workDir, user, chat, thread, msgID, prompt, desiredModel, resumeID string,
+	sess *streamcli.Session,
+	freshlySpawned bool,
+	queued bool,
+	seq uint64,
+	handle streamcli.TurnHandle,
+) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__22[0], 11) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__22[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__22[2], 22) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__22[3], 1);
+	outcome := d.waitTurn(ctx, key, user, chat, thread, msgID, sess, seq, handle, queued, !(freshlySpawned && resumeID != ""))
+	if !outcome.retryFresh || !freshlySpawned || resumeID == "" || ctx.Err() != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__22[9], 1);
+		return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__22[4], 1);log.Printf("stale conversation %s for %s; retrying with fresh session", resumeID, key)
+	d.dropSessionIfSame(key, sess)
+	_ = d.store.ClearCurrent(user, chat, thread)
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__22[5], 1);gate := d.topicGate(key)
+	gate.Lock()
+	d.beginAcquiring(key)
+	freshSess, _, spawnStopped, err := d.acquireSessionLocked(key, workDir, user, chat, thread, desiredModel, "")
+	if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__22[10], 1);
+		d.endAcquiring(key)
+		gate.Unlock()
+		_ = d.store.FinishJob(chat, msgID, "failed")
+		if !spawnStopped {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__22[12], 1);
+			_, _ = d.sender.SendMessage(ctx, chat, thread, redact.RedactSensitive(err.Error()), false, true)
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__22[11], 1);return
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__22[6], 1);seq2 := d.jobSeq.Add(1)
+	handle2, _, err := freshSess.SendPrompt(prompt)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__22[13], 1);
+		d.dropSessionIfSame(key, freshSess)
+		d.endAcquiring(key)
+		gate.Unlock()
+		_ = d.store.FinishJob(chat, msgID, "failed")
+		_, _ = d.sender.SendMessage(ctx, chat, thread, redact.RedactSensitive(err.Error()), false, true)
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__22[7], 1);d.mu.Lock()
+	d.running[key] = runningEntry{pid: freshSess.PID, seq: seq2}
+	d.mu.Unlock()
+	d.endAcquiring(key)
+	gate.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__22[8], 1);_ = d.waitTurn(ctx, key, user, chat, thread, msgID, freshSess, seq2, handle2, false, true)
+}
+
+type turnOutcome struct {
+	retryFresh bool
+}
+
+func (d *Dispatcher) waitTurn(ctx context.Context, key, user, chat, thread, msgID string, sess *streamcli.Session, seq uint64, handle streamcli.TurnHandle, queued, notifyErr bool) turnOutcome {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__23[0], 72) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__23[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__23[2], 23) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[3], 1);
+	turnStart := time.Now()
+	defer d.removeRunningIfMatch(key, sess.PID, seq)
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[4], 1);bubble := telegram.NewProgressBubble(
+		d.sender,
+		chat,
+		thread,
+		d.cfg.ProgressEditInterval,
+		d.cfg.ProgressCharLimit,
+		d.cfg.TypingInterval,
+	)
+	showReason, _ := d.store.IsReasoningDefault(user, chat, thread, d.cfg.DefaultReasoning)
+	bubble.SetShowReasoning(showReason)
+	bubble.SetStopCallback("agy:stop")
+	bubble.StartTyping(ctx)
+	if queued {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[20], 1);
+		bubble.AddLine(ctx, "⏳ Mengantre giliran AGY...")
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[5], 1);timer := time.NewTimer(d.cfg.TurnTimeout)
+	defer timer.Stop()
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[6], 1);sawProgress := false
+	var (
+		finalResp  string
+		finalCID   string
+		gotDone    bool
+		wasStopped bool
+		timedOut   bool
+		streamErr  string
+	)
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[7], 1);progCh := handle.Progress
+loop:
+	for {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[21], 1);
+		select {
+		case <-ctx.Done():_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[22], 1);
+			streamErr = "Router dihentikan."
+			break loop
+		case <-timer.C:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[23], 1);
+			timedOut = true
+			break loop
+		case pmsg, ok := <-progCh:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[24], 1);
+			if !ok {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[29], 1);
+				progCh = nil
+				continue
+			}
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[25], 1);switch pmsg.Kind {
+			case streamcli.TurnProgress:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[30], 1);
+				if pmsg.Text != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[32], 1);
+					sawProgress = true
+					bubble.AddLine(ctx, pmsg.Text)
+				}
+			case streamcli.TurnThinking:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[31], 1);
+				if pmsg.Text != "" && showReason {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[33], 1);
+					sawProgress = true
+					if pmsg.IsDelta {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[34], 1);
+						bubble.UpdateThinking(ctx, pmsg.Text)
+					} else{ _cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[35], 1);{
+						bubble.AddThinking(ctx, pmsg.Text)
+					}}
+				}
+			}
+		case dmsg, ok := <-handle.Done:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[26], 1);
+			if !ok {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[36], 1);
+				streamErr = "Stream AGY terputus."
+				break loop
+			}
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[27], 1);finalCID = dmsg.ConversationID
+			switch dmsg.Kind {
+			case streamcli.TurnStopped:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[37], 1);
+				wasStopped = true
+			case streamcli.TurnDone:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[38], 1);
+				finalResp = dmsg.Response
+				gotDone = true
+			case streamcli.TurnError:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[39], 1);
+				streamErr = dmsg.Err
+			}
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[28], 1);break loop
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[8], 1);for {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[40], 1);
+		select {
+		case pmsg, ok := <-handle.Progress:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[41], 1);
+			if !ok {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[44], 1);
+				goto drained
+			}
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[42], 1);switch pmsg.Kind {
+			case streamcli.TurnProgress:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[45], 1);
+				if pmsg.Text != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[47], 1);
+					sawProgress = true
+					bubble.AddLine(ctx, pmsg.Text)
+				}
+			case streamcli.TurnThinking:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[46], 1);
+				if pmsg.Text != "" && showReason {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[48], 1);
+					sawProgress = true
+					if pmsg.IsDelta {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[49], 1);
+						bubble.UpdateThinking(ctx, pmsg.Text)
+					} else{ _cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[50], 1);{
+						bubble.AddThinking(ctx, pmsg.Text)
+					}}
+				}
+			}
+		default:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[43], 1);
+			goto drained
+		}
+	}
+drained:
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[9], 1);flushCtx := ctx
+	var flushCancel context.CancelFunc
+	if ctx.Err() != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[51], 1);
+		flushCtx, flushCancel = context.WithTimeout(context.Background(), 3*time.Second)
+		defer flushCancel()
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[10], 1);bubble.Finalize(flushCtx)
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[11], 1);if wasStopped {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[52], 1);
+		_ = d.store.FinishJob(chat, msgID, "stopped")
+		log.Printf("turn outcome=stopped key=%s sid=%s elapsed=%s", key, sess.ID(), time.Since(turnStart).Round(time.Millisecond))
+		if d.usage != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[54], 1);
+			d.usage.RecordActivityAndWake(chat, thread, true)
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[53], 1);return turnOutcome{}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[12], 1);if timedOut {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[55], 1);
+		d.dropSessionIfSame(key, sess)
+		_ = d.store.FinishJob(chat, msgID, "failed")
+		log.Printf("turn outcome=timeout key=%s sid=%s elapsed=%s", key, sess.ID(), time.Since(turnStart).Round(time.Millisecond))
+		_, _ = d.sender.SendMessage(flushCtx, chat, thread, "AGY timeout setelah 30 menit. Tidak diulang otomatis.", false, true)
+		if d.usage != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[57], 1);
+			d.usage.RecordActivityAndWake(chat, thread, true)
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[56], 1);return turnOutcome{}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[13], 1);if gotDone {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[58], 1);
+		if finalCID == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[63], 1);
+			finalCID = sess.ID()
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[59], 1);if finalCID != "" && d.isStreamCurrent(key, sess) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[64], 1);
+			if err := d.store.Record(user, chat, thread, finalCID); err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[65], 1);
+				d.dropSessionIfSame(key, sess)
+				_ = d.store.FinishJob(chat, msgID, "failed")
+				log.Printf("turn outcome=index_error key=%s sid=%s err=%v", key, finalCID, err)
+				_, _ = d.sender.SendMessage(flushCtx, chat, thread, "AGY selesai, tetapi indeks gagal disimpan.", false, true)
+				return turnOutcome{}
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[60], 1);_ = d.store.FinishJob(chat, msgID, "completed")
+		if !sess.IsAlive() {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[66], 1);
+			d.dropSessionIfSame(key, sess)
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[61], 1);log.Printf("turn outcome=done key=%s sid=%s resp_bytes=%d elapsed=%s", key, finalCID, len(finalResp), time.Since(turnStart).Round(time.Millisecond))
+		d.deliverResponse(flushCtx, chat, thread, finalResp)
+		if d.usage != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[67], 1);
+			d.usage.RecordActivityAndWake(chat, thread, true)
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[62], 1);return turnOutcome{}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[14], 1);if ctx.Err() != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[68], 1);
+		d.dropSessionIfSame(key, sess)
+		_ = d.store.FinishJob(chat, msgID, "interrupted")
+		log.Printf("turn outcome=interrupted key=%s sid=%s elapsed=%s", key, sess.ID(), time.Since(turnStart).Round(time.Millisecond))
+		return turnOutcome{}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[15], 1);errDetail := streamErr
+	if errDetail == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[69], 1);
+		errDetail = sess.ErrTail()
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[16], 1);if !notifyErr && !sawProgress && isStaleConversationErr(errDetail) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[70], 1);
+		return turnOutcome{retryFresh: true}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[17], 1);d.dropSessionIfSame(key, sess)
+	_ = d.store.FinishJob(chat, msgID, "failed")
+	errMsg := streamErr
+	if errMsg == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[71], 1);
+		if tail := sess.ErrTail(); tail != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[72], 1);
+			errMsg = fmt.Sprintf("AGY berhenti atau gagal (%s). Tidak diulang otomatis.", tail)
+		} else{ _cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[73], 1);{
+			errMsg = "AGY berhenti, gagal, atau timeout. Tidak diulang otomatis."
+		}}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[18], 1);log.Printf("turn outcome=error key=%s elapsed=%s err=%q", key, time.Since(turnStart).Round(time.Millisecond), redact.RedactSensitive(errMsg))
+	_, _ = d.sender.SendMessage(flushCtx, chat, thread, errMsg, false, true)
+	if d.usage != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[74], 1);
+		d.usage.RecordActivityAndWake(chat, thread, true)
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__23[19], 1);return turnOutcome{}
+}
+
+func (d *Dispatcher) handleFallback(ctx context.Context, topicKey, chat, thread string, msg *telegram.Message) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__24[0], 15) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__24[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__24[2], 24) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__24[3], 1);
+	if d.fallback == nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__24[12], 1);
+		_, _ = d.sender.SendMessage(ctx, chat, thread, "Mode sticky AGY sedang OFF (tanpa Hermes fallback). Kirim /agy on atau awali pesan dengan /agy <pesan>.", false, true)
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__24[4], 1);if msg.HasMedia() {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__24[13], 1);
+		_, _ = d.sender.SendMessage(ctx, chat, thread, "Mode /agy off (9Router) hanya mendukung teks. Gunakan /agy <pesan> atau /agy on untuk analisis gambar/file.", false, true)
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__24[5], 1);gate := d.topicGate(topicKey)
+	gate.Lock()
+	defer gate.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__24[6], 1);prompt, mediaErr := d.buildPromptText(ctx, msg, false, chat, strconv.FormatInt(msg.MessageID, 10), false)
+	if mediaErr != nil && strings.TrimSpace(prompt) == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__24[14], 1);
+		_, _ = d.sender.SendMessage(ctx, chat, thread, "Gagal mengunduh lampiran dari Telegram: "+mediaErr.Error(), false, true)
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__24[7], 1);if strings.TrimSpace(prompt) == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__24[15], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__24[8], 1);d.recordUserReplyTS(chat, thread)
+	t0 := time.Now()
+	bubble := telegram.NewProgressBubble(d.sender, chat, thread, d.cfg.ProgressEditInterval, d.cfg.ProgressCharLimit, d.cfg.TypingInterval)
+	bubble.StartTyping(ctx)
+	reply, err := d.fallback.Complete(ctx, topicKey, prompt)
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__24[9], 1);flushCtx := ctx
+	var flushCancel context.CancelFunc
+	if ctx.Err() != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__24[16], 1);
+		flushCtx, flushCancel = context.WithTimeout(context.Background(), 3*time.Second)
+		defer flushCancel()
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__24[10], 1);bubble.Finalize(flushCtx)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__24[17], 1);
+		log.Printf("fallback status=error key=%s elapsed=%s err=%v", topicKey, time.Since(t0).Round(time.Millisecond), err)
+		_, _ = d.sender.SendMessage(flushCtx, chat, thread, "Fallback 9Router gagal: "+err.Error(), false, true)
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__24[11], 1);log.Printf("fallback status=ok key=%s resp_bytes=%d elapsed=%s", topicKey, len(reply), time.Since(t0).Round(time.Millisecond))
+	d.deliverResponse(flushCtx, chat, thread, reply)
+}
+
+func (d *Dispatcher) deliverResponse(ctx context.Context, chat, thread, rawText string) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__25[0], 9) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__25[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__25[2], 25) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__25[3], 1);
+	cleaned, attachments := telegram.ExtractOutboundAttachmentsWithHome(rawText, d.cfg.CacheDir, d.cfg.HomeDir, d.cfg.MaxAttachBytes)
+	if strings.TrimSpace(cleaned) == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__25[6], 1);
+		if len(attachments) > 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__25[7], 1);
+			cleaned = "📎 File terlampir."
+		} else{ _cover_atomic_.AddUint32(&goCover_4563a3cb104d__25[8], 1);{
+			cleaned = "(AGY tidak memberikan respons teks.)"
+		}}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__25[4], 1);if _, err := d.sender.SendMessage(ctx, chat, thread, cleaned, true, true); err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__25[9], 1);
+		log.Printf("send final message error (chat=%s thread=%s): %v", chat, thread, err)
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__25[5], 1);for _, path := range attachments {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__25[10], 1);
+		if err := d.sender.SendDocument(ctx, chat, thread, path, filepath.Base(path), true); err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__25[11], 1);
+			log.Printf("send attachment %s failed: %v", filepath.Base(path), err)
+			_, _ = d.sender.SendMessage(ctx, chat, thread, fmt.Sprintf("⚠️ Gagal mengirim lampiran %s: %v", filepath.Base(path), err), false, true)
+		}
+	}
+}
+
+func (d *Dispatcher) buildPromptText(ctx context.Context, msg *telegram.Message, explicit bool, chat, msgID string, includeMedia bool) (string, error) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__26[0], 26) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__26[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__26[2], 26) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[3], 1);
+	var parts []string
+	var dlErr error
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[4], 1);if hasExplicitReply(msg) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[10], 1);
+		ref := strings.TrimSpace(msg.ReplyToMessage.Text)
+		if ref == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[13], 1);
+			ref = strings.TrimSpace(msg.ReplyToMessage.Caption)
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[11], 1);if ref != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[14], 1);
+			runes := []rune(ref)
+			if len(runes) > 400 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[16], 1);
+				ref = string(runes[:400]) + "…"
+			}
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[15], 1);parts = append(parts, fmt.Sprintf("[Replying to: %s]", ref))
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[12], 1);if includeMedia {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[17], 1);
+			for idx, media := range telegram.ExtractAllInboundMedia(msg.ReplyToMessage) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[18], 1);
+				destDir := filepath.Join(d.cfg.CacheDir, "inbound")
+				prefix := fmt.Sprintf("%s_reply_%d_%d", chat, msg.ReplyToMessage.MessageID, idx)
+				if path, err := d.sender.DownloadMedia(ctx, media.FileID, destDir, prefix, media.FileName, d.cfg.MaxInboundBytes); err == nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[19], 1);
+					parts = append(parts, telegram.FormatInboundAttachmentLine(path, media.MimeType))
+				}
+			}
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[5], 1);raw := msg.Text
+	if raw == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[20], 1);
+		raw = msg.Caption
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[6], 1);raw = telegram.StripBotMention(raw, d.cfg.BotUsername)
+	if explicit {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[21], 1);
+		raw = telegram.StripAgyCommand(raw)
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[7], 1);if trimmed := strings.TrimSpace(raw); trimmed != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[22], 1);
+		parts = append(parts, trimmed)
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[8], 1);if includeMedia {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[23], 1);
+		for idx, media := range telegram.ExtractAllInboundMedia(msg) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[24], 1);
+			destDir := filepath.Join(d.cfg.CacheDir, "inbound")
+			prefix := fmt.Sprintf("%s_%s", chat, msgID)
+			if idx > 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[26], 1);
+				prefix = fmt.Sprintf("%s_%s_%d", chat, msgID, idx)
+			}
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[25], 1);if path, err := d.sender.DownloadMedia(ctx, media.FileID, destDir, prefix, media.FileName, d.cfg.MaxInboundBytes); err == nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[27], 1);
+				parts = append(parts, telegram.FormatInboundAttachmentLine(path, media.MimeType))
+			} else{ _cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[28], 1);{
+				log.Printf("download inbound media failed: %v", err)
+				dlErr = err
+			}}
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__26[9], 1);return strings.TrimSpace(strings.Join(parts, "\n\n")), dlErr
+}
+
+func (d *Dispatcher) acquireSessionLocked(key, workDir, user, chat, thread, desiredModel, current string) (*streamcli.Session, bool, bool, error) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__27[0], 21) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__27[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__27[2], 27) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[3], 1);
+	if workDir == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[11], 1);
+		workDir = d.cfg.HomeDir
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[4], 1);d.mu.Lock()
+	startStopGen := d.stopGen[key]
+	existing := d.sessions[key]
+	if existing != nil && existing.IsAlive() {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[12], 1);
+		if existing.HasActiveTurn() || (existing.Model() == desiredModel && existing.WorkDir() == workDir && (current == "" || current == existing.ID())) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[14], 1);
+			existing.TouchActivity()
+			d.mu.Unlock()
+			return existing, false, false, nil
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[13], 1);delete(d.sessions, key)
+		d.mu.Unlock()
+		existing.Kill()
+	} else{ _cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[15], 1);{
+		if existing != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[17], 1);
+			delete(d.sessions, key)
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[16], 1);d.mu.Unlock()
+		if existing != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[18], 1);
+			existing.Kill()
+		}
+	}}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[5], 1);onConvID := func(cid string) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[19], 1);
+		if cid != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[20], 1);
+			_ = d.store.Record(user, chat, thread, cid)
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[6], 1);t0 := time.Now()
+	created, err := streamcli.Start(d.cfg.AgyBinary, workDir, desiredModel, current, onConvID)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[21], 1);
+		log.Printf("streamcli start_failed key=%s model=%s resume=%v elapsed=%s err=%v", key, desiredModel, current != "", time.Since(t0).Round(time.Millisecond), redact.RedactSensitive(err.Error()))
+		return nil, false, false, err
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[7], 1);d.mu.Lock()
+	stoppedByUser := d.stopGen[key] != startStopGen
+	if !stoppedByUser {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[22], 1);
+		d.sessions[key] = created
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[8], 1);d.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[9], 1);if stoppedByUser {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[23], 1);
+		created.Kill()
+		return nil, false, true, context.Canceled
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__27[10], 1);log.Printf("streamcli start_ok key=%s model=%s resume=%v pid=%d elapsed=%s", key, desiredModel, current != "", created.PID, time.Since(t0).Round(time.Millisecond))
+	return created, true, false, nil
+}
+
+func (d *Dispatcher) isStreamCurrent(key string, target *streamcli.Session) bool {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__28[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__28[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__28[2], 28) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__28[3], 1);
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.sessions[key] == target
+}
+
+func (d *Dispatcher) beginAcquiring(key string) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__29[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__29[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__29[2], 29) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__29[3], 1);
+	d.mu.Lock()
+	d.acquiring[key]++
+	d.mu.Unlock()
+}
+
+func (d *Dispatcher) endAcquiring(key string) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__30[0], 4) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__30[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__30[2], 30) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__30[3], 1);
+	d.mu.Lock()
+	if d.acquiring[key] <= 1 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__30[5], 1);
+		delete(d.acquiring, key)
+	} else{ _cover_atomic_.AddUint32(&goCover_4563a3cb104d__30[6], 1);{
+		d.acquiring[key]--
+	}}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__30[4], 1);d.mu.Unlock()
+}
+
+func (d *Dispatcher) topicGate(key string) *sync.Mutex {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__31[0], 3) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__31[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__31[2], 31) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__31[3], 1);
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	g, ok := d.gates[key]
+	if !ok {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__31[5], 1);
+		g = &sync.Mutex{}
+		d.gates[key] = g
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__31[4], 1);return g
+}
+
+func (d *Dispatcher) isTopicBusy(key string) bool {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__32[0], 7) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__32[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__32[2], 32) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__32[3], 1);
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if _, ok := d.running[key]; ok {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__32[7], 1);
+		return true
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__32[4], 1);if d.acquiring[key] > 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__32[8], 1);
+		return true
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__32[5], 1);if s, ok := d.sessions[key]; ok && s.HasActiveTurn() {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__32[9], 1);
+		return true
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__32[6], 1);return false
+}
+
+func (d *Dispatcher) hasAnyActiveTurn() bool {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__33[0], 6) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__33[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__33[2], 33) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__33[3], 1);
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if len(d.running) > 0 || len(d.acquiring) > 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__33[6], 1);
+		return true
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__33[4], 1);for _, s := range d.sessions {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__33[7], 1);
+		if s != nil && s.IsAlive() && s.HasActiveTurn() {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__33[8], 1);
+			return true
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__33[5], 1);return false
+}
+
+func (d *Dispatcher) hasWarmSession(key string) bool {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__34[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__34[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__34[2], 34) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__34[3], 1);
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	s, ok := d.sessions[key]
+	return ok && s.IsAlive()
+}
+
+func (d *Dispatcher) removeRunningIfMatch(key string, pid int, seq uint64) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__35[0], 3) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__35[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__35[2], 35) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__35[3], 1);
+	d.mu.Lock()
+	if cur, ok := d.running[key]; ok && cur.pid == pid && cur.seq == seq {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__35[5], 1);
+		delete(d.running, key)
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__35[4], 1);d.mu.Unlock()
+}
+
+func (d *Dispatcher) stopTopic(key string) (bool, *streamcli.Session) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__36[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__36[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__36[2], 36) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__36[3], 1);
+	d.mu.Lock()
+	_, wasRunning := d.running[key]
+	delete(d.running, key)
+	d.stopGen[key]++
+	sess := d.sessions[key]
+	delete(d.sessions, key)
+	d.mu.Unlock()
+	return wasRunning, sess
+}
+
+func (d *Dispatcher) dropSession(key string) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__37[0], 2) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__37[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__37[2], 37) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__37[3], 1);
+	d.mu.Lock()
+	sess := d.sessions[key]
+	delete(d.sessions, key)
+	d.mu.Unlock()
+	if sess != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__37[4], 1);
+		sess.Kill()
+	}
+}
+
+func (d *Dispatcher) dropSessionIfSame(key string, target *streamcli.Session) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__38[0], 4) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__38[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__38[2], 38) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__38[3], 1);
+	d.mu.Lock()
+	var removed *streamcli.Session
+	if d.sessions[key] == target {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__38[5], 1);
+		removed = target
+		delete(d.sessions, key)
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__38[4], 1);d.mu.Unlock()
+	if removed != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__38[6], 1);
+		removed.Kill()
+	}
+}
+
+func (d *Dispatcher) formatSessionList(user, chat, thread string) string {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__39[0], 7) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__39[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__39[2], 39) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__39[3], 1);
+	sessions, err := d.store.Sessions(user, chat, thread)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__39[7], 1);
+		return "Gagal membaca indeks sesi."
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__39[4], 1);if len(sessions) == 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__39[8], 1);
+		return "Belum ada sesi AGY."
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__39[5], 1);var lines []string
+	for i, id := range sessions {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__39[9], 1);
+		lines = append(lines, fmt.Sprintf("%d. %s", i+1, id))
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__39[6], 1);return strings.Join(lines, "\n")
+}
+
+var _ = _cover_atomic_.LoadUint32

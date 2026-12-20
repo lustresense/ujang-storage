@@ -1,0 +1,5 @@
+name: watchdog-shadow-experiment
+version: 0.0.1
+description: Experimental sandbox-only watchdog shadow observer
+provides_tools: []
+provides_hooks: [pre_tool_call]

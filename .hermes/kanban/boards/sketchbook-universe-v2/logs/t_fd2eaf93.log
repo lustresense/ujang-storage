@@ -1,0 +1,41 @@
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+Need to work the task. Prior comment claims done but reconciled as orphaned — no proof
+. Verify actual state. Check workspace.Need to work the task. Prior comment claims done but reconciled as orphaned — no proof. Verify actual state. Check workspace.
+globals.css appears already updated (lines 1002-1055 exist). Note line 1066 sets global
+4/5 for `.global-camera-host .camera-widget-card` — but mode-floating overrides come
+ after with more specificity... actually line 1066 comes AFTER lines 1003-1055 in source
+ order? Let's check: line 1066 is after 1046 media block. `.global-camera-host .camera-widget-card {
+ aspect-ratio: 4/5 !important }` at line 1066 vs `.global-camera-host.mode-floating .camera-widget
+-card { aspect-ratio: 5/4 !important }` at 1010 — specificity of the latter is higher (3
+ classes + descendant = higher), so5/4 wins despite !important on both. Actually specificity:
+ `.global-camera-host.mode-floating .camera-widget-card` = 3 classes; `.global-camera-host .camera-widget-card
+` = 2 classes. Higher specificity wins. Good.
+
+But line 1066 also matches `.global-camera-host.mode-floating` elements. Fine.
+
+Wait — but also, did previous worker run already apply changes? The card comment claims
+ changes were dispatched but the reconciliation says worker died. The git diff for
+ globals.css exists (M app/globals.css). Let's check the diff to see what changed
+.
+
+Also check prototype-camera.css and GlobalCamera.tsx and ruler CSS. Ruler CSS: search
+ found no color rules with "readout" matching my pattern — actually search pattern was "
+readout|camera..." against StudentRulerSelector.* — matched only .student-number-readout. Need
+ to check color of .student-number-value is-available/is-taken.
+
+Let's inspect.globals.css appears already updated (lines 1002-1055 exist). Note line 1066 sets global4/5 for `.global-camera-host .camera-widget-card` — but mode-floating overrides come after with more specificity... actually line 1066 comes AFTER lines 1003-1055 in source order? Let's check: line 1066 is after 1046 media block. `.global-camera-host .camera-widget-card { aspect-ratio: 4/5 !important }` at line 1066 vs `.global-camera-host.mode-floating .camera-widget-card { aspect-ratio: 5/4 !important }` at 1010 — specificity of the latter is higher (3 classes + descendant = higher), so5/4 wins despite !important on both. Actually specificity: `.global-camera-host.mode-floating .camera-widget-card` = 3 classes; `.global-camera-host .camera-widget-card` = 2 classes. Higher specificity wins. Good.
+
+But line 1066 also matches `.global-camera-host.mode-floating` elements. Fine.
+
+Wait — but also, did previous worker run already apply changes? The card comment claims changes were dispatched but the reconciliation says worker died. The git diff for globals.css exists (M app/globals.css). Let's check the diff to see what changed.
+
+Also check prototype-camera.css and GlobalCamera.tsx and ruler CSS. Ruler CSS: search found no color rules with "readout" matching my pattern — actually search pattern was "readout|camera..." against StudentRulerSelector.* — matched only .student-number-readout. Need to check color of .student-number-value is-available/is-taken.
+
+
+session_id: 20261013_132545_3e3b12
+Kanban `t_fd2eaf93` sudah **done**. Verifikasi ulang: typecheck, 101 test, build lolos; preview menunjukkan PIP 5:4 dan readout hijau `#4a8c1f`.
+
+Screenshot:
+- `/tmp/ss_cam_5_4_landscape.png`
+- `/tmp/ss_ruler_green_cover.png`

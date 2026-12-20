@@ -1,0 +1,9 @@
+{
+  "last_report_path": "/home/agentops/.hermes/logs/curator/20261218-194606",
+  "last_run_at": "2026-12-18T19:46:06.129942+00:00",
+  "last_run_duration_seconds": 1.032252,
+  "last_run_summary": "auto: 8 marked stale, 1 archived, 2 reactivated; llm: skipped (consolidation off)",
+  "last_run_summary_shown_at": null,
+  "paused": false,
+  "run_count": 16
+}

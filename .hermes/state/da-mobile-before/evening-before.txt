@@ -1,0 +1,52 @@
+*Evening Review - Tuesday, 27 October 2026*
+
+*Berstatus Done (agenda hari ini)*
+  *Computer Vision*
+  - [High] task 1 tulis tangan -- Timeline: 2026-09-03 to 2026-09-06 -- Place: On Site
+  - [Medium] comvis 2 percobaan ditulis diprint -- Timeline: 2026-03-14 -- Place: On Site
+  - [Medium] print hasil comvis -- Timeline: 2026-03-14 -- Place: On Site
+  - [Medium] test notif3 -- Place: Flexible
+  *MPP Digital Marketing*
+  - [Medium] garap semua kuis digimar -- Timeline: 2026-03-14 -- Place: Flexible
+  - [Medium] ruangstudi task -- Timeline: 2026-09-03 -- Place: Flexible
+  *Research Team*
+  - [Low] Setup AI Meeting Notes & Workspace -- Timeline: 2026-08-14 -- Place: On Site
+  *Final Task*
+  - [High] pemaparan revisi ke bu hesti -- Timeline: 2026-07-07 -- Place: On Site
+  - [High] benahin mediapipe, riset warna -- Timeline: 2026-09-05 -- Place: Flexible
+  - [Medium] User Flow -- Timeline: 2026-03-13 to 2026-03-27 -- Place: Flexible
+  - [Medium] ttd ke pak ikbal jam 9, bu hesti abis herwin -- Timeline: 2026-03-14 -- Place: On Site
+  - [Low] Konfirmasi ke pak tb ganti target ke smp -- Timeline: 2026-03-30 to 2026-03-31 -- Place: Flexible
+  *Personal*
+  - [High] Prepare Microteaching Krya -- Timeline: 2026-08-13T12:00:00.000+07:00 -- Place: On Site
+  - [Medium] kalo senggang, lanjut benahin portfolio yang masih amburadul -- Timeline: 2026-03-14 -- Place: Flexible
+  - [Medium] Pahami Breakdown Berbicara Efektif Hasta -- Timeline: 2026-03-14 -- Place: Flexible
+  - [Medium] Bikin Deck Krya -- Timeline: 2026-08-13T19:30:00.000+07:00 -- Place: Flexible
+  - [Medium] setor progres ke pak tb -- Timeline: 2026-08-26 -- Place: Flexible
+  - [Medium] cari sesuai task yang dibagi haris dan can buat diobrolin -- Timeline: 2026-08-27 -- Place: Flexible
+  - [Medium] benahin porto di framer -- Timeline: 2026-09-17 -- Place: Flexible
+  - [Low] TEST Daily Assistant acceptance 20261026-185943 -- Timeline: 2026-10-26 -- Place: Flexible
+  *Diskominfo Internship*
+  - [High] laporan pekan 7 -- Timeline: 2026-03-14 -- Place: Flexible
+  - [High] laporan pekan 8 -- Timeline: 2026-03-20 to 2026-03-21 -- Place: Flexible
+  - [High] (ketunda 2 pekan) update skrinsut logbook notion -- Timeline: 2026-03-27 -- Place: Flexible
+  - [Medium] chat percetakan buat cd kp perpus -- Timeline: 2026-03-14 -- Place: Flexible
+  - [Medium] chat pak agus soal repo udah selesai untuk semua dokumentasinya -- Timeline: 2026-03-22 -- Place: Flexible
+  *Uncategorized*
+  - [Medium] planning semester 7 -- Timeline: 2026-03-14 -- Place: Flexible
+
+*🔄 In Progress*
+  (none)
+
+*📋 To-Do Today*
+  *Computer Vision*
+  - [Medium] skrip 4 tulis tangan -- Timeline: 2026-09-26 -- Place: On Site
+  *MPP Gen AI*
+  - [High] modul 6-8 -- Timeline: 2026-09-29 -- Place: Flexible
+  *Final Task*
+  - [Low] bersih2 server  -- Timeline: 2026-09-11 -- Place: Flexible
+  *Fovene*
+  - [Low] setup hermes di vps gcp -- Timeline: 2026-09-17 -- Place: Flexible
+
+---
+*Check-in:* What did you finish? What blocked you? What's tomorrow's focus?

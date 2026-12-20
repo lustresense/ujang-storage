@@ -1,0 +1,412 @@
+//line /home/agentops/.hermes/agy-tg/internal/telegram/poller.go:1:1
+package telegram; import _cover_atomic_ "sync/atomic"
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"strconv"
+	"sync"
+	"time"
+)
+
+// OffsetStore persists Telegram long-poll update offsets across restarts.
+type OffsetStore interface {
+	GetKV(key string) (string, error)
+	SetKV(key, val string) error
+}
+
+// UpdateHandler handles a single incoming Telegram message asynchronously.
+type UpdateHandler func(ctx context.Context, msg *Message)
+
+// OrderedStarter performs fast deterministic ingress/command/turn-start in order
+// and returns an optional done channel representing the remaining async turn work.
+type OrderedStarter func(ctx context.Context, msg *Message) <-chan struct{}
+
+// FastStopCheck identifies urgent stop commands that must bypass per-topic ingress queues.
+type FastStopCheck func(msg *Message) bool
+
+// CallbackHandler handles an incoming inline keyboard callback query asynchronously.
+type CallbackHandler func(ctx context.Context, cb *CallbackQuery)
+
+type mediaGroupEntry struct {
+	key       string
+	topicKey  string
+	msgs      []*Message
+	timer     *time.Timer
+	firstSeen time.Time
+}
+
+type topicQueue struct {
+	mu     sync.Mutex
+	items  []*Message
+	signal chan struct{}
+}
+
+func newTopicQueue() *topicQueue {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__45[0], 1) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__45[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__45[2], 45) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__45[3], 1);
+	return &topicQueue{signal: make(chan struct{}, 1)}
+}
+
+func (q *topicQueue) push(msg *Message) {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__46[0], 6) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__46[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__46[2], 46) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__46[3], 1);
+	q.mu.Lock()
+	if len(q.items) >= 512 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__46[5], 1);
+		// Bound per-topic queue memory under extreme bursts without blocking other topics.
+		copy(q.items, q.items[1:])
+		q.items[len(q.items)-1] = msg
+		log.Printf("telegram topicQueue overflow (>512); dropped oldest buffered message")
+	} else{ _cover_atomic_.AddUint32(&goCover_23d846acdcb3__46[6], 1);{
+		q.items = append(q.items, msg)
+	}}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__46[4], 1);q.mu.Unlock()
+	select {
+	case q.signal <- struct{}{}:_cover_atomic_.AddUint32(&goCover_23d846acdcb3__46[7], 1);
+	default:_cover_atomic_.AddUint32(&goCover_23d846acdcb3__46[8], 1);
+	}
+}
+
+func (q *topicQueue) pop() (*Message, bool) {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__47[0], 3) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__47[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__47[2], 47) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__47[3], 1);
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if len(q.items) == 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__47[5], 1);
+		return nil, false
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__47[4], 1);item := q.items[0]
+	copy(q.items, q.items[1:])
+	q.items[len(q.items)-1] = nil
+	q.items = q.items[:len(q.items)-1]
+	return item, true
+}
+
+// Poller runs long-polling against Telegram's getUpdates endpoint with
+// per-topic ingress ordering and media-group album coalescing.
+type Poller struct {
+	client        *Client
+	store         OffsetStore
+	timeoutSec    int
+	handler       UpdateHandler
+	starter       OrderedStarter
+	fastStop      FastStopCheck
+	cbHandler     CallbackHandler
+	coalesceDelay time.Duration
+	coalesceMax   time.Duration
+
+	mu          sync.Mutex
+	stopping    bool
+	topicQueues map[string]*topicQueue
+	mediaGroups map[string]*mediaGroupEntry
+	wg          sync.WaitGroup
+}
+
+const offsetKVKey = "telegram_update_offset"
+
+// NewPoller constructs a Telegram long-poller.
+func NewPoller(client *Client, store OffsetStore, timeout time.Duration, handler UpdateHandler, cbHandler CallbackHandler) *Poller {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__48[0], 3) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__48[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__48[2], 48) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__48[3], 1);
+	sec := int(timeout.Seconds())
+	if sec <= 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__48[5], 1);
+		sec = 30
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__48[4], 1);return &Poller{
+		client:        client,
+		store:         store,
+		timeoutSec:    sec,
+		handler:       handler,
+		cbHandler:     cbHandler,
+		coalesceDelay: 650 * time.Millisecond,
+		coalesceMax:   2500 * time.Millisecond,
+		topicQueues:   make(map[string]*topicQueue),
+		mediaGroups:   make(map[string]*mediaGroupEntry),
+	}
+}
+
+// SetOrderedDispatch configures ordered non-blocking turn start plus fast-stop bypass.
+func (p *Poller) SetOrderedDispatch(starter OrderedStarter, fastStop FastStopCheck) {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__49[0], 1) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__49[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__49[2], 49) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__49[3], 1);
+	p.mu.Lock()
+	p.starter = starter
+	p.fastStop = fastStop
+	p.mu.Unlock()
+}
+
+// SetCoalesceWindow overrides the album debounce window (primarily for unit tests).
+func (p *Poller) SetCoalesceWindow(delay, maxWait time.Duration) {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__50[0], 5) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__50[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__50[2], 50) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__50[3], 1);
+	p.mu.Lock()
+	if delay > 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__50[6], 1);
+		p.coalesceDelay = delay
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__50[4], 1);if maxWait > 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__50[7], 1);
+		p.coalesceMax = maxWait
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__50[5], 1);p.mu.Unlock()
+}
+
+// Run polls Telegram until ctx is cancelled, then drains queues and waits briefly for in-flight handlers.
+func (p *Poller) Run(ctx context.Context) error {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__51[0], 35) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__51[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__51[2], 51) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[3], 1);
+	var offset int64
+	if p.store != nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[9], 1);
+		if raw, err := p.store.GetKV(offsetKVKey); err == nil && raw != "" {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[10], 1);
+			if n, err := strconv.ParseInt(raw, 10, 64); err == nil && n > 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[11], 1);
+				offset = n
+			}
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[4], 1);backoff := time.Second
+pollLoop:
+	for {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[12], 1);
+		if ctx.Err() != nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[17], 1);
+			break
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[13], 1);updates, err := p.client.GetUpdates(ctx, offset, p.timeoutSec)
+		if err != nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[18], 1);
+			if ctx.Err() != nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[22], 1);
+				break
+			}
+			_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[19], 1);log.Printf("telegram getUpdates error: %v (retry in %s)", err, backoff)
+			timer := time.NewTimer(backoff)
+			select {
+			case <-ctx.Done():_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[23], 1);
+				timer.Stop()
+				break pollLoop
+			case <-timer.C:_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[24], 1);
+			}
+			_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[20], 1);backoff *= 2
+			if backoff > 30*time.Second {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[25], 1);
+				backoff = 30 * time.Second
+			}
+			_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[21], 1);continue
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[14], 1);backoff = time.Second
+
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[15], 1);var maxSeen int64
+		for _, upd := range updates {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[26], 1);
+			if upd.UpdateID >= offset && upd.UpdateID+1 > maxSeen {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[29], 1);
+				maxSeen = upd.UpdateID + 1
+			}
+			_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[27], 1);if upd.CallbackQuery != nil && p.cbHandler != nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[30], 1);
+				cb := upd.CallbackQuery
+				p.goWait(func() {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[31], 1);
+					p.cbHandler(ctx, cb)
+				})
+			}
+			_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[28], 1);if upd.Message != nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[32], 1);
+				p.enqueueMessage(ctx, upd.Message)
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[16], 1);if maxSeen > offset {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[33], 1);
+			offset = maxSeen
+			if p.store != nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[34], 1);
+				_ = p.store.SetKV(offsetKVKey, strconv.FormatInt(offset, 10))
+			}
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[5], 1);p.stopMediaGroups()
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[6], 1);done := make(chan struct{})
+	go func() {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[35], 1);
+		p.wg.Wait()
+		close(done)
+	}()
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[7], 1);select {
+	case <-done:_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[36], 1);
+	case <-time.After(10 * time.Second):_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[37], 1);
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__51[8], 1);return ctx.Err()
+}
+
+func (p *Poller) goWait(fn func()) {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__52[0], 4) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__52[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__52[2], 52) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__52[3], 1);
+	p.mu.Lock()
+	if p.stopping {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__52[5], 1);
+		p.mu.Unlock()
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__52[4], 1);p.wg.Add(1)
+	p.mu.Unlock()
+	go func() {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__52[6], 1);
+		defer p.wg.Done()
+		fn()
+	}()
+}
+
+func (p *Poller) enqueueMessage(ctx context.Context, msg *Message) {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__53[0], 11) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__53[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__53[2], 53) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__53[3], 1);
+	if msg == nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__53[8], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__53[4], 1);p.mu.Lock()
+	stopping := p.stopping
+	fastStop := p.fastStop
+	p.mu.Unlock()
+	if stopping {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__53[9], 1);
+		return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__53[5], 1);if fastStop != nil && fastStop(msg) {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__53[10], 1);
+		p.goWait(func() {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__53[12], 1);
+			p.dispatchOne(ctx, msg)
+		})
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__53[11], 1);return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__53[6], 1);topicKey := fmt.Sprintf("%d:%s", msg.Chat.ID, NormalizeThread(msg))
+	if msg.MediaGroupID != "" && msg.HasMedia() {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__53[13], 1);
+		p.bufferMediaGroup(ctx, topicKey, msg)
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__53[7], 1);p.pushToTopicQueue(ctx, topicKey, msg)
+}
+
+func (p *Poller) bufferMediaGroup(ctx context.Context, topicKey string, msg *Message) {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__54[0], 14) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__54[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__54[2], 54) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__54[3], 1);
+	mgKey := topicKey + ":" + msg.MediaGroupID
+	p.mu.Lock()
+	if p.stopping {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__54[10], 1);
+		p.mu.Unlock()
+		return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__54[4], 1);entry, ok := p.mediaGroups[mgKey]
+	if !ok {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__54[11], 1);
+		entry = &mediaGroupEntry{
+			key:       mgKey,
+			topicKey:  topicKey,
+			firstSeen: time.Now(),
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__54[12], 1);p.mediaGroups[mgKey] = entry
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__54[5], 1);entry.msgs = append(entry.msgs, msg)
+	if entry.timer != nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__54[13], 1);
+		entry.timer.Stop()
+	}
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__54[6], 1);delay := p.coalesceDelay
+	elapsed := time.Since(entry.firstSeen)
+	if elapsed >= p.coalesceMax {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__54[14], 1);
+		delete(p.mediaGroups, mgKey)
+		merged := mergeMediaGroup(entry.msgs)
+		p.mu.Unlock()
+		p.pushToTopicQueue(ctx, topicKey, merged)
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__54[7], 1);if elapsed+delay > p.coalesceMax {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__54[15], 1);
+		delay = p.coalesceMax - elapsed
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__54[8], 1);entry.timer = time.AfterFunc(delay, func() {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__54[16], 1);
+		p.flushMediaGroup(ctx, mgKey)
+	})
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__54[9], 1);p.mu.Unlock()
+}
+
+func (p *Poller) flushMediaGroup(ctx context.Context, mgKey string) {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__55[0], 8) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__55[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__55[2], 55) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__55[3], 1);
+	p.mu.Lock()
+	if p.stopping {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__55[7], 1);
+		p.mu.Unlock()
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__55[4], 1);entry, ok := p.mediaGroups[mgKey]
+	if ok {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__55[8], 1);
+		delete(p.mediaGroups, mgKey)
+		if entry.timer != nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__55[9], 1);
+			entry.timer.Stop()
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__55[5], 1);p.mu.Unlock()
+	if !ok || len(entry.msgs) == 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__55[10], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__55[6], 1);p.pushToTopicQueue(ctx, entry.topicKey, mergeMediaGroup(entry.msgs))
+}
+
+func (p *Poller) stopMediaGroups() {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__56[0], 5) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__56[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__56[2], 56) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__56[3], 1);
+	p.mu.Lock()
+	p.stopping = true
+	for k, e := range p.mediaGroups {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__56[5], 1);
+		if e.timer != nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__56[7], 1);
+			e.timer.Stop()
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__56[6], 1);delete(p.mediaGroups, k)
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__56[4], 1);p.mu.Unlock()
+}
+
+func mergeMediaGroup(msgs []*Message) *Message {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__57[0], 14) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__57[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__57[2], 57) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__57[3], 1);
+	if len(msgs) == 1 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__57[6], 1);
+		return msgs[0]
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__57[4], 1);base := *msgs[0]
+	var media []InboundMedia
+	var extraIDs []int64
+	for i, m := range msgs {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__57[7], 1);
+		if im, ok := ExtractInboundMedia(m); ok {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__57[12], 1);
+			media = append(media, im)
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__57[8], 1);if i > 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__57[13], 1);
+			extraIDs = append(extraIDs, m.MessageID)
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__57[9], 1);if base.Caption == "" && m.Caption != "" {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__57[14], 1);
+			base.Caption = m.Caption
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__57[10], 1);if base.Text == "" && m.Text != "" {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__57[15], 1);
+			base.Text = m.Text
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__57[11], 1);if base.ReplyToMessage == nil && m.ReplyToMessage != nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__57[16], 1);
+			base.ReplyToMessage = m.ReplyToMessage
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__57[5], 1);base.ExtraMedia = media
+	base.ExtraMessageIDs = extraIDs
+	return &base
+}
+
+func (p *Poller) pushToTopicQueue(ctx context.Context, topicKey string, msg *Message) {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__58[0], 14) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__58[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__58[2], 58) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__58[3], 1);
+	p.mu.Lock()
+	if p.stopping {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__58[7], 1);
+		p.mu.Unlock()
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__58[4], 1);q, ok := p.topicQueues[topicKey]
+	if !ok {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__58[8], 1);
+		q = newTopicQueue()
+		p.topicQueues[topicKey] = q
+		p.wg.Add(1)
+		go func(tq *topicQueue) {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__58[9], 1);
+			defer p.wg.Done()
+			for {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__58[10], 1);
+				item, has := tq.pop()
+				if has {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__58[12], 1);
+					if ctx.Err() != nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__58[14], 1);
+						return
+					}
+					_cover_atomic_.AddUint32(&goCover_23d846acdcb3__58[13], 1);p.dispatchOne(ctx, item)
+					continue
+				}
+				_cover_atomic_.AddUint32(&goCover_23d846acdcb3__58[11], 1);select {
+				case <-ctx.Done():_cover_atomic_.AddUint32(&goCover_23d846acdcb3__58[15], 1);
+					return
+				case <-tq.signal:_cover_atomic_.AddUint32(&goCover_23d846acdcb3__58[16], 1);
+				}
+			}
+		}(q)
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__58[5], 1);p.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__58[6], 1);q.push(msg)
+}
+
+func (p *Poller) dispatchOne(ctx context.Context, msg *Message) {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__59[0], 8) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__59[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__59[2], 59) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__59[3], 1);
+	p.mu.Lock()
+	starter := p.starter
+	handler := p.handler
+	p.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__59[4], 1);if starter != nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__59[6], 1);
+		if done := starter(ctx, msg); done != nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__59[8], 1);
+			p.goWait(func() {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__59[9], 1);
+				<-done
+			})
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__59[7], 1);return
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__59[5], 1);if handler != nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__59[10], 1);
+		handler(ctx, msg)
+	}
+}
+
+var _ = _cover_atomic_.LoadUint32

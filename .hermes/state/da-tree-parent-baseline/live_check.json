@@ -1,0 +1,14 @@
+{
+  "morning": {
+    "exit": 0,
+    "chars": 562,
+    "tree": true,
+    "stderr_empty": true
+  },
+  "evening": {
+    "exit": 0,
+    "chars": 633,
+    "tree": true,
+    "stderr_empty": true
+  }
+}

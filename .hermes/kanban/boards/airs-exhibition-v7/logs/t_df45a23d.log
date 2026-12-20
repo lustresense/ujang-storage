@@ -1,0 +1,12 @@
+
+session_id: 20260928_060016_1fc510
+Selesai. Audit read-only tercatat di Kanban comment #16.
+
+Temuan inti:
+- `a8`: false-pass gate. `valid:true`, padahal 45/46 claim unverified.
+- Counts snapshot: 18 sources, 46 claims, 15 evidence links. 31 claim tanpa link; semuanya `UNSUPPORTED`.
+- `b422`: negative baseline valid. Claim kosong, source URL cuma judul.
+- Positive fixture terlalu minimal. Tidak menguji kontrak `request.md` sebenarnya.
+- Daemon: service aktif port `127.0.0.1:8765`, PID `126116`.
+
+SHA256/SQLite/curl live belum bisa dieksekusi. Runtime ini tanpa terminal/HTTP client. Repro commands sudah dicantumkan.

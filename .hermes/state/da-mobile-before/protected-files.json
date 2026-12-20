@@ -1,0 +1,10 @@
+{
+  "config.yaml": "1d7f842e4e2e40f35a210cb975366f04bc25d14e70e6d25e576f24713dce5886",
+  "cron/jobs.json": "3bd83d283e7496113d4dfbc88c9acac3f95c0f53e4c532ba3e86d7191f8134f0",
+  "scripts/da-morning.sh": "be6275e44e82333c825f49064270f5941dd86484a5ced00d31f2d166939763e5",
+  "scripts/da-evening.sh": "2657bfffeeffc48457598763563d98819629c043ba432505f15831a9cdf62492",
+  "skills/productivity/daily-assistant/scripts/da_run.py": "a2b8c25c98f799348d4a842d5453f43ac0238fd902b20ee1083ee868cc780fda",
+  "skills/productivity/daily-assistant/scripts/pending_checkin.py": "44ce2bf18f9d1d56ae1bfb473223f92aea9f4f49a939008983c609b2331775d8",
+  "state/daily-assistant/pending-checkin.json": "d1d83cbb57da5a751acd53ba214af4a8cff119196ec5361fe16dcb369b406df4",
+  "state/daily-assistant/ledger.json": "b28cc2b27fd5b1b427fafecadd9d9a3a20a35f169dc79a300c40201db2720145"
+}

@@ -1,0 +1,148 @@
+//line /home/agentops/.hermes/agy-tg/internal/router/commands.go:1:1
+package router; import _cover_atomic_ "sync/atomic"
+
+import "strings"
+
+// ActionKind enumerates all AGY router control commands and plain prompts.
+type ActionKind int
+
+const (
+	ActionHelp ActionKind = iota
+	ActionOn
+	ActionOff
+	ActionStatus
+	ActionNew
+	ActionStop
+	ActionSessions
+	ActionResume
+	ActionModel
+	ActionUsage
+	ActionPrompt
+	ActionMenu
+	ActionProject
+	ActionReasoning
+)
+
+// Action represents a parsed `/agy`, direct slash command, or plain sticky prompt.
+type Action struct {
+	Kind   ActionKind
+	Arg    string
+	HasArg bool
+}
+
+const HelpText = "Perintah AGY:\n" +
+	"/menu - panel UI tombol cepat AGY\n" +
+	"/status - cek project, folder, sesi, model & reasoning\n" +
+	"/project [path|default] (atau /cd) - pilih/set folder project untuk thread ini\n" +
+	"/new - mulai sesi AGY baru di thread ini\n" +
+	"/stop - hentikan proses AGY yang sedang jalan\n" +
+	"/sessions - daftar sesi AGY tersimpan (dengan tombol resume)\n" +
+	"/resume <nomor|uuid> - lanjutkan sesi lama\n" +
+	"/model [alias|list|default] - ganti model (sonnet, opus, gpt, list, default)\n" +
+	"/usage [off] - cek kuota AGY realtime (live update 10d)\n" +
+	"/reasoning [on|off|default] - tampilkan/sembunyikan alur berpikir & narasi tool call"
+
+// ParseCommand parses the text after `/agy` into an Action,
+// resilient to mobile auto-capitalization (e.g. "/agy On", "/agy Stop").
+func ParseCommand(raw string) Action {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__3[0], 24) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__3[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__3[2], 3) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[3], 1);
+	text := strings.TrimSpace(raw)
+	if text == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[7], 1);
+		return Action{Kind: ActionHelp}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[4], 1);lower := strings.ToLower(text)
+	switch lower {
+	case "help":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[8], 1);
+		return Action{Kind: ActionHelp}
+	case "menu", "start":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[9], 1);
+		return Action{Kind: ActionMenu}
+	case "on":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[10], 1);
+		return Action{Kind: ActionOn}
+	case "off":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[11], 1);
+		return Action{Kind: ActionOff}
+	case "status":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[12], 1);
+		return Action{Kind: ActionStatus}
+	case "new":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[13], 1);
+		return Action{Kind: ActionNew}
+	case "stop":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[14], 1);
+		return Action{Kind: ActionStop}
+	case "sessions":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[15], 1);
+		return Action{Kind: ActionSessions}
+	case "usage":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[16], 1);
+		return Action{Kind: ActionUsage}
+	case "model":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[17], 1);
+		return Action{Kind: ActionModel, HasArg: false}
+	case "resume":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[18], 1);
+		return Action{Kind: ActionResume, Arg: "", HasArg: false}
+	case "project", "cd", "workspace":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[19], 1);
+		return Action{Kind: ActionProject, HasArg: false}
+	case "reasoning", "thinking":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[20], 1);
+		return Action{Kind: ActionReasoning, HasArg: false}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[5], 1);if firstEnd := strings.IndexAny(text, " \t\r\n"); firstEnd > 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[21], 1);
+		head := strings.ToLower(text[:firstEnd])
+		rest := strings.TrimSpace(text[firstEnd+1:])
+		switch head {
+		case "resume":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[22], 1);
+			return Action{Kind: ActionResume, Arg: rest, HasArg: true}
+		case "model":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[23], 1);
+			return Action{Kind: ActionModel, Arg: rest, HasArg: true}
+		case "usage":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[24], 1);
+			return Action{Kind: ActionUsage, Arg: rest, HasArg: true}
+		case "project", "cd", "workspace":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[25], 1);
+			return Action{Kind: ActionProject, Arg: rest, HasArg: rest != ""}
+		case "reasoning", "thinking":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[26], 1);
+			return Action{Kind: ActionReasoning, Arg: rest, HasArg: rest != ""}
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__3[6], 1);return Action{Kind: ActionPrompt, Arg: text, HasArg: true}
+}
+
+// ParseDirectSlashCommand parses bare standalone Telegram slash commands (e.g. "/new", "/cd C:\proj")
+// when DirectSlash is active. Unknown slash commands return (zero, false) so AGY custom skills or
+// Unix file paths pass through normally.
+func ParseDirectSlashCommand(rawText string) (Action, bool) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__4[0], 21) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__4[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__4[2], 4) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[3], 1);
+	trimmed := strings.TrimSpace(rawText)
+	if !strings.HasPrefix(trimmed, "/") {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[7], 1);
+		return Action{}, false
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[4], 1);cmd, ok := isTelegramSlashCommand(trimmed)
+	if !ok {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[8], 1);
+		return Action{}, false
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[5], 1);var rest string
+	if sp := strings.IndexAny(trimmed, " \t\r\n"); sp > 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[9], 1);
+		rest = strings.TrimSpace(trimmed[sp+1:])
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[6], 1);switch cmd {
+	case "/menu", "/start":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[10], 1);
+		return Action{Kind: ActionMenu}, true
+	case "/help":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[11], 1);
+		return Action{Kind: ActionHelp}, true
+	case "/on":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[12], 1);
+		return Action{Kind: ActionOn}, true
+	case "/off":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[13], 1);
+		return Action{Kind: ActionOff}, true
+	case "/status":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[14], 1);
+		return Action{Kind: ActionStatus}, true
+	case "/new":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[15], 1);
+		return Action{Kind: ActionNew}, true
+	case "/stop":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[16], 1);
+		return Action{Kind: ActionStop}, true
+	case "/sessions":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[17], 1);
+		return Action{Kind: ActionSessions}, true
+	case "/resume":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[18], 1);
+		return Action{Kind: ActionResume, Arg: rest, HasArg: rest != ""}, true
+	case "/model":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[19], 1);
+		return Action{Kind: ActionModel, Arg: rest, HasArg: rest != ""}, true
+	case "/usage":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[20], 1);
+		return Action{Kind: ActionUsage, Arg: rest, HasArg: rest != ""}, true
+	case "/project", "/cd", "/workspace":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[21], 1);
+		return Action{Kind: ActionProject, Arg: rest, HasArg: rest != ""}, true
+	case "/reasoning", "/thinking":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[22], 1);
+		return Action{Kind: ActionReasoning, Arg: rest, HasArg: rest != ""}, true
+	default:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__4[23], 1);
+		return Action{}, false
+	}
+}
+
+var _ = _cover_atomic_.LoadUint32

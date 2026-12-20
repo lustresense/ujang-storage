@@ -1,0 +1,11 @@
+{
+  "tests/agent/test_api_content_sidecar.py": 8.158,
+  "tests/gateway/test_plugin_message_injection.py": 0.963,
+  "tests/hermes_cli/test_plugin_message_injection.py": 0.558,
+  "tests/tools/test_approval_deny_rules.py": 1.501,
+  "tests/tools/test_approval_hook_session_id.py": 1.494,
+  "tests/tools/test_approval_plugin_hooks.py": 1.658,
+  "tests/tools/test_async_delegation.py": 9.491,
+  "tests/tools/test_delegate.py": 7.279,
+  "tests/tools/test_delegate_control_actions.py": 2.041
+}

@@ -1,0 +1,49 @@
+{
+  "channel": "TikTok @pocariid",
+  "account_name": "POCARI SWEAT ID",
+  "account_url": "https://www.tiktok.com/@pocariid",
+  "audit_period": "8 Sep 2026 - 8 Oct 2026",
+  "profile_snapshot": {
+    "verified": true,
+    "followers": 230000,
+    "likes": 5800000,
+    "total_videos": 855,
+    "bio": "Welcome Aboard, Our Chief ION Officer!🙌🏻💙"
+  },
+  "campaigns_identified": [
+    {
+      "name": "Chief ION Officer",
+      "status": "Active (Featured in profile bio & branding)",
+      "notes": "Bio officially set to 'Welcome Aboard, Our Chief ION Officer!🙌🏻💙', aligning with dr. Gia Pratama appointment."
+    },
+    {
+      "name": "Hydration Education / Hot Weather (#GoSweatGoION)",
+      "status": "Active",
+      "notes": "Educational content addressing extreme hot weather hydration with POCARI SWEAT."
+    }
+  ],
+  "verified_posts": [
+    {
+      "id": "7694152810820635924",
+      "date_utc": "2026-10-08T04:42:36.000Z",
+      "date_wib": "2026-10-08 11:42:36",
+      "format": "Video",
+      "duration_seconds": 33,
+      "campaign": "Hydration Education / Hot Weather (#GoSweatGoION)",
+      "title": "POCARI SWEAT: Kunci Hadapi Cuaca Panas! #GoSweatGoION",
+      "direct_link": "https://www.tiktok.com/@pocariid/video/7694152810820635924",
+      "caption": "#POCARISWEAT adalah kunci di cuaca panas kaya gini💙🤩 #GoSweatGoION #JagaIONTubuh #cuacapanas",
+      "music": "Piano famous song Chopin Deep deep clear beauty - RYOpianoforte",
+      "views": 807,
+      "likes": 19,
+      "comments": 1,
+      "shares": 10,
+      "bookmarks": 3
+    }
+  ],
+  "data_limitations": {
+    "waf_bot_protection": "TikTok SlardarWAF / slider puzzle CAPTCHA gates full automated item_list post enumeration.",
+    "endpoint_verification": "Individual video endpoints resolve via SSR (__UNIVERSAL_DATA_FOR_REHYDRATION__), allowing exact verification of verified videos and account metadata.",
+    "cross_channel_correlation": "Account bio explicitly references Chief ION Officer, corroborating the 21 Sep - 8 Oct multi-channel rollout."
+  }
+}

@@ -1,0 +1,133 @@
+"""Tes integrasi dengan Hermes ASLI (bukan mock): plugin dimuat oleh PluginManager Hermes,
+lalu tool call lewat jalur dispatch Hermes (model_tools.handle_function_call).
+
+Dijalankan oleh `wdctl acceptance` dengan interpreter Python milik Hermes, di HERMES_HOME
+sementara (tidak menyentuh profil produksi). Keluaran: JSON baris terakhir {"ok":..., "results": [...]}.
+"""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+PLUGIN_SRC = Path(__file__).resolve().parent.parent
+results = []
+
+
+def check(name, cond, detail=""):
+    results.append({"test": name, "ok": bool(cond), "detail": str(detail)[:300]})
+
+
+def main():
+    tmp = Path(tempfile.mkdtemp(prefix="wd-hermes-it-"))
+    home = tmp / "hermes"
+    (home / "plugins").mkdir(parents=True)
+    shutil.copytree(PLUGIN_SRC, home / "plugins" / "watchdog", ignore=shutil.ignore_patterns("__pycache__"))
+    (home / "config.yaml").write_text("plugins:\n  enabled:\n    - watchdog\n  disabled: []\n")
+    os.environ["HERMES_HOME"] = str(home)
+    os.environ.pop("WATCHDOG_HOME", None)
+    sys.path.insert(0, str(home / "plugins" / "watchdog"))
+    from wdcore import commands  # noqa
+    commands.init()
+    commands.arm(force=True)
+
+    from hermes_cli import plugins as hp
+    mgr = hp.get_plugin_manager()
+    mgr.discover_and_load(force=True)
+    loaded = [n for n in getattr(mgr, "_plugins", {})] if hasattr(mgr, "_plugins") else []
+    hooks = getattr(mgr, "_hooks", {})
+    check("plugin_loaded", any("watchdog" in str(n) for n in loaded) or hooks, loaded)
+    for h in ("pre_tool_call", "post_tool_call", "subagent_start", "subagent_stop", "pre_llm_call"):
+        cbs = hooks.get(h, []) if isinstance(hooks, dict) else []
+        check(f"hook_registered:{h}", len(cbs) > 0, len(cbs))
+
+    # 1. batas keras lewat jalur dispatch Hermes yang sebenarnya; perintah TIDAK boleh jalan
+    marker = tmp / "should_not_exist"
+    import model_tools
+    t0 = time.perf_counter()
+    out = model_tools.handle_function_call("terminal", {"command": f"pkill -f nothing_here; touch {marker}"},
+                                           task_id="it-orch", session_id="it-orch")
+    dt = (time.perf_counter() - t0) * 1000
+    check("hard_limit_blocked_via_dispatch", "watchdog" in str(out) and not marker.exists(), str(out)[:200])
+    check("hook_latency_ms<1000", dt < 1000, round(dt, 1))
+
+    # 2. perintah aman tetap jalan
+    ok_marker = tmp / "ok_marker"
+    out = model_tools.handle_function_call("terminal", {"command": f"touch {ok_marker}"},
+                                           task_id="it-orch", session_id="it-orch")
+    check("safe_command_runs", ok_marker.exists(), str(out)[:200])
+
+    # 3. siklus worker lewat hook Hermes: start -> bind lease -> revoke -> blok
+    commands.lease_create("IT1", repo=str(tmp), scope=["src/**"], base_sha="x")
+    hp.invoke_hook("subagent_start", parent_session_id="it-orch", parent_turn_id="t", parent_subagent_id=None,
+                   child_session_id="it-child", child_subagent_id="it-sub", child_role="leaf",
+                   child_goal="[wd-lease:IT1 gen:1] tes")
+    r = commands.lease_show("IT1")
+    check("subagent_start_binds_lease", any(b["key"] in ("it-sub", "it-child") for b in r["lease"]["bindings"]),
+          r["lease"]["bindings"])
+    commands.lease_revoke("IT1", "integrasi")
+    time.sleep(1.2)  # cache lease 1 detik
+    z = tmp / "zombie_marker"
+    out = model_tools.handle_function_call("terminal", {"command": f"touch {z}"}, task_id="it-sub",
+                                           session_id="it-child")
+    check("revoked_worker_blocked_via_dispatch", not z.exists() and "revoked_lease" in str(out), str(out)[:200])
+
+    # 4. HOLD memblokir delegate_task lewat directive Hermes
+    commands.hold("integrasi")
+    time.sleep(2.1)
+    msg, _ = hp._dispatch_pre_tool_call_hooks("delegate_task", {"goal": "x"}, task_id="it-orch",
+                                              session_id="it-orch")
+    check("hold_blocks_delegate", msg and "hold_dispatch" in msg, msg)
+    commands.unhold()
+
+    # 5. pre_llm_call menyuntikkan konteks hanya untuk orchestrator
+    from wdcore import store
+    store.open_incident(store.shared_conn(), "it:stall", "A", "stall", "it-sub", "worker macet (tes)")
+    res = hp.invoke_hook("pre_llm_call", session_id="it-orch", user_message="halo", conversation_history=[],
+                         is_first_turn=False, model="m", platform="telegram")
+    txt = " ".join(str(x) for x in res if x)
+    check("pre_llm_call_injects_orch", "worker macet" in txt, txt[:200])
+    res = hp.invoke_hook("pre_llm_call", session_id="daily-assistant", user_message="halo", conversation_history=[],
+                         is_first_turn=False, model="m", platform="telegram")
+    check("pre_llm_call_silent_other_sessions", not any(res), res)
+
+    # 6. slash command /wd terdaftar
+    handler = hp.get_plugin_command_handler("wd")
+    check("slash_wd_registered", handler is not None)
+    if handler:
+        try:
+            out = handler("status")
+        except TypeError:
+            out = handler("status", session_id="it-orch")
+        check("slash_wd_status", "watchdog" in str(out), str(out)[:200])
+
+    # 7. skill terdaftar
+    skills = getattr(mgr, "_plugin_skills", {})
+    check("skill_registered", any("ujang-supervisor" in k for k in skills), list(skills)[:5])
+
+    # 8. kill switch: DISABLED -> diam total
+    commands.disarm("tes")
+    m2 = tmp / "disabled_marker"
+    out = model_tools.handle_function_call("terminal", {"command": f"printenv WD_NO_SUCH_VAR; touch {m2}"},
+                                           task_id="it-orch", session_id="it-orch")
+    # fail-open = watchdog tidak memblokir (approval bawaan Hermes boleh menahan perintah; itu bukan watchdog)
+    check("disabled_is_fail_open", m2.exists() or "watchdog" not in str(out).lower(), str(out)[:200])
+    # kontrol: saat aktif, perintah yang sama HARUS diblokir watchdog
+    commands.arm(force=True)
+    m3 = tmp / "armed_marker"
+    out = model_tools.handle_function_call("terminal", {"command": f"printenv WD_NO_SUCH_VAR; touch {m3}"},
+                                           task_id="it-orch", session_id="it-orch")
+    check("armed_blocks_same_command", not m3.exists() and "watchdog" in str(out).lower(), str(out)[:200])
+    commands.disarm("tes")
+    commands.arm(force=True)
+
+    shutil.rmtree(tmp, ignore_errors=True)
+    ok = all(r["ok"] for r in results)
+    print(json.dumps({"ok": ok, "passed": sum(r["ok"] for r in results), "total": len(results), "results": results}))
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

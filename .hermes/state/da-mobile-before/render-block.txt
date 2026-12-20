@@ -1,0 +1,109 @@
+def _clean(value: Any, limit: int) -> str:
+    text = " ".join(str(value or "").split())
+    return text if len(text) <= limit else text[:limit - 1] + "…"
+
+
+def _local_date(value: str) -> Optional[datetime.date]:
+    try:
+        if "T" in value:
+            dt = datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if dt.tzinfo:
+                dt = dt.astimezone(datetime.timezone(datetime.timedelta(hours=7)))
+            return dt.date()
+        return datetime.date.fromisoformat(value)
+    except (ValueError, TypeError):
+        return None
+
+
+def _short_date(value: str, today: Optional[datetime.date] = None) -> str:
+    dt = _local_date(value)
+    if not dt:
+        return "tanggal perlu diperiksa"
+    suffix = f" {dt.year}" if today and dt.year != today.year else ""
+    return f"{dt.day} {MONTH_NAME_INDONESIAN[dt.month]}{suffix}"
+
+
+def format_task_line(task: Dict[str, Any]) -> str:
+    """Plain-text, phone-friendly title and separate task metadata."""
+    name = _clean(task.get("name") or "Tanpa judul", MAX_TITLE_LEN)
+    stack = _clean(task.get("stack") or "Tanpa Stack", MAX_STACK_LEN)
+    meta = [stack]
+    if task.get("deadline"):
+        meta.append("Tenggat " + _short_date(task["deadline"]))
+    if task.get("timeline_start"):
+        meta.append("Rencana " + _short_date(task["timeline_start"]))
+    return f"• {name}\n  " + " · ".join(meta)
+
+
+def deterministic_sort_key(task: Dict[str, Any]) -> tuple:
+    def date_key(value):
+        dt = _local_date(value or "")
+        return dt.isoformat() if dt else "9999-12-31"
+    return (PRIORITY_RANK.get(task.get("priority"), 2),
+            date_key(task.get("deadline")), date_key(task.get("timeline_start")),
+            _clean(task.get("name"), 1000).casefold(), str(task.get("id") or ""))
+
+
+def _unique_active(tasks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    seen = set()
+    result = []
+    for task in tasks:
+        if task.get("status") == "Done":
+            continue
+        key = ("id", task["id"]) if task.get("id") else ("content", json.dumps(task, sort_keys=True, ensure_ascii=False))
+        if key not in seen:
+            seen.add(key)
+            result.append(task)
+    return sorted(result, key=deterministic_sort_key)
+
+
+def _render_mobile(tasks: List[Dict[str, Any]], date_str: str, evening: bool) -> str:
+    active = _unique_active(tasks)
+    today = _local_date(date_str)
+    if today:
+        heading_date = f"{list(DAY_NAME_INDONESIAN.values())[today.weekday()]}, {today.day} {MONTH_NAME_INDONESIAN[today.month]} {today.year}"
+    else:
+        heading_date = "tanggal perlu diperiksa"
+    lines = [("Check-in" if evening else "Agenda") + " · " + heading_date, ""]
+    running = sum(t.get("status") == "In progress" for t in active)
+    lines.append(f"{len(active)} belum selesai · {running} sedang dikerjakan")
+    late = sum(bool(today and _local_date(t.get("deadline", "")) and _local_date(t["deadline"]) < today) for t in active)
+    stale = sum(bool(today and _local_date(t.get("timeline_end") or t.get("timeline_start", "")) and _local_date(t.get("timeline_end") or t["timeline_start"]) < today) for t in active)
+    notes = []
+    if late:
+        notes.append(f"{late} task melewati tenggat.")
+    if stale:
+        notes.append(f"{stale} task memakai rencana lama; perlu ditinjau, bukan otomatis dijadwal ulang.")
+    if not active:
+        lines.extend(["", "Tidak ada tugas aktif dalam hasil query Notion."])
+    visible = min(MAX_ACTIVE_TASKS, len(active))
+    def assemble(count):
+        body = list(lines)
+        if count:
+            body.extend(["", "Prioritas"])
+        for task in active[:count]:
+            body.append(format_task_line(task))
+        if len(active) > count:
+            body.extend(["", f"+{len(active) - count} task lainnya; balas “detail”."])
+        if notes:
+            body.extend(["", " ".join(notes)])
+        body.extend(["", DETAIL_NOTE])
+        if evening:
+            body.extend(["", "Gimana progresnya? Balas nama task + selesai, lanjut, atau kendala. Boleh cerita bebas."])
+        return "\n".join(body) + "\n"
+    text = assemble(visible)
+    while len(text) > MAX_CHAR_BUDGET and visible:
+        visible -= 1
+        text = assemble(visible)
+    return text
+
+
+def render_briefing(tasks: List[Dict[str, Any]], overdue_tasks: List[Dict[str, Any]], date_str: str) -> str:
+    return _render_mobile(list(tasks) + list(overdue_tasks), date_str, False)
+
+
+def render_evening_review(completed_tasks: List[Dict[str, Any]], in_progress_tasks: List[Dict[str, Any]], todo_tasks: List[Dict[str, Any]], date_str: str) -> str:
+    # Historical Done remains available to build_message's ID context, not printed.
+    return _render_mobile(list(in_progress_tasks) + list(todo_tasks), date_str, True)
+
+

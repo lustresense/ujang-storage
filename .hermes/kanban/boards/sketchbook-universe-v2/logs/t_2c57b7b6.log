@@ -1,0 +1,205 @@
+Query: work kanban task t_2c57b7b6
+Initializing agent...
+────────────────────────────────────────
+
+⚠ Auxiliary title generation failed: HTTP 402: This request requires more credits, or fewer max_tokens. You requested up to 65536 tokens, but can only afford 10666. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account
+⚠️  API call failed (attempt 1/3): AuthenticationError [HTTP 401]
+   🔌 Provider: custom  Model: nemotron-3-ultra
+   🌐 Endpoint: https://9inference.cloud/v1/package
+   📝 Error: HTTP 401: API key tidak valid atau kedaluwarsa.
+   📋 Details: {'message': 'API key tidak valid atau kedaluwarsa.', 'type': 'authentication_error', 'param': None, 'code': 'invalid_api_key'}
+   ⏱️  Elapsed: 1.01s  Context: 2 msgs, ~6,328 tokens
+🔐 Authentication failed and could not be refreshed — switching to fallback provider...
+🔄 Primary model failed — switching to fallback: deepseek/deepseek-v4-flash via custom
+⚠️  API call failed (attempt 1/3): PermissionDeniedError [HTTP 403]
+   🔌 Provider: custom  Model: deepseek/deepseek-v4-flash
+   🌐 Endpoint: https://api.xkiro.com/v1/
+   📝 Error: HTTP 403: This model is available to paying customers only. Subscribe to a plan or top up your wallet to use it.
+   📋 Details: {'message': 'This model is available to paying customers only. Subscribe to a plan or top up your wallet to use it.', 'type': 'permission_error', 'code': 'permission_denied'}
+   ⏱️  Elapsed: 0.14s  Context: 2 msgs, ~6,330 tokens
+❌ Non-retryable error (HTTP 403): HTTP 403: This model is available to paying customers only. Subscribe to a plan or top up your wallet to use it.
+❌ Non-retryable client error (HTTP 403). Aborting.
+   🔌 Provider: custom  Model: deepseek/deepseek-v4-flash
+   🌐 Endpoint: https://api.xkiro.com/v1/
+   💡 Your API key was rejected by the provider. Check:
+      • Is the key valid? Run: hermes setup
+      • Does your account have access to deepseek/deepseek-v4-flash?
+ ─  ⚕ Hermes  ───────────────────────────────────────────────────────────────── 
+                                                                                
+ HTTP 403: This model is available to paying customers only. Subscribe to a     
+ plan or top up your wallet to use it.                                          
+                                                                                
+ ────────────────────────────────────────────────────────────────────────────── 
+
+Resume this session with:
+  hermes --resume 20260926_052805_e22d9b -p agyrunner
+  hermes -c "work kanban task t_2c57b7b6" -p agyrunner
+
+Session:        20260926_052805_e22d9b
+Title:          work kanban task t_2c57b7b6
+Duration:       3s
+Messages:       1 (1 user, 0 tool calls)
+Query: work kanban task t_2c57b7b6
+Initializing agent...
+────────────────────────────────────────
+
+⚠ Auxiliary title generation failed: HTTP 402: This request requires more credits, or fewer max_tokens. You requested up to 65536 tokens, but can only afford 10666. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account
+⚠️  API call failed (attempt 1/3): AuthenticationError [HTTP 401]
+   🔌 Provider: custom  Model: nemotron-3-ultra
+   🌐 Endpoint: https://9inference.cloud/v1/package
+   📝 Error: HTTP 401: API key tidak valid atau kedaluwarsa.
+   📋 Details: {'message': 'API key tidak valid atau kedaluwarsa.', 'type': 'authentication_error', 'param': None, 'code': 'invalid_api_key'}
+   ⏱️  Elapsed: 0.34s  Context: 2 msgs, ~6,328 tokens
+🔐 Authentication failed and could not be refreshed — switching to fallback provider...
+🔄 Primary model failed — switching to fallback: deepseek/deepseek-v4-flash via custom
+⚠️  API call failed (attempt 1/3): PermissionDeniedError [HTTP 403]
+   🔌 Provider: custom  Model: deepseek/deepseek-v4-flash
+   🌐 Endpoint: https://api.xkiro.com/v1/
+   📝 Error: HTTP 403: This model is available to paying customers only. Subscribe to a plan or top up your wallet to use it.
+   📋 Details: {'message': 'This model is available to paying customers only. Subscribe to a plan or top up your wallet to use it.', 'type': 'permission_error', 'code': 'permission_denied'}
+   ⏱️  Elapsed: 0.15s  Context: 2 msgs, ~6,330 tokens
+❌ Non-retryable error (HTTP 403): HTTP 403: This model is available to paying customers only. Subscribe to a plan or top up your wallet to use it.
+❌ Non-retryable client error (HTTP 403). Aborting.
+   🔌 Provider: custom  Model: deepseek/deepseek-v4-flash
+   🌐 Endpoint: https://api.xkiro.com/v1/
+   💡 Your API key was rejected by the provider. Check:
+      • Is the key valid? Run: hermes setup
+      • Does your account have access to deepseek/deepseek-v4-flash?
+ ─  ⚕ Hermes  ───────────────────────────────────────────────────────────────── 
+                                                                                
+ HTTP 403: This model is available to paying customers only. Subscribe to a     
+ plan or top up your wallet to use it.                                          
+                                                                                
+ ────────────────────────────────────────────────────────────────────────────── 
+
+Resume this session with:
+  hermes --resume 20260926_052905_40d7b8 -p agyrunner
+  hermes -c "work kanban task t_2c57b7b6 #2" -p agyrunner
+
+Session:        20260926_052905_40d7b8
+Title:          work kanban task t_2c57b7b6 #2
+Duration:       2s
+Messages:       1 (1 user, 0 tool calls)
+Query: work kanban task t_2c57b7b6
+Initializing agent...
+────────────────────────────────────────
+
+⚠ Auxiliary title generation failed: HTTP 402: This request requires more credits, or fewer max_tokens. You requested up to 65536 tokens, but can only afford 10666. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account
+⚠️  API call failed (attempt 1/3): AuthenticationError [HTTP 401]
+   🔌 Provider: custom  Model: nemotron-3-ultra
+   🌐 Endpoint: https://9inference.cloud/v1/package
+   📝 Error: HTTP 401: API key tidak valid atau kedaluwarsa.
+   📋 Details: {'message': 'API key tidak valid atau kedaluwarsa.', 'type': 'authentication_error', 'param': None, 'code': 'invalid_api_key'}
+   ⏱️  Elapsed: 0.86s  Context: 2 msgs, ~6,328 tokens
+🔐 Authentication failed and could not be refreshed — switching to fallback provider...
+🔄 Primary model failed — switching to fallback: deepseek/deepseek-v4-flash via custom
+⚠️  API call failed (attempt 1/3): PermissionDeniedError [HTTP 403]
+   🔌 Provider: custom  Model: deepseek/deepseek-v4-flash
+   🌐 Endpoint: https://api.xkiro.com/v1/
+   📝 Error: HTTP 403: This model is available to paying customers only. Subscribe to a plan or top up your wallet to use it.
+   📋 Details: {'message': 'This model is available to paying customers only. Subscribe to a plan or top up your wallet to use it.', 'type': 'permission_error', 'code': 'permission_denied'}
+   ⏱️  Elapsed: 0.14s  Context: 2 msgs, ~6,330 tokens
+❌ Non-retryable error (HTTP 403): HTTP 403: This model is available to paying customers only. Subscribe to a plan or top up your wallet to use it.
+❌ Non-retryable client error (HTTP 403). Aborting.
+   🔌 Provider: custom  Model: deepseek/deepseek-v4-flash
+   🌐 Endpoint: https://api.xkiro.com/v1/
+   💡 Your API key was rejected by the provider. Check:
+      • Is the key valid? Run: hermes setup
+      • Does your account have access to deepseek/deepseek-v4-flash?
+ ─  ⚕ Hermes  ───────────────────────────────────────────────────────────────── 
+                                                                                
+ HTTP 403: This model is available to paying customers only. Subscribe to a     
+ plan or top up your wallet to use it.                                          
+                                                                                
+ ────────────────────────────────────────────────────────────────────────────── 
+
+Resume this session with:
+  hermes --resume 20260926_053005_41c2ab -p agyrunner
+  hermes -c "work kanban task t_2c57b7b6 #3" -p agyrunner
+
+Session:        20260926_053005_41c2ab
+Title:          work kanban task t_2c57b7b6 #3
+Duration:       3s
+Messages:       1 (1 user, 0 tool calls)
+Query: work kanban task t_2c57b7b6
+Initializing agent...
+────────────────────────────────────────
+
+⚠ Auxiliary title generation failed: HTTP 402: This request requires more credits, or fewer max_tokens. You requested up to 65536 tokens, but can only afford 10666. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account
+⚠️  API call failed (attempt 1/3): AuthenticationError [HTTP 401]
+   🔌 Provider: custom  Model: nemotron-3-ultra
+   🌐 Endpoint: https://9inference.cloud/v1/package
+   📝 Error: HTTP 401: API key tidak valid atau kedaluwarsa.
+   📋 Details: {'message': 'API key tidak valid atau kedaluwarsa.', 'type': 'authentication_error', 'param': None, 'code': 'invalid_api_key'}
+   ⏱️  Elapsed: 0.35s  Context: 2 msgs, ~6,328 tokens
+🔐 Authentication failed and could not be refreshed — switching to fallback provider...
+🔄 Primary model failed — switching to fallback: deepseek/deepseek-v4-flash via custom
+⚠️  API call failed (attempt 1/3): PermissionDeniedError [HTTP 403]
+   🔌 Provider: custom  Model: deepseek/deepseek-v4-flash
+   🌐 Endpoint: https://api.xkiro.com/v1/
+   📝 Error: HTTP 403: This model is available to paying customers only. Subscribe to a plan or top up your wallet to use it.
+   📋 Details: {'message': 'This model is available to paying customers only. Subscribe to a plan or top up your wallet to use it.', 'type': 'permission_error', 'code': 'permission_denied'}
+   ⏱️  Elapsed: 0.15s  Context: 2 msgs, ~6,330 tokens
+❌ Non-retryable error (HTTP 403): HTTP 403: This model is available to paying customers only. Subscribe to a plan or top up your wallet to use it.
+❌ Non-retryable client error (HTTP 403). Aborting.
+   🔌 Provider: custom  Model: deepseek/deepseek-v4-flash
+   🌐 Endpoint: https://api.xkiro.com/v1/
+   💡 Your API key was rejected by the provider. Check:
+      • Is the key valid? Run: hermes setup
+      • Does your account have access to deepseek/deepseek-v4-flash?
+ ─  ⚕ Hermes  ───────────────────────────────────────────────────────────────── 
+                                                                                
+ HTTP 403: This model is available to paying customers only. Subscribe to a     
+ plan or top up your wallet to use it.                                          
+                                                                                
+ ────────────────────────────────────────────────────────────────────────────── 
+
+Resume this session with:
+  hermes --resume 20260926_053105_d23507 -p agyrunner
+  hermes -c "work kanban task t_2c57b7b6 #4" -p agyrunner
+
+Session:        20260926_053105_d23507
+Title:          work kanban task t_2c57b7b6 #4
+Duration:       2s
+Messages:       1 (1 user, 0 tool calls)
+Query: work kanban task t_2c57b7b6
+Initializing agent...
+────────────────────────────────────────
+
+⚠ Auxiliary title generation failed: HTTP 402: This request requires more credits, or fewer max_tokens. You requested up to 65536 tokens, but can only afford 10666. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account
+⚠️  API call failed (attempt 1/3): AuthenticationError [HTTP 401]
+   🔌 Provider: custom  Model: nemotron-3-ultra
+   🌐 Endpoint: https://9inference.cloud/v1/package
+   📝 Error: HTTP 401: API key tidak valid atau kedaluwarsa.
+   📋 Details: {'message': 'API key tidak valid atau kedaluwarsa.', 'type': 'authentication_error', 'param': None, 'code': 'invalid_api_key'}
+   ⏱️  Elapsed: 0.36s  Context: 2 msgs, ~6,328 tokens
+🔐 Authentication failed and could not be refreshed — switching to fallback provider...
+🔄 Primary model failed — switching to fallback: deepseek/deepseek-v4-flash via custom
+⚠️  API call failed (attempt 1/3): PermissionDeniedError [HTTP 403]
+   🔌 Provider: custom  Model: deepseek/deepseek-v4-flash
+   🌐 Endpoint: https://api.xkiro.com/v1/
+   📝 Error: HTTP 403: This model is available to paying customers only. Subscribe to a plan or top up your wallet to use it.
+   📋 Details: {'message': 'This model is available to paying customers only. Subscribe to a plan or top up your wallet to use it.', 'type': 'permission_error', 'code': 'permission_denied'}
+   ⏱️  Elapsed: 0.15s  Context: 2 msgs, ~6,330 tokens
+❌ Non-retryable error (HTTP 403): HTTP 403: This model is available to paying customers only. Subscribe to a plan or top up your wallet to use it.
+❌ Non-retryable client error (HTTP 403). Aborting.
+   🔌 Provider: custom  Model: deepseek/deepseek-v4-flash
+   🌐 Endpoint: https://api.xkiro.com/v1/
+   💡 Your API key was rejected by the provider. Check:
+      • Is the key valid? Run: hermes setup
+      • Does your account have access to deepseek/deepseek-v4-flash?
+ ─  ⚕ Hermes  ───────────────────────────────────────────────────────────────── 
+                                                                                
+ HTTP 403: This model is available to paying customers only. Subscribe to a     
+ plan or top up your wallet to use it.                                          
+                                                                                
+ ────────────────────────────────────────────────────────────────────────────── 
+
+Resume this session with:
+  hermes --resume 20260926_053205_2568d2 -p agyrunner
+  hermes -c "work kanban task t_2c57b7b6 #5" -p agyrunner
+
+Session:        20260926_053205_2568d2
+Title:          work kanban task t_2c57b7b6 #5
+Duration:       2s
+Messages:       1 (1 user, 0 tool calls)

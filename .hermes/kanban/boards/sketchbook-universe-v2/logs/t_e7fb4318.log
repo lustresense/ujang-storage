@@ -1,0 +1,20 @@
+
+session_id: 20261013_200017_aeebb2
+Terblokir: security gate menolak request authenticated ke 9Router (`raw-IP` + HTTP) dalam mode unattended. Config belum diubah.
+
+Perlu jalur eksekusi interaktif yang disetujui operator, atau output `/v1/models` tanpa credential/header. Catatan dan alasan blocker sudah masuk Kanban.
+
+session_id: 20261013_200518_b34dd2
+Task `t_e7fb4318` diblokir dan masuk triage. Belum ada perubahan config.
+
+Bukti: `hermes config check` exit 0; `/v1/models` tanpa auth balas 401 (curl exit 22); request terautentikasi ditolak security scanner. Catatan Kanban memuat temuan dan kebutuhan operator: export model IDs tanpa credential, atau jalur GET lokal yang disetujui.
+
+session_id: 20261013_201240_972eba
+Selesai. Kanban `t_e7fb4318` done.
+
+- 240 model katalog lokal
+- 14 alias baru
+- 20 alias total
+- Default/fallback utuh
+- Validasi config exit 0
+- Credential aman, tak tercetak

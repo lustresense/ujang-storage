@@ -1,0 +1,36 @@
+# Telegram Topics, Session Registry, and Quiet Notifications
+
+Guidelines for integrating Telegram forum topics, central session indexing in `INDEX.md`, and quiet notification modes in Hermes Agent.
+
+## 1. Topic Key & Session Binding Architecture
+
+- **Topic Key Identity:** Always structure topic routing keys as `(platform:chat_id:thread_id)` (e.g. `telegram:-1004325835124:2`). Forum topics on supergroups carry durable `thread_id` values that uniquely isolate session history.
+- **Authoritative Source:** Native Hermes SQLite database (`state.db`) and its `gateway_routing` and `sessions` tables are the sole authoritative source of truth for session bindings. The `INDEX.md` file is a deterministic projection and cache, not an independent state store.
+- **Monotonic Aliases:** Assign stable aliases per topic/project on discovery (e.g. `PRJ2-S01`, `DA-S01`, `KH-S01`). Never renumber older sessions when legacy sessions are backfilled.
+- **Single NOW Invariant:** Each active topic key possesses at most ONE session with status `NOW` (the session currently bound in `gateway_routing`). All previous sessions on that topic transition to `ARSIP`.
+- **Legacy & DM Sessions:** Unassigned 1-on-1 DM sessions (`chat_id: 931592129`) must be preserved in `### Unassigned / Legacy DM Sessions` as `ARSIP`. Never speculate or force DM sessions into group projects without verified metadata.
+
+## 2. Multi-Writer Safety & Atomic Updates
+
+Updating `INDEX.md` while the gateway is actively chatting requires concurrency protection:
+1. **File Locking:** Acquire an exclusive non-blocking/blocking lock via `fcntl.flock` on `INDEX.md.lock`.
+2. **Atomic Write:** Write the rendered Markdown to a temporary file (`.INDEX.md.tmp`) in the same directory.
+3. **Atomic Replace:** Replace `INDEX.md` using POSIX atomic `os.replace` to prevent truncated reads.
+4. **Section Preservation:** Ensure all pre-existing sections (`## Registry proyek`, `## Catatan otoritas / konflik sumber`, `## Aturan pemeliharaan`, `## Aturan Versioning & Dokumentasi Wajib`) remain intact during rewriting.
+
+## 3. Automation Lifecycle Hooks
+
+To record sessions automatically without user prompts:
+- **Gateway Hooks:** Deploy `HOOK.yaml` + `handler.py` to `~/.hermes/hooks/session-registry/` listening for `session:reset`, `session:start`, `session:end`, `agent:start`, and `gateway:startup`.
+- **Shell Hooks:** Add `on_session_start` and `on_session_reset` in `~/.hermes/config.yaml` pointing to `python3 ~/.hermes/scripts/session_registry_manager.py sync` with `hooks_auto_accept: true`.
+- **Reconciliation CLI:** Provide an idempotent CLI script (`session_registry_manager.py current <chat_id> <thread_id>`) to immediately answer user queries like "session berapa sekarang?".
+
+## 4. Telegram Quiet Notifications Configuration
+
+When running complex agent workflows, prevent noisy tool-calling notifications and chat spam in Telegram:
+- `display.platforms.telegram.notifications: important`: Suppresses push sound on tool-progress, streaming chunks, and status updates (`disable_notification=true`). Only final answers, approval prompts, and slash commands trigger push alerts.
+- `display.platforms.telegram.tool_progress: 'off'`: Completely suppresses tool progress breadcrumb bubbles in chat.
+- `display.platforms.telegram.interim_assistant_messages: false`: Prevents completed mid-turn updates from sending as separate messages.
+- `display.show_commentary: false`: Disables commentary-channel narration.
+- **Dynamic Reload:** In Hermes, `_load_gateway_config()` runs on every turn, allowing display configuration in `config.yaml` to take effect immediately on the next inbound message without restarting the gateway process.
+- **Lifecycle Guard Note:** Do not attempt `systemctl restart hermes-gateway` from inside tool execution; the Hermes lifecycle guard blocks self-termination commands to prevent SIGTERM from abruptly killing running tool processes.

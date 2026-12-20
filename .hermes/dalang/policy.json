@@ -1,0 +1,187 @@
+{
+  "board": {
+    "api_base": "",
+    "edit_min_seconds": 10,
+    "enabled": true,
+    "pin": true
+  },
+  "build": {
+    "dev_server_hint": "Dev server sudah jalan di port 5555 (HMR): cukup simpan berkas, jangan build.",
+    "heavy_patterns": [
+      "\\b(npm|pnpm|yarn|bun)\\s+(run\\s+)?(build|dev|start|preview|serve|watch)\\b",
+      "\\b(npx\\s+|bunx\\s+)?(next|vite|nuxt|astro|remix|svelte-kit|ng|vue-cli-service|react-scripts|webpack|webpack-dev-server|parcel|turbo|nx)\\s+(build|dev|start|serve|preview|run\\s+build)\\b",
+      "\\bwebpack(\\s|$)",
+      "\\bnodemon\\b",
+      "\\bnext-server\\b",
+      "\\bcargo\\s+(build|run|install)\\b",
+      "\\bgo\\s+(build|install)\\b",
+      "\\b(docker|podman)\\s+(build|compose\\s+(up|build)|buildx)\\b",
+      "\\bdocker-compose\\s+(up|build)\\b",
+      "\\b(gradle|gradlew|\\./gradlew)\\s+\\S*(build|assemble\\w*|bootRun)\\b",
+      "\\bmvn\\s+[^\\n;|&]*\\b(package|install|spring-boot:run)\\b",
+      "\\bflutter\\s+(build|run)\\b",
+      "\\bexpo\\s+(start|export|build)\\b"
+    ]
+  },
+  "classification": {
+    "enabled": true,
+    "soft_mode": "shadow"
+  },
+  "delegation": {
+    "enforce_tagged_brief": false,
+    "full_fidelity": true,
+    "max_brief_chars": 16000,
+    "token_saver_exclusions": [
+      "caveman"
+    ],
+    "unknown_spawn": "shadow"
+  },
+  "drift": {
+    "auto_steer": true,
+    "budget_calls": 40,
+    "budget_minutes": 20,
+    "enabled": true
+  },
+  "environment": {
+    "internal_domains": [],
+    "pii_credential_paths": [
+      "**/.env",
+      "**/.env.*",
+      "**/id_rsa*",
+      "**/id_ed25519*",
+      "**/secrets/**"
+    ],
+    "pii_locations": [],
+    "prod_targets": [
+      "prod-*",
+      "*-production"
+    ],
+    "protected_branches": [
+      "main",
+      "master",
+      "prod-*",
+      "*-production",
+      "release/*"
+    ],
+    "trusted_remotes": [
+      "origin",
+      "upstream"
+    ],
+    "trusted_repo": ""
+  },
+  "gates": {},
+  "mandate": {
+    "auto_verify": true,
+    "require_lead_review": true
+  },
+  "promotion": {
+    "enabled": false,
+    "max_false_positive": 0,
+    "min_calls": 50,
+    "min_hours": 72
+  },
+  "retention_days": 14,
+  "rules": {
+    "classification_hard": {
+      "mode": "enforce"
+    },
+    "classification_soft": {
+      "mode": "shadow"
+    },
+    "delegation_integrity": {
+      "mode": "shadow"
+    },
+    "exec_code_scan": {
+      "mode": "enforce"
+    },
+    "foreign_scope": {
+      "mode": "enforce"
+    },
+    "hard_limits": {
+      "mode": "enforce"
+    },
+    "heavy_cmd": {
+      "mode": "enforce"
+    },
+    "hold_dispatch": {
+      "mode": "enforce"
+    },
+    "lead_takeover": {
+      "mode": "enforce"
+    },
+    "lease_deps": {
+      "mode": "enforce"
+    },
+    "loop_block": {
+      "mode": "enforce"
+    },
+    "ngawur_freeze": {
+      "mode": "enforce"
+    },
+    "plan_pending": {
+      "mode": "enforce"
+    },
+    "protected_write": {
+      "mode": "enforce"
+    },
+    "push_block": {
+      "mode": "enforce"
+    },
+    "push_protected_branch": {
+      "mode": "shadow"
+    },
+    "revoked_lease": {
+      "mode": "enforce"
+    },
+    "risky_cmd": {
+      "mode": "enforce"
+    },
+    "scope_write": {
+      "mode": "enforce"
+    },
+    "second_orch": {
+      "mode": "enforce"
+    },
+    "test_tamper": {
+      "mode": "enforce"
+    },
+    "unleased_worker": {
+      "mode": "enforce"
+    }
+  },
+  "supervision": {
+    "auto_stop_quality_errors": false,
+    "max_quality_steers": 3,
+    "steer_first": true
+  },
+  "task": {
+    "max_scope_files": 10,
+    "max_scope_globs": 2
+  },
+  "thresholds": {
+    "anchor_every": 8,
+    "error_streak": 5,
+    "hook_budget_ms": 250,
+    "loop_repeat": 6,
+    "loop_window": 12,
+    "max_runtime_seconds": 5400,
+    "msg_per_minute": 10,
+    "orch_fresh_seconds": 1800,
+    "stall_seconds": 900,
+    "stall_write_calls": 20,
+    "strike_freeze": 3,
+    "wander_reads": 15
+  },
+  "version": 2,
+  "wake": {
+    "idle_seconds": 120,
+    "inject_enabled": true,
+    "loop_seconds": 10,
+    "mandate_hold_after": 6,
+    "mandate_interval_seconds": 300,
+    "mandate_max_continues": 0,
+    "mandate_stuck_after": 3,
+    "min_interval_seconds": 600,
+    "turn_quiet_seconds": 15
+  }
+}

@@ -1,0 +1,6 @@
+.hermes/state.db filter=lfs diff=lfs merge=lfs -text
+.hermes/agy-telegram-toolchain/rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/librustc_driver-62d0ff9ea62999cc.so filter=lfs diff=lfs merge=lfs -text
+.hermes/agy-telegram-toolchain/rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/libLLVM.so.23.1-rust-1.100.0-stable filter=lfs diff=lfs merge=lfs -text
+.hermes/node/bin/node filter=lfs diff=lfs merge=lfs -text
+.hermes/backups/mandat-session-registry-20261104/state.db.bak filter=lfs diff=lfs merge=lfs -text
+.hermes/hermes-agent/venv/lib/python3.11/site-packages/playwright/driver/node filter=lfs diff=lfs merge=lfs -text

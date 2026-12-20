@@ -1,0 +1,53 @@
+//line /home/agentops/.hermes/agy-tg/internal/router/classify.go:1:1
+package router; import _cover_atomic_ "sync/atomic"
+
+// Classify maps (chatID, threadID) to the canonical project/topic label,
+// matching agy-telegram-router/src/lib.rs 1:1 while supporting custom allowlisted chats.
+func Classify(chat, thread string, allowedChats map[string]struct{}) (string, bool) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__0[0], 18) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__0[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__0[2], 0) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__0[3], 1);
+	if thread == "" || !allDigits(thread) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__0[5], 1);
+		return "", false
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__0[4], 1);switch chat {
+	case "-1004325835124":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__0[6], 1);
+		switch thread {
+		case "1":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__0[12], 1);
+			return "settings-watchdog", true
+		case "2":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__0[13], 1);
+			return "sketchbook-universe", true
+		case "5":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__0[14], 1);
+			return "canopi-desktop", true
+		case "8":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__0[15], 1);
+			return "khatmine", true
+		case "1874":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__0[16], 1);
+			return "dalang", true
+		case "3865":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__0[17], 1);
+			return "lumabar-open", true
+		default:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__0[18], 1);
+			return "projects-topic", true
+		}
+	case "-1004421355449":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__0[7], 1);
+		return "ujang-daily", true
+	case "-5327996327":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__0[8], 1);
+		return "projects-legacy", true
+	case "931592129":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__0[9], 1);
+		return "owner-dm", true
+	default:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__0[10], 1);
+		if allowedChats != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__0[19], 1);
+			if _, ok := allowedChats[chat]; ok {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__0[20], 1);
+				return "custom-chat", true
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__0[11], 1);return "", false
+	}
+}
+
+func allDigits(s string) bool {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__1[0], 4) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__1[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__1[2], 1) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__1[3], 1);
+	for i := 0; i < len(s); i++ {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__1[5], 1);
+		if s[i] < '0' || s[i] > '9' {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__1[6], 1);
+			return false
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__1[4], 1);return len(s) > 0
+}
+
+var _ = _cover_atomic_.LoadUint32

@@ -1,0 +1,3 @@
+# Runtime Access Boundary
+
+For self-hosted gateway maintenance, identify the actual deployment boundary before mutating anything. A host-level npm install does not update a Docker image or a process owned by another user. Verify Docker/container-runtime access in the exact execution context first. If access is denied, report the boundary and blocker; never guess passwords, bypass permissions, retry identical destructive commands, or claim an upgrade succeeded. For direct, impatient operators, perform safe inspection promptly and report the exact live state, background-process status, and next owner-context command with minimal narration.

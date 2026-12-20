@@ -1,0 +1,279 @@
+//line /home/agentops/.hermes/agy-tg/internal/streamcli/parser.go:1:1
+package streamcli; import _cover_atomic_ "sync/atomic"
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"agy-tg/internal/redact"
+)
+
+// EventKind identifies parsed events from `agy --output-format stream-json`.
+type EventKind int
+
+const (
+	EventNone EventKind = iota
+	EventInit
+	EventProgress
+	EventDelta
+	EventResult
+)
+
+// ParsedEvent represents one NDJSON line emitted by `agy --output-format stream-json`.
+type ParsedEvent struct {
+	Kind EventKind
+
+	ConversationID string
+
+	// Progress fields
+	StepIndex int
+	ItemKind  string // "tool" or "subagent"
+	State     string // "ACTIVE" or "ERROR"
+	Name      string
+	Detail    string
+	Text      string
+
+	// Delta fields
+	DeltaText string
+
+	// Result fields
+	Status   string
+	Response string
+	Error    string
+}
+
+// Args returns the canonical non-ACP CLI arguments to start a persistent
+// stream-json AGY session.
+func Args(model, resumeID string) []string {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__0[0], 6) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__0[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__0[2], 0) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__0[3], 1);
+	args := []string{
+		"--dangerously-skip-permissions",
+		"--input-format", "stream-json",
+		"--output-format", "stream-json",
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__0[4], 1);if strings.TrimSpace(model) != "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__0[7], 1);
+		args = append(args, "--model", strings.TrimSpace(model))
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__0[5], 1);if strings.TrimSpace(resumeID) != "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__0[8], 1);
+		args = append(args, "--conversation", strings.TrimSpace(resumeID))
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__0[6], 1);return args
+}
+
+func toolEmoji(name string) string {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__1[0], 8) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__1[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__1[2], 1) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__1[3], 1);
+	switch name {
+	case "run_command", "send_command_input", "command_status":_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__1[4], 1);
+		return "💻"
+	case "view_file", "read_file", "read_resource", "list_resources":_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__1[5], 1);
+		return "📖"
+	case "write_to_file", "write_file", "edit_file", "replace_file_content", "multi_replace_file_content", "sed_file":_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__1[6], 1);
+		return "✏️"
+	case "grep_search", "find_by_name", "list_dir":_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__1[7], 1);
+		return "🔍"
+	case "search_web", "read_url_content", "open_browser_url", "browser_subagent":_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__1[8], 1);
+		return "🌐"
+	case "invoke_subagent", "define_subagent", "manage_subagents", "send_message", "swarm", "run_workflow":_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__1[9], 1);
+		return "🤖"
+	default:_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__1[10], 1);
+		return "⚙️"
+	}
+}
+
+var detailPriority = []string{
+	"toolSummary",
+	"CommandLine",
+	"Path",
+	"TargetFile",
+	"AbsolutePath",
+	"SearchPath",
+	"DirectoryPath",
+	"Query",
+	"query",
+	"Url",
+	"url",
+	"Description",
+	"Prompt",
+}
+
+func cleanSingleLine(raw string, limit int) string {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__2[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__2[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__2[2], 2) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__2[3], 1);
+	return redact.CleanSingleLine(raw, limit)
+}
+
+func extractToolDetailFromParams(params map[string]any) string {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__3[0], 7) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__3[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__3[2], 3) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__3[3], 1);
+	if params == nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__3[6], 1);
+		return ""
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__3[4], 1);for _, key := range detailPriority {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__3[7], 1);
+		if raw, ok := params[key].(string); ok {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__3[8], 1);
+			if cleaned := cleanSingleLine(raw, 60); cleaned != "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__3[9], 1);
+				return cleaned
+			}
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__3[5], 1);return ""
+}
+
+func asInt(v any) int {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__4[0], 4) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__4[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__4[2], 4) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__4[3], 1);
+	switch n := v.(type) {
+	case float64:_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__4[4], 1);
+		return int(n)
+	case int:_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__4[5], 1);
+		return n
+	default:_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__4[6], 1);
+		return -1
+	}
+}
+
+// ParseLine parses one NDJSON line emitted by `agy --output-format stream-json`.
+func ParseLine(line string) (ParsedEvent, bool) {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__5[0], 53) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__5[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__5[2], 5) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[3], 1);
+	trimmed := strings.TrimSpace(line)
+	if trimmed == "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[7], 1);
+		return ParsedEvent{}, false
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[4], 1);var root map[string]any
+	if err := json.Unmarshal([]byte(trimmed), &root); err != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[8], 1);
+		return ParsedEvent{}, false
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[5], 1);eventType, _ := root["event"].(string)
+	topConvID, _ := root["conversation_id"].(string)
+
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[6], 1);switch eventType {
+	case "init":_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[9], 1);
+		if topConvID == "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[18], 1);
+			if initObj, ok := root["init"].(map[string]any); ok {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[19], 1);
+				topConvID, _ = initObj["conversation_id"].(string)
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[10], 1);return ParsedEvent{
+			Kind:           EventInit,
+			ConversationID: strings.TrimSpace(topConvID),
+		}, true
+
+	case "step_update":_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[11], 1);
+		su, _ := root["step_update"].(map[string]any)
+		if su == nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[20], 1);
+			return ParsedEvent{}, false
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[12], 1);convID, _ := su["conversation_id"].(string)
+		if convID == "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[21], 1);
+			convID = topConvID
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[13], 1);stepType, _ := su["step_type"].(string)
+		stateRaw, _ := su["state"].(string)
+		stateUpper := strings.ToUpper(strings.TrimSpace(stateRaw))
+		stepIdx := asInt(su["step_index"])
+
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[14], 1);switch stepType {
+		case "agent_response":_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[22], 1);
+			delta, _ := su["text_delta"].(string)
+			if delta == "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[35], 1);
+				return ParsedEvent{}, false
+			}
+			_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[23], 1);return ParsedEvent{
+				Kind:           EventDelta,
+				ConversationID: strings.TrimSpace(convID),
+				StepIndex:      stepIdx,
+				DeltaText:      delta,
+			}, true
+
+		case "tool", "subagent":_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[24], 1);
+			isErr := stateUpper == "ERROR" || stateUpper == "FAILED" || stateUpper == "CANCELED" || stateUpper == "CANCELLED"
+			isActive := stateUpper == "ACTIVE" || stateUpper == "RUNNING" || stateUpper == "PENDING"
+			if !isActive && !isErr {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[36], 1);
+				return ParsedEvent{}, false
+			}
+
+			_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[25], 1);toolInfo, _ := su["tool_info"].(map[string]any)
+			rawName, _ := su["tool_name"].(string)
+			if rawName == "" && toolInfo != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[37], 1);
+				rawName, _ = toolInfo["name"].(string)
+			}
+			_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[26], 1);if rawName == "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[38], 1);
+				if stepType == "subagent" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[39], 1);
+					rawName = "subagent"
+				} else{ _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[40], 1);{
+					rawName = "tool"
+				}}
+			}
+			_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[27], 1);name := cleanSingleLine(rawName, 48)
+
+			_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[28], 1);var params map[string]any
+			if toolInfo != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[41], 1);
+				params, _ = toolInfo["parameters"].(map[string]any)
+			}
+			_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[29], 1);detail := extractToolDetailFromParams(params)
+			if detail == "" && toolInfo != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[42], 1);
+				if errMsg, ok := toolInfo["error"].(string); ok {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[43], 1);
+					detail = cleanSingleLine(errMsg, 60)
+				}
+			}
+			_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[30], 1);if detail == "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[44], 1);
+				if errMsg, ok := su["error"].(string); ok {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[45], 1);
+					detail = cleanSingleLine(errMsg, 60)
+				}
+			}
+
+			_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[31], 1);itemKind := "tool"
+			icon := toolEmoji(name)
+			if stepType == "subagent" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[46], 1);
+				itemKind = "subagent"
+				icon = "🤖"
+			}
+
+			_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[32], 1);var normState, text string
+			if isErr {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[47], 1);
+				normState = "ERROR"
+				if detail == "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[48], 1);
+					text = fmt.Sprintf("❌ %s gagal", name)
+				} else{ _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[49], 1);{
+					text = fmt.Sprintf("❌ %s gagal: \"%s\"", name, detail)
+				}}
+			} else{ _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[50], 1);{
+				normState = "ACTIVE"
+				if detail == "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[51], 1);
+					text = fmt.Sprintf("%s %s", icon, name)
+				} else{ _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[52], 1);{
+					text = fmt.Sprintf("%s %s: \"%s\"", icon, name, detail)
+				}}
+			}}
+
+			_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[33], 1);return ParsedEvent{
+				Kind:           EventProgress,
+				ConversationID: strings.TrimSpace(convID),
+				StepIndex:      stepIdx,
+				ItemKind:       itemKind,
+				State:          normState,
+				Name:           name,
+				Detail:         detail,
+				Text:           text,
+			}, true
+		default:_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[34], 1);
+			return ParsedEvent{}, false
+		}
+
+	case "result":_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[15], 1);
+		resObj, _ := root["result"].(map[string]any)
+		convID := topConvID
+		var status, response, errStr string
+		if resObj != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[53], 1);
+			if cid, ok := resObj["conversation_id"].(string); ok && cid != "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[55], 1);
+				convID = cid
+			}
+			_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[54], 1);status, _ = resObj["status"].(string)
+			response, _ = resObj["response"].(string)
+			errStr, _ = resObj["error"].(string)
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[16], 1);return ParsedEvent{
+			Kind:           EventResult,
+			ConversationID: strings.TrimSpace(convID),
+			Status:         strings.ToUpper(strings.TrimSpace(status)),
+			Response:       response,
+			Error:          strings.TrimSpace(errStr),
+		}, true
+
+	default:_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__5[17], 1);
+		return ParsedEvent{}, false
+	}
+}
+
+var _ = _cover_atomic_.LoadUint32

@@ -1,0 +1,61 @@
+{
+  "revision": 36,
+  "restore_dir": "/home/agentops/scratch/da-restore-r36/hermes",
+  "files": [
+    {
+      "file": "SOUL.md",
+      "sha256": "c8b9b4ae53c73e77209510306036c6ac64aa10727aa218029f629b6b39ce13f1",
+      "match": true
+    },
+    {
+      "file": "config.yaml",
+      "sha256": "c18c5bbcb6368b728a5c37b63d78bcd12ba6a20a2768cfffbbeeec58b35a53fc",
+      "match": true
+    },
+    {
+      "file": "cron/jobs.json",
+      "sha256": "26b279a3d7b985b5865962d281321cbf12f094ab206b707f4651ff797f687659",
+      "match": true
+    },
+    {
+      "file": "scripts/da-evening.sh",
+      "sha256": "2657bfffeeffc48457598763563d98819629c043ba432505f15831a9cdf62492",
+      "match": true
+    },
+    {
+      "file": "scripts/da-morning.sh",
+      "sha256": "be6275e44e82333c825f49064270f5941dd86484a5ced00d31f2d166939763e5",
+      "match": true
+    },
+    {
+      "file": "scripts/task-create.sh",
+      "sha256": "456837c8e00474b1167b2e3cbdae05cb237a3e5fe7739bbe210aca3270471ddd",
+      "match": true
+    },
+    {
+      "file": "skills/productivity/daily-assistant/SKILL.md",
+      "sha256": "bd63bf100c2ef9074ac1b2ba303688ee0282485c413793f0dee9058f6a3262dc",
+      "match": true
+    },
+    {
+      "file": "skills/productivity/daily-assistant/scripts/da_run.py",
+      "sha256": "a2b8c25c98f799348d4a842d5453f43ac0238fd902b20ee1083ee868cc780fda",
+      "match": true
+    },
+    {
+      "file": "skills/productivity/daily-assistant/scripts/pending_checkin.py",
+      "sha256": "44ce2bf18f9d1d56ae1bfb473223f92aea9f4f49a939008983c609b2331775d8",
+      "match": true
+    },
+    {
+      "file": "skills/productivity/daily-assistant/scripts/render_briefing.py",
+      "sha256": "329051d21553b2fb9231fde496fcbc9acf3a05897d4c035f4001a4462018609f",
+      "match": true
+    },
+    {
+      "file": "state/daily-assistant/pending-checkin.json",
+      "sha256": "88e7fbb14dbd09b5b2cb0463f85b21fce8bea11aa52ddfe3943e733a73c8d380",
+      "match": true
+    }
+  ]
+}

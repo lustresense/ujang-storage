@@ -1,0 +1,287 @@
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/input/index.ts → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/input/index.ts
+@@ -14,6 +14,7 @@
+   initialMode?: InputModeId;
+   modelUrl?: string;
+   onStatusChange?(status: HandInputStatus): void;
++  onInkChange?(hasInk: boolean): void;
+ }
+ 
+ export class DrawingSurface {
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/input/index.ts → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/input/index.ts
+@@ -23,6 +23,7 @@
+   private handDriver: HandDrawingDriver | null = null;
+   private cursor: { x: number; y: number; state: "hover" | "near" | "drawing" } | null = null;
+   private readonly smoother = new PointSmoother();
++  private lastReportedInk = false;
+ 
+   constructor(
+     private readonly canvas: HTMLCanvasElement,
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/input/index.ts → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/input/index.ts
+@@ -90,7 +90,10 @@
+     this.detachPointer = attachPointerDriver(
+       this.canvas,
+       this.store,
+-      () => this.render(),
++      () => {
++        this.render();
++        this.reportInkChange();
++      },
+       (c) => {
+         this.cursor = c;
+         this.render();
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/input/index.ts → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/input/index.ts
+@@ -59,7 +59,10 @@
+             this.updateHandCursorFromStatus(s);
+             this.options.onStatusChange?.(s);
+           },
+-          onRender: () => this.render(),
++          onRender: () => {
++            this.render();
++            this.reportInkChange();
++          },
+           onCursor: (c) => {
+             this.cursor = c;
+             this.render();
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/input/index.ts → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/input/index.ts
+@@ -154,6 +154,13 @@
+ 
+   /* ---------------- workspace ops ---------------- */
+ 
++  private reportInkChange(): void {
++    const hasInk = this.store.hasInk();
++    if (hasInk === this.lastReportedInk) return;
++    this.lastReportedInk = hasInk;
++    this.options.onInkChange?.(hasInk);
++  }
++
+   isEmpty(): boolean {
+     return !this.store.hasInk();
+   }
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/input/index.ts → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/input/index.ts
+@@ -168,6 +168,7 @@
+   clear(): void {
+     this.store.clear();
+     this.render();
++    this.reportInkChange();
+   }
+ 
+   /** Simple undo of last completed stroke (TASK 06 optional feature). */
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/drawing/DrawingScreen.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/drawing/DrawingScreen.tsx
+@@ -25,6 +25,7 @@
+ export function DrawingScreen({ level, initialMode, feedback, surfaceOut, onSubmit, onExit }: DrawingScreenProps) {
+   const canvasRef = useRef<HTMLCanvasElement>(null);
+   const [chosenPrediction, setChosenPrediction] = useState<string | null>(null);
++  const [hasInk, setHasInk] = useState(false);
+   const predictionConfidences = [85, 60, 35];
+   const candidates = level.vocabulary.slice(0, 3).map((label, index) => ({
+     label,
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/drawing/DrawingScreen.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/drawing/DrawingScreen.tsx
+@@ -39,6 +39,7 @@
+ 
+     const surface = new DrawingSurface(canvas, video, {
+       initialMode,
++      onInkChange: setHasInk,
+     });
+     surfaceRefSet(surfaceOut, surface);
+ 
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/drawing/DrawingScreen.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/drawing/DrawingScreen.tsx
+@@ -92,7 +92,7 @@
+         <div className="predict-choosable-box" aria-label="Tebakan AI">
+           <strong className="predict-choosable-title">Tebakan AI</strong>
+           <div className="predict-choosable-candidates" role="group" aria-label="Pilih tebakan AI">
+-            {candidates.length ? candidates.map(({ label, confidence }, index) => (
++            {hasInk && candidates.length ? candidates.map(({ label, confidence }, index) => (
+               <button
+                 type="button"
+                 key={label}
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/drawing/DrawingScreen.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/drawing/DrawingScreen.tsx
+@@ -18,7 +18,7 @@
+   initialMode: InputModeId;
+   feedback: string | null;
+   surfaceOut: { current: DrawingSurface | null };
+-  onSubmit(): void;
++  onSubmit(chosenPrediction: string | null): void;
+   onExit(): void;
+ }
+ 
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/drawing/DrawingScreen.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/drawing/DrawingScreen.tsx
+@@ -85,7 +85,7 @@
+     <section id="screen-drawing" className="screen drawing-screen-svg" aria-label="Menggambar">
+       <header className="drawing-top-bar">
+         <div className="drawing-actions-top" role="group" aria-label="Aksi gambar">
+-          <button type="button" className="btn btn-primary btn-submit-momo" onClick={onSubmit}>Kirim ke Momo</button>
++          <button type="button" className="btn btn-primary btn-submit-momo" onClick={() => onSubmit(chosenPrediction)}>Kirim ke Momo</button>
+           <button type="button" className="btn btn-small" onClick={() => surfaceOut.current?.undo()}>Undo Goresan</button>
+           <button type="button" className="btn btn-small btn-exit" onClick={onExit}>Keluar Level</button>
+         </div>
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -188,10 +188,19 @@
+     }
+   }, [snapshot?.phase, snapshot?.levelId]);
+ 
+-  async function handleSubmitDrawing() {
++  async function handleSubmitDrawing(chosenPrediction: string | null) {
+     if (!controller || !surfaceRef.current) return;
+     const input = surfaceRef.current.toDrawingInput();
+     await controller.submitDrawing(input);
++    if (controller.getSnapshot().phase !== "evaluating" || !chosenPrediction || !controller.prediction) return;
++    const rank = controller.prediction.candidates.findIndex((candidate) => candidate.label === chosenPrediction);
++    try {
++      if (rank === 0) controller.decideAccept();
++      else if (rank === 1 || rank === 2) controller.decideCorrect((rank + 1) as 2 | 3);
++      else controller.decideOverride(chosenPrediction);
++    } catch {
++      // The drawing flow remains usable if a stale candidate is no longer valid.
++    }
+   }
+ 
+   const isCameraCover = onboarding === "camera";
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -257,7 +257,7 @@
+               initialMode={env.defaultDrawInputMode}
+               feedback={controller?.feedback ?? null}
+               surfaceOut={surfaceRef}
+-              onSubmit={() => void handleSubmitDrawing()}
++              onSubmit={(chosenPrediction) => void handleSubmitDrawing(chosenPrediction)}
+               onExit={() => {
+                 controller?.exitToLevelEntry();
+                 if (typeof window !== "undefined") window.history.pushState(null, "", "/levels");
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx
+@@ -13,10 +13,42 @@
+ afterEach(cleanup);
+ 
+ describe("DrawingScreen AI prediction probe", () => {
+-  it("shows compact level candidates and lets the learner choose one", () => {
++  it("shows the empty-drawing fallback until ink exists", () => {
++    render(<DrawingScreen level={LEVELS[0]!} initialMode="pointer" feedback={null} surfaceOut={{ current: null }} onSubmit={() => {}} onExit={() => {}} />);
++    expect(screen.getByText("Mulai menggambar... AI siap menebak")).toBeTruthy();
++    expect(screen.queryByRole("button", { name: /#1 papan/i })).toBeNull();
++    expect(screen.getByRole("button", { name: "Kirim ke Momo" })).toBeTruthy();
++    expect(screen.getByRole("button", { name: "Undo Goresan" })).toBeTruthy();
++    expect(screen.getByRole("button", { name: "Keluar Level" })).toBeTruthy();
++  });
++
++  it("shows choosable candidates when the drawing surface reports ink", () => {
++    const originalQuerySelector = document.querySelector.bind(document);
++    const surface = {
++      resizeForDpr: vi.fn(), dispose: vi.fn(),
++      isEmpty: () => false,
++    };
++    vi.spyOn(document, "querySelector").mockImplementation(((selector: string) => {
++      if (selector === ".global-camera-host .camera-video") return document.createElement("video");
++      return originalQuerySelector(selector);
++    }) as typeof document.querySelector);
++    const ctx = { clearRect: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn() };
++    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
++    vi.spyOn(HTMLCanvasElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 800, height: 450, top: 0, left: 0, right: 800, bottom: 450, x: 0, y: 0, toJSON: () => ({}) });
++    vi.mock("@/src/input", async (importOriginal) => {
++      const actual = await importOriginal<typeof import("@/src/input")>();
++      return { ...actual, DrawingSurface: class {
++        constructor(_canvas: HTMLCanvasElement, _video: HTMLVideoElement, options: { onInkChange?: (value: boolean) => void }) {
++          options.onInkChange?.(true);
++        }
++        resizeForDpr() {}
++        dispose() {}
++        undo() { return true; }
++        clear() {}
++      } };
++    });
+     render(<DrawingScreen level={LEVELS[0]!} initialMode="pointer" feedback={null} surfaceOut={{ current: null }} onSubmit={() => {}} onExit={() => {}} />);
+     const candidate = screen.getByRole("button", { name: /#1 papan 85%/i });
+-    expect(screen.getByText("Tebakan AI")).toBeTruthy();
+     fireEvent.click(candidate);
+     expect(candidate.getAttribute("aria-pressed")).toBe("true");
+     expect(screen.getByText("Pilihanmu: papan")).toBeTruthy();
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx
+@@ -24,10 +24,10 @@
+ 
+   it("shows choosable candidates when the drawing surface reports ink", () => {
+     const originalQuerySelector = document.querySelector.bind(document);
+-    const surface = {
+-      resizeForDpr: vi.fn(), dispose: vi.fn(),
+-      isEmpty: () => false,
+-    };
++    vi.stubGlobal("ResizeObserver", class {
++      observe() {}
++      disconnect() {}
++    });
+     vi.spyOn(document, "querySelector").mockImplementation(((selector: string) => {
+       if (selector === ".global-camera-host .camera-video") return document.createElement("video");
+       return originalQuerySelector(selector);
+  ⟳ compacting context…
+
+✨ cua-driver v0.34.1 is available (you have v0.21.0).
+   Update with: cua-driver update
+   Release notes: https://github.com/trycua/cua/releases/tag/cua-driver-rs-v0.34.1
+
+[2m2026-10-13T06:03:42.288976Z[0m [33m WARN[0m [2mplatform_linux::overlay[0m[2m:[0m overlay: X11 channel rejected command (no sender or queue full) [3mkey[0m[2m=[0m__cua_runtime_f19baba39437439193510354fc62dca7:hermes-1be8a8e1e6c1 [3msender_missing[0m[2m=[0mtrue
+  ┊ review diff
+a//tmp/canvas-qa.mjs → b//tmp/canvas-qa.mjs
+@@ -0,0 +1,12 @@
++import { chromium } from '/srv/sketchbook/Sketchbook-Universe-v2/implementation/node_modules/playwright-core/index.mjs';
++const browser = await chromium.launch({headless:true, executablePath:'/home/agentops/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome'});
++const page = await browser.newPage({viewport:{width:1280,height:900}});
++page.on('console', m=>{if(m.type()==='error') console.log('CONSOLE_ERROR',m.text())});
++page.on('pageerror', e=>console.log('PAGE_ERROR',String(e)));
++await page.goto('http://127.0.0.1:3000/level1',{waitUntil:'domcontentloaded'});
++await page.waitForTimeout(2000);
++console.log('URL',page.url());
++console.log('TEXT', (await page.locator('body').innerText()).slice(0,3000));
++console.log('CANVAS',await page.locator('[data-testid=draw-canvas]').count());
++await page.screenshot({path:'/tmp/level1-qa.png',fullPage:true});
++await browser.close();
+  ┊ review diff
+a//tmp/canvas-qa.mjs → b//tmp/canvas-qa.mjs
+@@ -8,5 +8,18 @@
+ console.log('URL',page.url());
+ console.log('TEXT', (await page.locator('body').innerText()).slice(0,3000));
+ console.log('CANVAS',await page.locator('[data-testid=draw-canvas]').count());
++const canvas=page.locator('[data-testid=draw-canvas]');
++const box=await canvas.boundingBox();
++await page.mouse.move(box.x+box.width*.4,box.y+box.height*.5);
++await page.mouse.down();
++await page.mouse.move(box.x+box.width*.6,box.y+box.height*.52,{steps:8});
++await page.mouse.up();
++await page.waitForTimeout(300);
++console.log('CANDIDATES',await page.locator('.predict-choosable-candidates button').allTextContents());
++await page.locator('.predict-choosable-candidates button').first().click();
++console.log('SELECTED',await page.locator('.predict-choosable-candidates button').first().getAttribute('aria-pressed'));
+ await page.screenshot({path:'/tmp/level1-qa.png',fullPage:true});
++console.log('CENTER_MARKERS',await page.locator('#screen-drawing.drawing-screen-svg::before').count());
++console.log('OVERFLOW',await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
++console.log('SCREENSHOT /tmp/level1-qa.png');
+ await browser.close();
+  ┊ review diff
+a//tmp/canvas-qa.mjs → b//tmp/canvas-qa.mjs
+@@ -19,7 +19,7 @@
+ await page.locator('.predict-choosable-candidates button').first().click();
+ console.log('SELECTED',await page.locator('.predict-choosable-candidates button').first().getAttribute('aria-pressed'));
+ await page.screenshot({path:'/tmp/level1-qa.png',fullPage:true});
+-console.log('CENTER_MARKERS',await page.locator('#screen-drawing.drawing-screen-svg::before').count());
++console.log('CENTER_CSS',await page.evaluate(()=>getComputedStyle(document.querySelector('#screen-drawing'),'::before').content));
+ console.log('OVERFLOW',await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
+ console.log('SCREENSHOT /tmp/level1-qa.png');
+ await browser.close();
+
+session_id: 20261013_125042_60f2fd
+Task `t_dcf18284` sudah berstatus done.
+
+- Probe Top-3 baru muncul setelah ada goresan. Chip terpilih diteruskan saat submit sebagai keputusan rank/override.
+- Typecheck, 102 unit test, build: lulus.
+- Playwright Bab 1: chip bisa dipilih, tengah kanvas bersih (`::before` = `none`), tanpa overflow. Screenshot: `/tmp/level1-qa.png`.
+- E2E bawaan masih gagal menunggu onboarding tutorial; dicatat di Kanban.

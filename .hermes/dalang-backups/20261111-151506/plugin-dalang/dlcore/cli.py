@@ -1,0 +1,212 @@
+# Copyright 2026 Ateng
+# SPDX-License-Identifier: Apache-2.0
+"""dalang: CLI dalang. Keluaran selalu JSON (mudah dibaca agent)."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+from . import VERSION, commands, tick
+
+
+def _p(obj) -> int:
+    print(json.dumps(obj, indent=2, ensure_ascii=False, default=str))
+    if isinstance(obj, dict) and obj.get("ok") is False:
+        return 3
+    return 0
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="dalang", description=f"Dalang {VERSION}")
+    sp = ap.add_subparsers(dest="cmd", required=True)
+
+    sp.add_parser("init")
+    sp.add_parser("status")
+    sp.add_parser("doctor")
+    sp.add_parser("selftest")
+    sp.add_parser("acceptance")
+    sp.add_parser("postcheck")
+    a = sp.add_parser("arm"); a.add_argument("--force", action="store_true")
+    a = sp.add_parser("disarm"); a.add_argument("reason", nargs="?", default="")
+    a = sp.add_parser("hold"); a.add_argument("reason", nargs="?", default="")
+    sp.add_parser("unhold")
+    for nm in ("mandat", "mandate"):
+        mp = sp.add_parser(nm).add_subparsers(dest="mcmd", required=True)
+        a = mp.add_parser("start"); a.add_argument("file"); a.add_argument("--goal", default="")
+        a.add_argument("--acceptance", default="", help="perintah bukti akhir mandat (exit 0 = lulus)")
+        a = mp.add_parser("progress"); a.add_argument("note")
+        a.add_argument("--evidence", default="", help="perintah bukti yang dijalankan Dalang")
+        a.add_argument("--cwd", default="")
+        a = mp.add_parser("done"); a.add_argument("summary")
+        mp.add_parser("status")
+        mp.add_parser("show")
+    tp = sp.add_parser("task").add_subparsers(dest="tcmd", required=True)
+    a = tp.add_parser("add")
+    a.add_argument("id"); a.add_argument("--title", default=""); a.add_argument("--repo", required=True)
+    a.add_argument("--worktree", default=""); a.add_argument("--scope", action="append", default=[])
+    a.add_argument("--protected", action="append", default=[]); a.add_argument("--allow-push", action="store_true")
+    a.add_argument("--acceptance", required=True); a.add_argument("--after", action="append", default=[])
+    a.add_argument("--no-git", action="store_true"); a.add_argument("--base-sha", default="")
+    tp.add_parser("plan")
+    a = tp.add_parser("show"); a.add_argument("id")
+    a = tp.add_parser("done"); a.add_argument("id")
+    a = tp.add_parser("cancel"); a.add_argument("id"); a.add_argument("--reason", default="")
+    a = sp.add_parser("claim"); a.add_argument("session_id"); a.add_argument("--session-key", default="")
+
+    lp = sp.add_parser("lease").add_subparsers(dest="lcmd", required=True)
+    a = lp.add_parser("create")
+    a.add_argument("id"); a.add_argument("--repo", required=True); a.add_argument("--worktree", default="")
+    a.add_argument("--scope", action="append", default=[], help="glob relatif repo, bisa diulang")
+    a.add_argument("--protected", action="append", default=[])
+    a.add_argument("--allow-push", action="store_true")
+    a.add_argument("--acceptance", default="", help="perintah verifikasi; selesai = exit 0")
+    a.add_argument("--goal", default=""); a.add_argument("--base-sha", default="")
+    a.add_argument("--after", action="append", default=[], help="lease yang harus selesai dulu (bisa diulang)")
+    a = lp.add_parser("list"); a.add_argument("--all", action="store_true")
+    lp.add_parser("plan")
+    a = lp.add_parser("show"); a.add_argument("id")
+    for n in ("revoke", "release", "reissue", "reconcile"):
+        a = lp.add_parser(n); a.add_argument("id"); a.add_argument("--reason", default="")
+    a = lp.add_parser("bind"); a.add_argument("id"); a.add_argument("key")
+
+    a = sp.add_parser("brief"); a.add_argument("id")
+    a = sp.add_parser("integrate-check"); a.add_argument("id"); a.add_argument("--ref", default="HEAD")
+    a = sp.add_parser("verify"); a.add_argument("id")
+
+    a = sp.add_parser("incidents"); a.add_argument("--all", action="store_true")
+    a = sp.add_parser("ack"); a.add_argument("which"); a.add_argument("--close", action="store_true")
+    a = sp.add_parser("events"); a.add_argument("--limit", type=int, default=30); a.add_argument("--rule", default="")
+    a = sp.add_parser("fp"); a.add_argument("event_id", type=int); a.add_argument("--reason", default="")
+
+    pp = sp.add_parser("policy").add_subparsers(dest="pcmd", required=True)
+    pp.add_parser("show")
+    a = pp.add_parser("set-mode"); a.add_argument("rule"); a.add_argument("mode"); a.add_argument("--reason", default="")
+    a = pp.add_parser("promote-check"); a.add_argument("--apply", action="store_true")
+
+    sp.add_parser("tick")
+    sp.add_parser("context")
+
+    ns = ap.parse_args(argv)
+    c = ns.cmd
+    if c == "init":
+        return _p(commands.init())
+    if c == "status":
+        return _p(commands.status())
+    if c == "doctor":
+        d = commands.doctor()
+        _p(d)
+        return 0 if d["ok"] else 3
+    if c == "selftest":
+        return _p(commands.selftest())
+    if c == "acceptance":
+        return _p(commands.acceptance())
+    if c == "postcheck":
+        txt, ok = commands.postcheck()
+        print(txt)
+        return 0 if ok else 3
+    if c == "arm":
+        return _p(commands.arm(ns.force))
+    if c == "disarm":
+        return _p(commands.disarm(ns.reason))
+    if c == "hold":
+        return _p(commands.hold(ns.reason))
+    if c == "unhold":
+        r = commands.unhold(by="orchestrator")
+        _p(r)
+        return 0 if r["ok"] else 4
+    if c == "task":
+        from . import tasks as _t
+        tc = ns.tcmd
+        if tc == "add":
+            return _p(_t.add(ns.id, ns.title, ns.repo, ns.scope, worktree=ns.worktree, acceptance=ns.acceptance,
+                             after=ns.after, protected=ns.protected, allow_push=ns.allow_push, no_git=ns.no_git,
+                             base_sha=ns.base_sha))
+        if tc == "plan":
+            return _p({"ok": True, "tasks": _t.plan(), "why_idle": commands.why_idle()})
+        if tc == "show":
+            r = _t.get(ns.id)
+            return _p({"ok": bool(r), "task": r} if r else {"ok": False, "error": "tidak ada"})
+        if tc == "done":
+            return _p(_t.done(ns.id))
+        if tc == "cancel":
+            return _p(_t.cancel(ns.id, ns.reason))
+    if c in ("mandate", "mandat"):
+        m = ns.mcmd
+        if m == "start":
+            return _p(commands.mandate_start(ns.file, ns.goal, ns.acceptance))
+        if m == "progress":
+            return _p(commands.mandate_progress(ns.note, ns.evidence, ns.cwd))
+        if m == "done":
+            return _p(commands.mandate_done(ns.summary))
+        if ns.mcmd == "show":
+            m = commands.mandate_status().get("mandate") or {}
+            try:
+                txt = open(m.get("file") or "").read() if m.get("file") else ""
+            except Exception as e:
+                txt = f"(tidak bisa membaca file mandat: {e})"
+            return _p({"ok": bool(m), "mandate": m, "text": txt[:20000]})
+        return _p(commands.mandate_status())
+    if c == "claim":
+        return _p(commands.claim(ns.session_id, ns.session_key))
+    if c == "lease":
+        l = ns.lcmd
+        if l == "create":
+            return _p(commands.lease_create(ns.id, ns.repo, ns.scope, ns.worktree, ns.protected, ns.allow_push,
+                                            ns.acceptance, ns.goal, ns.base_sha, ns.after))
+        if l == "plan":
+            return _p(commands.lease_plan())
+        if l == "list":
+            return _p(commands.lease_list(ns.all))
+        if l == "show":
+            return _p(commands.lease_show(ns.id))
+        if l == "revoke":
+            return _p(commands.lease_revoke(ns.id, ns.reason))
+        if l == "release":
+            return _p(commands.lease_release(ns.id, ns.reason))
+        if l == "reissue":
+            return _p(commands.lease_reissue(ns.id, ns.reason))
+        if l == "reconcile":
+            return _p(commands.lease_reconcile(ns.id))
+        if l == "bind":
+            return _p(commands.bind(ns.id, ns.key))
+    if c == "brief":
+        r = commands.brief(ns.id)
+        if r["ok"]:
+            print(r["text"])
+            return 0
+        return _p(r)
+    if c == "integrate-check":
+        return _p(commands.integrate_check(ns.id, ns.ref))
+    if c == "verify":
+        return _p(commands.verify(ns.id))
+    if c == "incidents":
+        return _p(commands.incidents(not ns.all))
+    if c == "ack":
+        return _p(commands.ack(ns.which, ns.close))
+    if c == "events":
+        return _p(commands.events(ns.limit, ns.rule))
+    if c == "fp":
+        return _p(commands.mark_fp(ns.event_id, ns.reason))
+    if c == "policy":
+        if ns.pcmd == "show":
+            from . import policy as pm
+            return _p(pm.load_policy())
+        if ns.pcmd == "set-mode":
+            return _p(commands.set_mode(ns.rule, ns.mode, ns.reason))
+        if ns.pcmd == "promote-check":
+            return _p(commands.promotion_check(apply=ns.apply))
+    if c == "tick":
+        out = tick.run()
+        if out:
+            print(out)
+        return 0
+    if c == "context":
+        from .engine import Engine
+        print(Engine().pending_context(mark=False))
+        return 0
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

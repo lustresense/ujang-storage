@@ -1,0 +1,304 @@
+model:
+  api_key: ${HERMES_CUSTOM_100_115_156_202_20128_API_KEY}
+  api_mode: chat_completions
+  base_url: http://100.115.156.202:20128/v1
+  default: ag/gemini-3.8-flash-high
+  provider: custom:9Router
+fallback_providers:
+  - base_url: http://100.115.156.202:20128/v1
+    key_env: HERMES_CUSTOM_100_115_156_202_20128_API_KEY
+    model: ag/gemini-3.8-flash-high
+    provider: custom
+agent:
+  max_turns: 500
+  reasoning_effort: high
+auxiliary:
+  goal_judge:
+    provider: custom
+    model: ag/gemini-3.8-flash-high
+    base_url: http://100.115.156.202:20128/v1
+    api_key: ${HERMES_CUSTOM_100_115_156_202_20128_API_KEY}
+display:
+  platforms:
+    telegram:
+      busy_ack_detail: true
+      cleanup_progress: false
+      interim_assistant_messages: true
+      long_running_notifications: true
+      notifications: all
+      tool_progress: all
+      tool_progress_grouping: accumulate
+stt:
+  enabled: false
+  language: id
+delegation:
+  model: worker
+  provider: custom:9Router
+  base_url: http://100.115.156.202:20128/v1
+  api_key: ${HERMES_CUSTOM_100_115_156_202_20128_API_KEY}
+  max_iterations: 30
+  max_concurrent_children: 3
+command_allowlist:
+  - delete in root path
+  - recursive delete
+  - pipe decoded content to shell (possible command obfuscation)
+  - 'docker with daemon redirect (--context: alternate daemon)'
+  - execute_code
+  - script execution via heredoc
+  - script execution via -e/-c flag
+model_catalog:
+  excluded_providers:
+    - openrouter
+    - opencode-free
+    - moa
+gateway:
+  multiplex_profiles: false
+onboarding:
+  seen:
+    busy_input_prompt: true
+    tool_progress_prompt: true
+_config_version: 38
+custom_providers:
+  - api_mode: chat_completions
+    base_url: http://100.115.156.202:20128/v1
+    discover_models: true
+    key_env: HERMES_CUSTOM_100_115_156_202_20128_API_KEY
+    model: cx/gpt-5.6-terra
+    models:
+      worker: {}
+      advisor-or-reviewer: {}
+      nemotron: {}
+      ag/gemini-4-argon-high: {}
+      ag/gemini-3.8-flash-high: {}
+      ag/gemini-3.8-flash-medium: {}
+      ag/gemini-3.8-flash-low: {}
+      ag/gemini-3.8-flash: {}
+      ag/gemini-3.7-flash-high: {}
+      ag/gemini-3.7-flash-medium: {}
+      ag/gemini-3.7-flash-low: {}
+      ag/gemini-3.6-flash-high: {}
+      ag/gemini-3.6-flash-medium: {}
+      ag/gemini-3.6-flash-low: {}
+      ag/gemini-3.1-pro-high: {}
+      ag/gemini-pro-agent: {}
+      ag/gemini-3.1-pro-low: {}
+      ag/claude-sonnet-5-5-high: {}
+      ag/claude-sonnet-5-5-medium: {}
+      ag/claude-sonnet-5-5-low: {}
+      ag/claude-sonnet-5-5: {}
+      ag/claude-opus-5-5-high: {}
+      ag/claude-opus-5-5-medium: {}
+      ag/claude-opus-5-5-low: {}
+      ag/claude-opus-5-5: {}
+      ag/claude-sonnet-4-6: {}
+      ag/claude-opus-4-6-thinking: {}
+      ag/gpt-oss-120b-medium: {}
+      xkiro/google/gemini-3.6-flash: {}
+      xkiro/anthropic/claude-fable-5-1: {}
+      xkiro/openai/gpt-6.1-sol: {}
+      xkiro/x-ai/grok-4.5: {}
+      xkiro/mistralai/ministral-14b: {}
+      xkiro/anthropic/claude-opus-4.8: {}
+      xkiro/x-ai/grok-4.7: {}
+      xkiro/anthropic/claude-haiku-5.5: {}
+      xkiro/anthropic/claude-sonnet-5.5: {}
+      xkiro/anthropic/claude-opus-5: {}
+      xkiro/minimax/minimax-m3: {}
+      xkiro/minimax/minimax-m2.7: {}
+      xkiro/minimax/minimax-m2.7-highspeed: {}
+      xkiro/deepseek/deepseek-v4-pro-0813: {}
+      xkiro/openai/gpt-6-astra: {}
+      xkiro/openai/gpt-6-sol: {}
+      xkiro/anthropic/claude-opus-4.5: {}
+      xkiro/anthropic/claude-sonnet-4.6: {}
+      xkiro/deepseek/deepseek-v4.1-flash: {}
+      xkiro/tencent/hy4-preview: {}
+      xkiro/anthropic/claude-haiku-4.5: {}
+      xkiro/tencent/hy3-preview: {}
+      xkiro/google/gemini-3.8-flash: {}
+      xkiro/moonshotai/kimi-k2.8-preview-agent: {}
+      xkiro/qwen/qwen-plus-2025-07-28:free: {}
+      xkiro/qwen/qwen3-vl-plus:free: {}
+      xkiro/google/gemini-3.7-flash: {}
+      xkiro/x-ai/grok-4.6: {}
+      xkiro/sensenova/sensenova-6.8-flash-lite: {}
+      xkiro/cohere/north-mini-code: {}
+      xkiro/cohere/command-a: {}
+      xkiro/cohere/command-r-08-2024: {}
+      xkiro/cohere/aya-vision-32b: {}
+      xkiro/cohere/tiny-aya-global: {}
+      xkiro/cohere/command-r-plus-08-2024: {}
+      xkiro/cohere/aya-expanse-32b: {}
+      xkiro/mistralai/ministral-3b: {}
+      xkiro/anthropic/claude-sonnet-4: {}
+      xkiro/cohere/tiny-aya-earth: {}
+      xkiro/cohere/tiny-aya-fire: {}
+      xkiro/openai/gpt-5.6-terra: {}
+      xkiro/cohere/command-a-plus: {}
+      xkiro/openai/gpt-5.4-mini: {}
+      xkiro/anthropic/claude-opus-4.6: {}
+      xkiro/openai/gpt-6-luna: {}
+      xkiro/google/gemini-3.5-flash: {}
+      xkiro/anthropic/claude-sonnet-4.5: {}
+      xkiro/google/gemini-3.1-pro: {}
+      xkiro/anthropic/claude-fable-5: {}
+      xkiro/openai/gpt-5.6-luna: {}
+      xkiro/anthropic/claude-sonnet-5: {}
+      xkiro/google/gemini-2.5-flash: {}
+      xkiro/mistralai/mistral-large-4-0: {}
+      xkiro/moonshotai/kimi-k3-agent: {}
+      xkiro/mistralai/mistral-large-2512: {}
+      xkiro/nvidia/nemotron-3-super: {}
+      xkiro/mistralai/mistral-medium-3.5: {}
+      xkiro/openai/gpt-5.5: {}
+      xkiro/mistralai/mistral-small-2603: {}
+      xkiro/openai/gpt-5.4: {}
+      xkiro/mistralai/devstral-medium: {}
+      xkiro/anthropic/claude-opus-5.5: {}
+      xkiro/mistralai/codestral-2508: {}
+      xkiro/cohere/command-a-translate: {}
+      xkiro/google/gemini-3-flash: {}
+      xkiro/minimax/minimax-m2.5: {}
+      xkiro/minimax/minimax-m2.1: {}
+      xkiro/mistralai/ministral-8b: {}
+      xkiro/qwen/qwen3-omni-flash:free: {}
+      xkiro/xiaomi/mimo-v2.6-pro: {}
+      xkiro/google/gemini-2.5-pro: {}
+      xkiro/deepseek/deepseek-v4-flash-0731: {}
+      xkiro/xiaomi/mimo-v2.6-flash: {}
+      xkiro/anthropic/claude-opus-4.7: {}
+      xkiro/minimax/minimax-m2.5-highspeed: {}
+      xkiro/minimax/minimax-m2.1-highspeed: {}
+      xkiro/minimax/minimax-m2: {}
+      xkiro/xiaomi/mimo-v2.5: {}
+      xkiro/tencent/hy3: {}
+      xkiro/qwen/qwen3.6-plus:free: {}
+      xkiro/qwen/qwen3.7-max:free: {}
+      xkiro/meituan/longcat-2.0: {}
+      xkiro/meituan/longcat-2.5-preview:free: {}
+      xkiro/stealth/space-bunny-alpha:free: {}
+      xkiro/openai/gpt-5.6-sol: {}
+      xkiro/qwen/qwen3.7-plus:free: {}
+      xkiro/nvidia/nemotron-3-ultra: {}
+      xkiro/stealth/big-pickle: {}
+      xkiro/qwen/qwen3.5-omni-flash:free: {}
+      xkiro/cohere/command-r7b-12-2024: {}
+      xkiro/nvidia/nemotron-3-nano-omni: {}
+      xkiro/qwen/qwen3.8-max:free: {}
+      xkiro/qwen/qwen3.8-omni-flash:free: {}
+      xkiro/qwen/qwen3.7-flash:free: {}
+      xkiro/qwen/qwen3.6-max-preview:free: {}
+      xkiro/qwen/qwen3-coder-plus:free: {}
+      xkiro/cohere/north-small-translate: {}
+      xkiro/qwen/qwen3.6-27b:free: {}
+      xkiro/qwen/qwen3.5-plus:free: {}
+      xkiro/cohere/command-a-vision: {}
+      xkiro/cohere/command-a-reasoning: {}
+      xkiro/qwen/qwen3.5-omni-plus:free: {}
+      xkiro/qwen/qwen3.6-35b-a3b:free: {}
+      xkiro/qwen/qwen3.5-flash:free: {}
+      xkiro/cohere/tiny-aya-water: {}
+      xkiro/qwen/qwen3.5-397b-a17b:free: {}
+      xkiro/qwen/qwen3-max:free: {}
+      xkiro/deepseek/deepseek-v4.1-flash:free: {}
+      xkiro/deepseek/deepseek-v4-pro: {}
+      openrouter/typesafe/jev-1.13: {}
+      openrouter/nvidia/nemotron-3-ultra-550b-a55b:free: {}
+      ollama/gpt-oss:120b: {}
+      ollama/kimi-k2.5: {}
+      ollama/glm-5: {}
+      ollama/minimax-m2.5: {}
+      ollama/glm-4.7-flash: {}
+      ollama/qwen3.5: {}
+      ollama/minimax-m3: {}
+      ollama/deepseek-v4.1-flash:cloud: {}
+      ollama/nemotron-3-nano:30b: {}
+      cx/gpt-6.1-sol: {}
+      cx/gpt-6-astra: {}
+      cx/gpt-6-astra[1m]: {}
+      cx/gpt-6-sol: {}
+      cx/gpt-6-sol[1m]: {}
+      cx/gpt-6-luna: {}
+      cx/gpt-6-luna[1m]: {}
+      cx/gpt-5.6-sol: {}
+      cx/gpt-5.6-sol[1m]: {}
+      cx/gpt-5.6-sol-review: {}
+      cx/gpt-5.6-terra: {}
+      cx/gpt-5.6-terra[1m]: {}
+      cx/gpt-5.6-terra-review: {}
+      cx/gpt-5.6-luna: {}
+      cx/gpt-5.6-luna[1m]: {}
+      cx/gpt-5.6-luna-review: {}
+      cx/gpt-daybreak-blue-latest: {}
+      cx/gpt-reserve: {}
+      cx/codex-auto-review: {}
+      cx/gpt-5.6-luna-max: {}
+      cx/gpt-6-astra(high): {}
+      nvidia/nemotron-3-ultra-550b-a55b: {}
+      nvidia/parakeet-ctc-1.1b-asr: {}
+      nvidia/deepseek-ai/deepseek-v4.1-flash: {}
+      nvidia/z-ai/glm-5.3: {}
+      nvidia/openai/gpt-oss-20b: {}
+      nvidia/z-ai/glm-5-3-flash: {}
+      mmf/mimo-auto: {}
+      oc/muse-spark-1.2-contributor-free: {}
+      oc/muse-spark-1.3-contributor-free: {}
+      oc/union-alpha: {}
+      oc/jev-1.13-free: {}
+      oc/nemotron-3-ultra-free: {}
+      oc/mimo-v2.6-flash-free: {}
+    name: 9Router
+    models_discovered: true
+fallbacks:
+  - api_key: ${HERMES_CUSTOM_100_115_156_202_20128_API_KEY}
+    base_url: http://100.115.156.202:20128/v1
+    model: ag/gemini-3.8-flash-high
+    provider: custom:9Router
+model_aliases:
+  astra:
+    api_key: ${HERMES_CUSTOM_100_115_156_202_20128_API_KEY}
+    base_url: http://100.115.156.202:20128/v1
+    model: cx/gpt-6-astra
+    provider: custom:9Router
+  astra-high:
+    api_key: ${HERMES_CUSTOM_100_115_156_202_20128_API_KEY}
+    base_url: http://100.115.156.202:20128/v1
+    model: cx/gpt-6-astra(high)
+    provider: custom:9Router
+  flash38:
+    api_key: ${HERMES_CUSTOM_100_115_156_202_20128_API_KEY}
+    base_url: http://100.115.156.202:20128/v1
+    model: ag/gemini-3.8-flash-high
+    provider: custom:9Router
+  luna:
+    api_key: ${HERMES_CUSTOM_100_115_156_202_20128_API_KEY}
+    base_url: http://100.115.156.202:20128/v1
+    model: cx/gpt-5.6-luna
+    provider: custom:9Router
+  luna-max:
+    api_key: ${HERMES_CUSTOM_100_115_156_202_20128_API_KEY}
+    base_url: http://100.115.156.202:20128/v1
+    model: cx/gpt-5.6-luna-max
+    provider: custom:9Router
+  terra:
+    api_key: ${HERMES_CUSTOM_100_115_156_202_20128_API_KEY}
+    base_url: http://100.115.156.202:20128/v1
+    model: cx/gpt-5.6-terra
+    provider: custom:9Router
+plugins:
+  enabled:
+    - telegram_kanban
+  disabled: []
+  entries:
+    telegram_kanban:
+      allow_tool_override: false
+mcp_servers:
+  canopi:
+    command: /home/agentops/tools/canoPi-kanban/.venv/bin/python3
+    args:
+      - /home/agentops/tools/canoPi-kanban/integrations/mcp_stdio.py
+    env:
+      CANOPI_URL: http://127.0.0.1:9300
+      CANOPI_AGENT_TOKEN: cnpi_agent_icN4A9xD1BEP6_wLjDZVluFQIqVIbk2j9Zo2YceIa0WleSm_BD8
+      CANOPI_INSTALLATION_ID: ujang-server-vm111
+    enabled: true

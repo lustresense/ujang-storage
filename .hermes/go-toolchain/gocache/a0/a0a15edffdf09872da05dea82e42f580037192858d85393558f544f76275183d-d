@@ -1,0 +1,502 @@
+//line /home/agentops/.hermes/agy-tg/internal/router/live_usage.go:1:1
+package router; import _cover_atomic_ "sync/atomic"
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"os"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"agy-tg/internal/config"
+	"agy-tg/internal/state"
+	"agy-tg/internal/telegram"
+)
+
+const (
+	liveUsageKVKey          = "live_usage_targets_v1"
+	defaultUsagePollPeriod  = 10 * time.Second
+	defaultUsageIdleTimeout = 30 * time.Minute
+	telegramEditMaxAge      = 47*time.Hour + 50*time.Minute
+)
+
+type liveUsageTarget struct {
+	Chat            string `json:"chat"`
+	Thread          string `json:"thread"`
+	MessageID       int64  `json:"message_id"`
+	CreatedUnix     int64  `json:"created_unix"`
+	LastActiveUnix  int64  `json:"last_active_unix"`
+	LastRaw         string `json:"last_raw,omitempty"`
+	LastFingerprint string `json:"last_fp,omitempty"`
+	LastText        string `json:"last_text,omitempty"`
+}
+
+func usageTargetKey(chat, thread string) string {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__38[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__38[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__38[2], 38) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__38[3], 1);
+	return chat + ":" + thread
+}
+
+// LiveUsageManager maintains auto-refreshing diff-only `/agy usage` bubbles
+// in Telegram for both standalone (`serve`) and socket (`serve-socket`) modes.
+type LiveUsageManager struct {
+	cfg          config.Config
+	store        *state.Store
+	sender       telegram.Sender
+	pollInterval time.Duration
+	idleTTL      time.Duration
+	maxMsgAge    time.Duration
+	nowFn        func() time.Time
+	busyFn       func() bool
+
+	mu      sync.Mutex
+	targets map[string]*liveUsageTarget
+	wakeCh  chan struct{}
+}
+
+func envDurationSeconds(name string, fallback time.Duration) time.Duration {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__39[0], 4) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__39[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__39[2], 39) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__39[3], 1);
+	if raw := strings.TrimSpace(os.Getenv(name)); raw != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__39[5], 1);
+		if n, err := strconv.Atoi(raw); err == nil && n > 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__39[6], 1);
+			return time.Duration(n) * time.Second
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__39[4], 1);return fallback
+}
+
+func envDurationMinutes(name string, fallback time.Duration) time.Duration {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__40[0], 4) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__40[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__40[2], 40) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__40[3], 1);
+	if raw := strings.TrimSpace(os.Getenv(name)); raw != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__40[5], 1);
+		if n, err := strconv.Atoi(raw); err == nil && n > 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__40[6], 1);
+			return time.Duration(n) * time.Minute
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__40[4], 1);return fallback
+}
+
+// NewLiveUsageManager initializes a LiveUsageManager and restores persisted targets from SQLite.
+func NewLiveUsageManager(cfg config.Config, store *state.Store, sender telegram.Sender) *LiveUsageManager {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__41[0], 2) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__41[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__41[2], 41) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__41[3], 1);
+	m := &LiveUsageManager{
+		cfg:          cfg,
+		store:        store,
+		sender:       sender,
+		pollInterval: envDurationSeconds("AGY_TG_USAGE_POLL_SEC", defaultUsagePollPeriod),
+		idleTTL:      envDurationMinutes("AGY_TG_USAGE_IDLE_MIN", defaultUsageIdleTimeout),
+		maxMsgAge:    telegramEditMaxAge,
+		nowFn:        time.Now,
+		targets:      make(map[string]*liveUsageTarget),
+		wakeCh:       make(chan struct{}, 1),
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__41[4], 1);m.load()
+	return m
+}
+
+// SetBusyFn configures an optional predicate that pauses polling edits while a turn streams.
+func (m *LiveUsageManager) SetBusyFn(fn func() bool) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__42[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__42[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__42[2], 42) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__42[3], 1);
+	m.mu.Lock()
+	m.busyFn = fn
+	m.mu.Unlock()
+}
+
+// SetSender updates the Telegram sender used for live usage updates.
+func (m *LiveUsageManager) SetSender(s telegram.Sender) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__43[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__43[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__43[2], 43) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__43[3], 1);
+	m.mu.Lock()
+	m.sender = s
+	m.mu.Unlock()
+}
+
+// SetTestControls overrides poll interval, idle timeout, and clock function in unit tests.
+func (m *LiveUsageManager) SetTestControls(pollInterval, idleTTL time.Duration, nowFn func() time.Time) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__44[0], 7) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__44[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__44[2], 44) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__44[3], 1);
+	m.mu.Lock()
+	if pollInterval > 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__44[7], 1);
+		m.pollInterval = pollInterval
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__44[4], 1);if idleTTL > 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__44[8], 1);
+		m.idleTTL = idleTTL
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__44[5], 1);if nowFn != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__44[9], 1);
+		m.nowFn = nowFn
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__44[6], 1);m.mu.Unlock()
+}
+
+func (m *LiveUsageManager) load() {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__45[0], 12) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__45[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__45[2], 45) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[3], 1);
+	if m.store == nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[7], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[4], 1);raw, err := m.store.GetKV(liveUsageKVKey)
+	if err != nil || strings.TrimSpace(raw) == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[8], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[5], 1);var saved []*liveUsageTarget
+	if err := json.Unmarshal([]byte(raw), &saved); err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[9], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[6], 1);now := m.nowFn()
+	for _, t := range saved {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[10], 1);
+		if t == nil || t.Chat == "" || t.MessageID <= 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[13], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[11], 1);if now.Sub(time.Unix(t.CreatedUnix, 0)) >= m.maxMsgAge {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[14], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[12], 1);k := usageTargetKey(t.Chat, t.Thread)
+		m.targets[k] = t
+	}
+}
+
+// saveLocked persists m.targets to SQLite kv; caller must hold m.mu.
+func (m *LiveUsageManager) saveLocked() {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__46[0], 7) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__46[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__46[2], 46) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[3], 1);
+	if m.store == nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[7], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[4], 1);list := make([]*liveUsageTarget, 0, len(m.targets))
+	for _, t := range m.targets {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[8], 1);
+		copyVal := *t
+		list = append(list, &copyVal)
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[5], 1);b, err := json.Marshal(list)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[9], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[6], 1);_ = m.store.SetKV(liveUsageKVKey, string(b))
+}
+
+func (m *LiveUsageManager) currentSender() telegram.Sender {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__47[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__47[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__47[2], 47) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__47[3], 1);
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.sender
+}
+
+// HasTargets reports whether any topic currently has an active live usage bubble.
+func (m *LiveUsageManager) HasTargets() bool {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__48[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__48[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__48[2], 48) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__48[3], 1);
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return len(m.targets) > 0
+}
+
+func (m *LiveUsageManager) activeFooter(now time.Time) string {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__49[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__49[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__49[2], 49) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__49[3], 1);
+	return fmt.Sprintf("🟢 *Live · %s*", FormatWIBClockSec(now))
+}
+
+func (m *LiveUsageManager) retiredFooter(reason string, now time.Time) string {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__50[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__50[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__50[2], 50) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__50[3], 1);
+	return fmt.Sprintf("⚪ *%s · %s*", reason, FormatWIBClock(now))
+}
+
+func formatUsageSnapshotBestEffort(raw string, now time.Time, footer string) string {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__51[0], 4) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__51[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__51[2], 51) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__51[3], 1);
+	if strings.TrimSpace(raw) != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__51[5], 1);
+		if txt, err := FormatLiveUsageOutput([]byte(raw), now, footer); err == nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__51[6], 1);
+			return txt
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__51[4], 1);return ""
+}
+
+func isPermanentEditErr(err error) bool {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__52[0], 6) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__52[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__52[2], 52) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__52[3], 1);
+	if err == nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__52[6], 1);
+		return false
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__52[4], 1);low := strings.ToLower(err.Error())
+	for _, marker := range []string{
+		"message to edit not found",
+		"message_id_invalid",
+		"message can't be edited",
+		"chat not found",
+		"message identifier is not specified",
+	} {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__52[7], 1);
+		if strings.Contains(low, marker) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__52[8], 1);
+			return true
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__52[5], 1);return false
+}
+
+// Trigger handles `/agy usage` and `/agy usage off`.
+// When handledDirectly is true, the Go daemon already sent the live Telegram bubble directly.
+func (m *LiveUsageManager) Trigger(ctx context.Context, chat, thread, arg string) (handledDirectly bool, replyText string, err error) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__53[0], 23) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__53[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__53[2], 53) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[3], 1);
+	trimmed := strings.ToLower(strings.TrimSpace(arg))
+	if trimmed == "off" || trimmed == "stop" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[15], 1);
+		m.stopTopic(ctx, chat, thread)
+		return false, "Live /agy usage dihentikan di topic ini.", nil
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[4], 1);if trimmed != "" && trimmed != "on" && trimmed != "live" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[16], 1);
+		return false, "Pakai `/agy usage` untuk mulai live atau `/agy usage off` untuk berhenti.", nil
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[5], 1);rawBytes, err := FetchUsageRaw(ctx, m.cfg.AgyBinary, m.cfg.HomeDir)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[17], 1);
+		return false, "", err
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[6], 1);m.mu.Lock()
+	now := m.nowFn()
+	sender := m.sender
+	m.mu.Unlock()
+	if sender == nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[18], 1);
+		txt, fmtErr := FormatUsageOutput(rawBytes, now)
+		return false, txt, fmtErr
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[7], 1);footer := m.activeFooter(now)
+	liveText, fmtErr := FormatLiveUsageOutput(rawBytes, now, footer)
+	if fmtErr != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[19], 1);
+		return false, "", fmtErr
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[8], 1);msgID, sendErr := sender.SendMessage(ctx, chat, thread, liveText, true, true)
+	if sendErr != nil || msgID <= 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[20], 1);
+		log.Printf("live_usage direct send failed (%v); falling back to plain text", sendErr)
+		plain, pErr := FormatUsageOutput(rawBytes, now)
+		if pErr != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[22], 1);
+			return false, "", pErr
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[21], 1);return false, plain, nil
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[9], 1);key := usageTargetKey(chat, thread)
+	var oldTarget *liveUsageTarget
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[10], 1);m.mu.Lock()
+	if prev, ok := m.targets[key]; ok && prev != nil && prev.MessageID != msgID {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[23], 1);
+		copyOld := *prev
+		oldTarget = &copyOld
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[11], 1);m.targets[key] = &liveUsageTarget{
+		Chat:            chat,
+		Thread:          thread,
+		MessageID:       msgID,
+		CreatedUnix:     now.Unix(),
+		LastActiveUnix:  now.Unix(),
+		LastRaw:         string(rawBytes),
+		LastFingerprint: UsageFingerprint(rawBytes),
+		LastText:        liveText,
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[12], 1);m.saveLocked()
+	m.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[13], 1);if oldTarget != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[24], 1);
+		if snap := formatUsageSnapshotBestEffort(oldTarget.LastRaw, now, m.retiredFooter("Snapshot digantikan", now)); snap != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[25], 1);
+			ectx, cancel := context.WithTimeout(ctx, 10*time.Second)
+			_ = sender.EditMessage(ectx, oldTarget.Chat, oldTarget.MessageID, snap, true)
+			cancel()
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[14], 1);log.Printf("live_usage started chat=%s thread=%s msg_id=%d", chat, thread, msgID)
+	return true, "", nil
+}
+
+func (m *LiveUsageManager) stopTopic(ctx context.Context, chat, thread string) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__54[0], 6) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__54[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__54[2], 54) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__54[3], 1);
+	key := usageTargetKey(chat, thread)
+	m.mu.Lock()
+	old := m.targets[key]
+	if old != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__54[6], 1);
+		delete(m.targets, key)
+		m.saveLocked()
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__54[4], 1);sender := m.sender
+	now := m.nowFn()
+	m.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__54[5], 1);if old != nil && sender != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__54[7], 1);
+		if snap := formatUsageSnapshotBestEffort(old.LastRaw, now, m.retiredFooter("Live dimatikan", now)); snap != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__54[8], 1);
+			ectx, cancel := context.WithTimeout(ctx, 10*time.Second)
+			_ = sender.EditMessage(ectx, old.Chat, old.MessageID, snap, true)
+			cancel()
+		}
+	}
+}
+
+// RecordActivityAndWake extends the idle window of an active topic usage bubble and optionally
+// wakes the background fetcher immediately (e.g. right after an AGY turn finishes).
+func (m *LiveUsageManager) RecordActivityAndWake(chat, thread string, wake bool) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__55[0], 9) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__55[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__55[2], 55) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__55[3], 1);
+	key := usageTargetKey(chat, thread)
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__55[4], 1);m.mu.Lock()
+	now := m.nowFn().Unix()
+	if t, ok := m.targets[key]; ok && t != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__55[7], 1);
+		if now-t.LastActiveUnix >= 5 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__55[8], 1);
+			t.LastActiveUnix = now
+			m.saveLocked()
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__55[5], 1);hasAny := len(m.targets) > 0
+	m.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__55[6], 1);if wake && hasAny {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__55[9], 1);
+		select {
+		case m.wakeCh <- struct{}{}:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__55[10], 1);
+		default:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__55[11], 1);
+		}
+	}
+}
+
+// RunLoop polls active live usage targets until ctx is canceled.
+func (m *LiveUsageManager) RunLoop(ctx context.Context) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__56[0], 10) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__56[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__56[2], 56) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__56[3], 1);
+	m.mu.Lock()
+	period := m.pollInterval
+	m.mu.Unlock()
+	if period <= 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__56[6], 1);
+		period = defaultUsagePollPeriod
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__56[4], 1);ticker := time.NewTicker(period)
+	defer ticker.Stop()
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__56[5], 1);for {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__56[7], 1);
+		select {
+		case <-ctx.Done():_cover_atomic_.AddUint32(&goCover_4563a3cb104d__56[8], 1);
+			return
+		case <-ticker.C:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__56[9], 1);
+			m.mu.Lock()
+			busyFn := m.busyFn
+			m.mu.Unlock()
+			if busyFn != nil && busyFn() {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__56[12], 1);
+				continue
+			}
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__56[10], 1);m.TickOnce(ctx)
+		case <-m.wakeCh:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__56[11], 1);
+			m.TickOnce(ctx)
+		}
+	}
+}
+
+// TickOnce evaluates expiry/idle states and refreshes changed live usage bubbles once.
+func (m *LiveUsageManager) TickOnce(ctx context.Context) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__57[0], 48) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__57[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__57[2], 57) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[3], 1);
+	sender := m.currentSender()
+	if sender == nil || !m.HasTargets() || ctx.Err() != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[15], 1);
+		return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[4], 1);m.mu.Lock()
+	now := m.nowFn()
+	idleTTL := m.idleTTL
+	maxMsgAge := m.maxMsgAge
+	type retiredItem struct {
+		target liveUsageTarget
+		footer string
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[5], 1);var retired []retiredItem
+	var active []liveUsageTarget
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[6], 1);changed := false
+	for k, t := range m.targets {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[16], 1);
+		if t == nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[18], 1);
+			delete(m.targets, k)
+			changed = true
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[17], 1);createdAt := time.Unix(t.CreatedUnix, 0)
+		lastActive := time.Unix(t.LastActiveUnix, 0)
+		switch {
+		case now.Sub(createdAt) >= maxMsgAge:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[19], 1);
+			retired = append(retired, retiredItem{
+				target: *t,
+				footer: fmt.Sprintf("⏹ *Live selesai (batas edit 48 jam) · %s*", FormatWIBClock(now)),
+			})
+			delete(m.targets, k)
+			changed = true
+		case now.Sub(lastActive) >= idleTTL:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[20], 1);
+			mins := int(idleTTL.Minutes())
+			retired = append(retired, retiredItem{
+				target: *t,
+				footer: fmt.Sprintf("⏸ *Live dijeda (idle %d mnt · ketik /agy usage untuk lanjut) · %s*", mins, FormatWIBClock(now)),
+			})
+			delete(m.targets, k)
+			changed = true
+		default:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[21], 1);
+			active = append(active, *t)
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[7], 1);if changed {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[22], 1);
+		m.saveLocked()
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[8], 1);m.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[9], 1);for _, item := range retired {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[23], 1);
+		if ctx.Err() != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[25], 1);
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[24], 1);if snap := formatUsageSnapshotBestEffort(item.target.LastRaw, now, item.footer); snap != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[26], 1);
+			ectx, cancel := context.WithTimeout(ctx, 10*time.Second)
+			_ = sender.EditMessage(ectx, item.target.Chat, item.target.MessageID, snap, true)
+			cancel()
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[10], 1);if len(active) == 0 || ctx.Err() != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[27], 1);
+		return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[11], 1);rawBytes, err := FetchUsageRaw(ctx, m.cfg.AgyBinary, m.cfg.HomeDir)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[28], 1);
+		log.Printf("live_usage refresh skipped: %v", err)
+		return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[12], 1);m.mu.Lock()
+	fetchNow := m.nowFn()
+	m.mu.Unlock()
+	fp := UsageFingerprint(rawBytes)
+	if strings.TrimSpace(fp) == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[29], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[13], 1);newText, err := FormatLiveUsageOutput(rawBytes, fetchNow, m.activeFooter(fetchNow))
+	if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[30], 1);
+		return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[14], 1);rawStr := string(rawBytes)
+	for _, snap := range active {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[31], 1);
+		if ctx.Err() != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[42], 1);
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[32], 1);key := usageTargetKey(snap.Chat, snap.Thread)
+
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[33], 1);m.mu.Lock()
+		cur := m.targets[key]
+		if cur == nil || cur.MessageID != snap.MessageID {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[43], 1);
+			m.mu.Unlock()
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[34], 1);if fp != "" && fp != cur.LastFingerprint {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[44], 1);
+			cur.LastActiveUnix = fetchNow.Unix()
+			m.saveLocked()
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[35], 1);needEdit := newText != cur.LastText
+		m.mu.Unlock()
+
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[36], 1);if !needEdit {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[45], 1);
+			continue
+		}
+
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[37], 1);ectx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		editErr := sender.EditMessage(ectx, snap.Chat, snap.MessageID, newText, true)
+		cancel()
+
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[38], 1);if isPermanentEditErr(editErr) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[46], 1);
+			log.Printf("live_usage dropping uneditable bubble chat=%s thread=%s msg_id=%d err=%v", snap.Chat, snap.Thread, snap.MessageID, editErr)
+			m.mu.Lock()
+			if cur2 := m.targets[key]; cur2 != nil && cur2.MessageID == snap.MessageID {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[48], 1);
+				delete(m.targets, key)
+				m.saveLocked()
+			}
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[47], 1);m.mu.Unlock()
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[39], 1);if editErr != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[49], 1);
+			log.Printf("live_usage edit failed chat=%s thread=%s msg_id=%d err=%v", snap.Chat, snap.Thread, snap.MessageID, editErr)
+			continue
+		}
+
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[40], 1);m.mu.Lock()
+		if cur2 := m.targets[key]; cur2 != nil && cur2.MessageID == snap.MessageID {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[50], 1);
+			cur2.LastRaw = rawStr
+			cur2.LastFingerprint = fp
+			cur2.LastText = newText
+			m.saveLocked()
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__57[41], 1);m.mu.Unlock()
+	}
+}
+
+var _ = _cover_atomic_.LoadUint32

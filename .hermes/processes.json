@@ -1,0 +1,24 @@
+[
+  {
+    "session_id": "proc_bfc24454dc75",
+    "command": "set -eu\nSRC=/home/agentops/.hermes\nDST=/home/agentops/.hermes/cache/hermes-github-export/clone/.hermes\nmkdir -p \"$DST\"\nrsync -a --human-readable --info=progress2 --exclude='/cache/' --exclude='/.env' --exclude='/auth.json' --exclude='/kanban_dashboard_auth.json' --exclude='/sessions/request_dump_*' \"$SRC/\" \"$DST/\"",
+    "pid": 21891,
+    "pid_scope": "host",
+    "host_start_time": 173694,
+    "systemd_unit": "hermes-worker-proc_bfc24454dc75.scope",
+    "cwd": "/tmp",
+    "started_at": 1797691677.016414,
+    "task_id": "session:agent:main:telegram:group:-1004325835124:1",
+    "session_key": "agent:main:telegram:group:-1004325835124:1",
+    "watcher_platform": "",
+    "watcher_chat_id": "",
+    "watcher_user_id": "",
+    "watcher_user_name": "",
+    "watcher_thread_id": "",
+    "watcher_message_id": "",
+    "watcher_interval": 0,
+    "parent_session_id": "",
+    "notify_on_complete": false,
+    "watch_patterns": []
+  }
+]

@@ -1,0 +1,809 @@
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+Udin is assigned the implementation of the drag interaction and GSAP logic for the child task. The task's lifecycle transition necessitates a structured handoff with summary and metadata, adhering to the Kanban rule of not including secrets or raw PII. This requires inspecting listed child IDs via task-specific `kanban_show()` calls before choosing the terminal action.
+
+
+Udin is assigned the implementation of the drag interaction and GSAP logic for the child task. The task's lifecycle transition necessitates a structured handoff with summary and metadata, adhering to the Kanban rule of not including secrets or raw PII. This requires inspecting listed child IDs via task-specific `kanban_show()` calls before choosing the terminal action.
+
+
+Inspecting `src/domain/levels.ts` and the `app` to understand the existing level data structure and how the UI component will integrate. Considering how to represent the three hanging ribbons, notches, and washi tape visually, ensuring proper styling for the active and locked level states. The goal is to accurately reflect the design across both desktop and mobile views.
+
+
+Inspecting `src/domain/levels.ts` and the `app` to understand the existing level data structure and how the UI component will integrate. Considering how to represent the three hanging ribbons, notches, and washi tape visually, ensuring proper styling for the active and locked level states. The goal is to accurately reflect the design across both desktop and mobile views.
+
+
+Inspecting the end-to-end test (`e2e/run.mjs`) reveals a heading check for "Buku Sketsa" which corresponds to an `<h1>` tag in the application code (`SketchbookApp.tsx`). The task description specifies removing a large container box for "Buku Sketsa," creating an open sketchbook layout. This suggests that simply verifying the heading is insufficient, and removal of the container is the core action.
+
+
+The `#screen-level-entry` element, defined in `SketchbookApp.tsx`, is the container to remove. This container is styled with the `.screen` class, which applies a bordered card-like appearance, as observed in `globals.css`. Removing the `.screen` class is likely the primary step to achieve the open sketchbook design, assuming the `<h1>` tag will be preserved.
+
+
+The end-to-end tests rely on the presence of a "Buku Sketsa" heading and three elements with the class `.level-card`. The new ribbon component must maintain these elements, ensuring that the tests continue to pass. The `.level-card` class is crucial for test functionality, especially for clicks and counts. Therefore, the ribbon bookmark component will require this class.
+
+
+Inspecting the end-to-end test (`e2e/run.mjs`) reveals a heading check for "Buku Sketsa" which corresponds to an `<h1>` tag in the application code (`SketchbookApp.tsx`). The task description specifies removing a large container box for "Buku Sketsa," creating an open sketchbook layout. This suggests that simply verifying the heading is insufficient, and removal of the container is the core action.
+
+
+The `#screen-level-entry` element, defined in `SketchbookApp.tsx`, is the container to remove. This container is styled with the `.screen` class, which applies a bordered card-like appearance, as observed in `globals.css`. Removing the `.screen` class is likely the primary step to achieve the open sketchbook design, assuming the `<h1>` tag will be preserved.
+
+
+The end-to-end tests rely on the presence of a "Buku Sketsa" heading and three elements with the class `.level-card`. The new ribbon component must maintain these elements, ensuring that the tests continue to pass. The `.level-card` class is crucial for test functionality, especially for clicks and counts. Therefore, the ribbon bookmark component will require this class.
+
+
+The task is to build a UI component, a hanging ribbon bookmark, replacing an existing element in the level screen. The design calls for three vertical ribbons, originating from the top of the screen with a swallowtail cut at the bottom. The desired aesthetic emphasizes an authentic papercraft look.
+
+
+Initial focus is on implementing the ribbon bookmark design, incorporating papercraft details like washi tape, dashed stitching, and a thick black border with a drop shadow. The three levels will be visually distinct, with Level 1 featuring vibrant orange and interactive cues, while locked levels use desaturated colors and a lock icon. The outdated container will be removed to create an open sketchbook layout.
+
+The drag interaction and GSAP animation are the next priority for Level 1: a user should be able to drag the ribbon down, with elastic physics and snapping behavior based on the drag distance. Rigorous checks, including type and end-to-end tests, must confirm the responsiveness of the styling across desktop and mobile.
+
+
+The task is to build a UI component, a hanging ribbon bookmark, replacing an existing element in the level screen. The design calls for three vertical ribbons, originating from the top of the screen with a swallowtail cut at the bottom. The desired aesthetic emphasizes an authentic papercraft look.
+
+
+Initial focus is on implementing the ribbon bookmark design, incorporating papercraft details like washi tape, dashed stitching, and a thick black border with a drop shadow. The three levels will be visually distinct, with Level 1 featuring vibrant orange and interactive cues, while locked levels use desaturated colors and a lock icon. The outdated container will be removed to create an open sketchbook layout.
+
+The drag interaction and GSAP animation are the next priority for Level 1: a user should be able to drag the ribbon down, with elastic physics and snapping behavior based on the drag distance. Rigorous checks, including type and end-to-end tests, must confirm the responsiveness of the styling across desktop and mobile.
+
+
+Analyzing the `#screen-level-entry` section within `SketchbookApp.tsx` reveals its conditional rendering: it displays when `onboarding` is "levels" and either `snapshot` is false or `phase` is "level-entry". This component contains a section element with the ID "screen-level-entry," which includes a heading and a paragraph describing the user's role. This suggests it's the UI element for the level selection.
+
+
+The `level-list` div within the `#screen-level-entry` section renders the level selection UI.  Each level is represented by a `button` displaying stage, title, and emphasis.  This indicates the starting point for modifying the level selection component.
+
+
+Analyzing the `#screen-level-entry` section within `SketchbookApp.tsx` reveals its conditional rendering: it displays when `onboarding` is "levels" and either `snapshot` is false or `phase` is "level-entry". This component contains a section element with the ID "screen-level-entry," which includes a heading and a paragraph describing the user's role. This suggests it's the UI element for the level selection.
+
+
+The `level-list` div within the `#screen-level-entry` section renders the level selection UI.  Each level is represented by a `button` displaying stage, title, and emphasis.  This indicates the starting point for modifying the level selection component.
+
+
+Observing the `Shell` component, it appears to conditionally apply a CSS class based on the `onboarding` prop. This suggests a visual distinction between onboarding and regular application states. The presence of a `brand` element with a name and mark indicates a consistent header across these states.
+
+
+Observing the `Shell` component, it appears to conditionally apply a CSS class based on the `onboarding` prop. This suggests a visual distinction between onboarding and regular application states. The presence of a `brand` element with a name and mark indicates a consistent header across these states.
+
+
+The `#app` element's background now utilizes a radial and linear gradient, replicating a sketchbook paper texture. Previously, the `#screen-level-entry` element, identified by the `.screen` class, used `--card` and `--paper-line` variables for its background, border, and border-radius. This indicates a transition towards a more visually distinct design element.
+
+
+The existing "Buku Sketsa" container needs removal and the layout shifted to three hanging ribbons from the screen top.  Each ribbon must implement the papercraft aesthetic: washi tape, dashed stitching, and a thick black border with a drop shadow. The level cards are the content within the ribbons: Level 1 in bright orange, Levels 2 and 3 desaturated, as specified, with lock icons.
+
+
+The `#screen-level-entry` element or its ribbon container needs positioning so the ribbons appear to hang from the screen's top (`top: 0`). Considering that the viewport represents the "open sketchbook", the ribbons should begin at the top of the sketchbook. Investigating whether the application's top header obscures the start of the ribbons is necessary. The application's `#app` element's positioning, specifically `position: relative` or absolute, requires inspection to determine if it influences the ribbon's top anchoring.
+
+
+The `#app` element's background now utilizes a radial and linear gradient, replicating a sketchbook paper texture. Previously, the `#screen-level-entry` element, identified by the `.screen` class, used `--card` and `--paper-line` variables for its background, border, and border-radius. This indicates a transition towards a more visually distinct design element.
+
+
+The existing "Buku Sketsa" container needs removal and the layout shifted to three hanging ribbons from the screen top.  Each ribbon must implement the papercraft aesthetic: washi tape, dashed stitching, and a thick black border with a drop shadow. The level cards are the content within the ribbons: Level 1 in bright orange, Levels 2 and 3 desaturated, as specified, with lock icons.
+
+
+The `#screen-level-entry` element or its ribbon container needs positioning so the ribbons appear to hang from the screen's top (`top: 0`). Considering that the viewport represents the "open sketchbook", the ribbons should begin at the top of the sketchbook. Investigating whether the application's top header obscures the start of the ribbons is necessary. The application's `#app` element's positioning, specifically `position: relative` or absolute, requires inspection to determine if it influences the ribbon's top anchoring.
+
+
+Horizontal overflow is being checked by comparing the document's scroll width to its client width, within a tolerance. This assertion verifies the page layout isn't wider than its viewport. I also see that the code is targeting elements with the class "level-card" to count them, although the details on how it gets the count is not shown.
+
+
+The code asserts that three level cards are visible, each with a width greater than 200px, and that there's no horizontal overflow.  This suggests a responsive design where the cards likely stack vertically on smaller screens and display side-by-side on larger screens, confirmed by the design details for the bookmark ribbons. The vertical ribbons, hanging from the top with washi tape and swallowtail bottoms, will adapt to either side-by-side or stacked layout depending on viewport width.
+
+
+Focus shifts to implementing the ribbon design, specifically the inverted-V notch.  `clip-path: polygon(...)` appears to be the most direct approach to create this shape. Initial calculations will establish polygon points for a rectangular ribbon with the notch at the bottom.
+
+
+`clip-path` will clip away a standard CSS `border` at the notch; a border only applies to the element's bounding box. `box-shadow` is also clipped.
+
+Two approaches can handle the design requirements: SVG paths/backgrounds or using `filter: drop-shadow(...)` on a wrapper. The filter will conform to the `clip-path` of its children. SVG is a viable solution to manage the black ink border and dashed line in conjunction with the wrapper filter.
+
+
+SVG offers precise control over the notch border, dashed line, gradient, and scaling, particularly with `vector-effect="non-scaling-stroke"` for consistent stroke width.  Considered is the flexibility of SVG, CSS `clip-path`, or a combination, particularly in handling dynamic ribbon heights and bottom notch design. The `preserveAspectRatio="none"` attribute can cause unintended stretching.
+
+Analysis suggests that the bottom notch behavior in SVG with dynamic height requires further investigation, potentially handled with separate CSS or SVG elements.  Both CSS and SVG ribbon implementations should be tested, evaluating design fidelity and how papercraft ribbons are built.
+
+
+Experimentation with nested `clip-path` elements reveals a potential method for creating a precise black border around the swallowtail notch.  A parent element with a black background and a `clip-path` shapes the outer border.  An inner element, also with a `clip-path`, and a gradient background, creates the ribbon color and neatly defines the inner area, generating the 2px solid border. A third inner element handles the dashed line border, with SVG or a pseudo-element at the bottom. The simplest solution is being sought through a direct comparison with SVG alternatives, to find what is more visually stunning and robust. The requirements are re-read for accurate implementation.
+
+
+The design now includes three levels: a playable level with an orange gradient, "Bab 1," and an interaction prompt; two locked levels with a desaturated color scheme, a lock icon, and "Terkunci." The sketch book container will be removed to create a more open layout with ribbons. I will verify the implementation with `npm run typecheck` and `npm run test`, ensuring responsiveness at 1280px and 390px.
+
+The papercraft washi tape aesthetics require careful styling, considering semi-translucent textures, possible patterns, jagged edges, and angled placement at the top of the ribbon. I'm exploring CSS properties like `background`, `border`, `box-shadow`, `backdrop-filter`, and `transform` to achieve the desired papercraft look and feel.
+
+
+The ribbon's papercraft shadow is achieved with a `box-shadow` or a `filter: drop-shadow()`, combining a solid black shadow and a softer ambient shadow that conforms to the swallowtail notch. The notch is formed using a `clip-path: polygon()` with specific coordinates to create the inverted-V shape. The SVG border can provide similar precise control, but the existing setup can apply both shadow types.
+
+
+Nested `clip-path` elements with `inset` values might create a precise border. The calculated offset for the notch's bottom point appears to align correctly with a parallel 2px offset. An SVG path with `stroke-dasharray` offers a clean solution for the stitched dashed line. I need to test this hypothesis. Reviewing existing components will determine the best way to integrate these changes into the application.
+
+
+The existing container class `.screen` creates the unwanted visual "box". Removing this class will eliminate the rigid appearance.  The code within `#screen-level-entry` will be replaced with the level ribbon component and its levels prop.
+
+
+The existing heading with the title "Buku Sketsa" satisfies the requirements for the page. The `id` on `#screen-level-entry` is essential due to its use in routing, tests, and CSS. The sketch book container will be removed to create an open stage. The design necessitates three levels: a playable level with an orange gradient, and two locked levels. I will verify the implementation with `npm run typecheck` and `npm run test` with responsiveness checked at 1280px and 390px.
+
+
+Horizontal overflow is being checked by comparing the document's scroll width to its client width, within a tolerance. This assertion verifies the page layout isn't wider than its viewport. I also see that the code is targeting elements with the class "level-card" to count them, although the details on how it gets the count is not shown.
+
+
+The code asserts that three level cards are visible, each with a width greater than 200px, and that there's no horizontal overflow.  This suggests a responsive design where the cards likely stack vertically on smaller screens and display side-by-side on larger screens, confirmed by the design details for the bookmark ribbons. The vertical ribbons, hanging from the top with washi tape and swallowtail bottoms, will adapt to either side-by-side or stacked layout depending on viewport width.
+
+
+Focus shifts to implementing the ribbon design, specifically the inverted-V notch.  `clip-path: polygon(...)` appears to be the most direct approach to create this shape. Initial calculations will establish polygon points for a rectangular ribbon with the notch at the bottom.
+
+
+`clip-path` will clip away a standard CSS `border` at the notch; a border only applies to the element's bounding box. `box-shadow` is also clipped.
+
+Two approaches can handle the design requirements: SVG paths/backgrounds or using `filter: drop-shadow(...)` on a wrapper. The filter will conform to the `clip-path` of its children. SVG is a viable solution to manage the black ink border and dashed line in conjunction with the wrapper filter.
+
+
+SVG offers precise control over the notch border, dashed line, gradient, and scaling, particularly with `vector-effect="non-scaling-stroke"` for consistent stroke width.  Considered is the flexibility of SVG, CSS `clip-path`, or a combination, particularly in handling dynamic ribbon heights and bottom notch design. The `preserveAspectRatio="none"` attribute can cause unintended stretching.
+
+Analysis suggests that the bottom notch behavior in SVG with dynamic height requires further investigation, potentially handled with separate CSS or SVG elements.  Both CSS and SVG ribbon implementations should be tested, evaluating design fidelity and how papercraft ribbons are built.
+
+
+Experimentation with nested `clip-path` elements reveals a potential method for creating a precise black border around the swallowtail notch.  A parent element with a black background and a `clip-path` shapes the outer border.  An inner element, also with a `clip-path`, and a gradient background, creates the ribbon color and neatly defines the inner area, generating the 2px solid border. A third inner element handles the dashed line border, with SVG or a pseudo-element at the bottom. The simplest solution is being sought through a direct comparison with SVG alternatives, to find what is more visually stunning and robust. The requirements are re-read for accurate implementation.
+
+
+The design now includes three levels: a playable level with an orange gradient, "Bab 1," and an interaction prompt; two locked levels with a desaturated color scheme, a lock icon, and "Terkunci." The sketch book container will be removed to create a more open layout with ribbons. I will verify the implementation with `npm run typecheck` and `npm run test`, ensuring responsiveness at 1280px and 390px.
+
+The papercraft washi tape aesthetics require careful styling, considering semi-translucent textures, possible patterns, jagged edges, and angled placement at the top of the ribbon. I'm exploring CSS properties like `background`, `border`, `box-shadow`, `backdrop-filter`, and `transform` to achieve the desired papercraft look and feel.
+
+
+The ribbon's papercraft shadow is achieved with a `box-shadow` or a `filter: drop-shadow()`, combining a solid black shadow and a softer ambient shadow that conforms to the swallowtail notch. The notch is formed using a `clip-path: polygon()` with specific coordinates to create the inverted-V shape. The SVG border can provide similar precise control, but the existing setup can apply both shadow types.
+
+
+Nested `clip-path` elements with `inset` values might create a precise border. The calculated offset for the notch's bottom point appears to align correctly with a parallel 2px offset. An SVG path with `stroke-dasharray` offers a clean solution for the stitched dashed line. I need to test this hypothesis. Reviewing existing components will determine the best way to integrate these changes into the application.
+
+
+The existing container class `.screen` creates the unwanted visual "box". Removing this class will eliminate the rigid appearance.  The code within `#screen-level-entry` will be replaced with the level ribbon component and its levels prop.
+
+
+The existing heading with the title "Buku Sketsa" satisfies the requirements for the page. The `id` on `#screen-level-entry` is essential due to its use in routing, tests, and CSS. The sketch book container will be removed to create an open stage. The design necessitates three levels: a playable level with an orange gradient, and two locked levels. I will verify the implementation with `npm run typecheck` and `npm run test` with responsiveness checked at 1280px and 390px.
+
+
+The end-to-end test suite attempts to click on stages 2 and 3 in multiple test files. A failure will occur if those stages are not interactive (e.g., if disabled). This confirms that the tests are designed to explicitly check stage interactivity.
+
+
+The task describes levels 2 and 3 as "locked." However, end-to-end tests explicitly click those levels. A critical question is whether a click should trigger the level selection handler even when the UI visually indicates a locked state. The `onClick` handler assignment on the button element is the key. It's unclear whether the UI lock overrides the handler.
+
+
+The end-to-end test suite attempts to click on stages 2 and 3 in multiple test files. A failure will occur if those stages are not interactive (e.g., if disabled). This confirms that the tests are designed to explicitly check stage interactivity.
+
+
+The task describes levels 2 and 3 as "locked." However, end-to-end tests explicitly click those levels. A critical question is whether a click should trigger the level selection handler even when the UI visually indicates a locked state. The `onClick` handler assignment on the button element is the key. It's unclear whether the UI lock overrides the handler.
+
+
+`LevelDefinition`'s `stage` property dictates the level: 1, 2, or 3. Level 1 characteristics are now apparent. Level 1 will feature a warm orange gradient background, a white-circled "1", a "Bab 1" tag, the title "Jembatan Pertama," a "Tarik ke bawah ⤓" interaction hint, and a brief description.
+
+
+When the level is greater than 1, the design shifts to a muted papercraft aesthetic with desaturated gray-beige tones, appropriate chapter numbers, and locked state indicators. The initial layout description specifies three vertically-hanging bookmark ribbons, originating at the top of the screen. Considering the page layout, the ribbons are likely within a container element that is also positioned at the top of the display area.
+
+
+The ribbons should hang downwards, mimicking a bookmark in an open sketchbook. The `#screen-level-entry` element, contained within `<main id="screens">`, likely serves as the anchor point for the ribbons, with washi tape at the top. Desktop ribbon dimensions are roughly 260px wide and 380px-440px tall, including an inverted-V swallowtail notch at the bottom. These ribbons occupy the central area above the floating camera widget, which is positioned at the bottom due to `padding-bottom` on `#screen-level-entry`.
+
+
+The CSS `clip-path` with the specified polygon coordinates accurately creates the desired swallowtail shape. A layered DOM structure is needed to implement the design: a wrapper for washi tape, a ribbon button, an ink outline (for the border), a paper surface, and a stitched dashed line. This structure allows independent styling of each element.
+
+
+The `drop-shadow` effect should correctly shape to the `clip-path` of the ribbon, producing the swallowtail shadow. The `inset: 2px` creates a consistent border around the `ribbon-paper-surface` due to the `clip-path` and the `ink-outline` fill. It should be a constant 2px border everywhere, including the angled notch.
+
+
+`LevelDefinition`'s `stage` property dictates the level: 1, 2, or 3. Level 1 characteristics are now apparent. Level 1 will feature a warm orange gradient background, a white-circled "1", a "Bab 1" tag, the title "Jembatan Pertama," a "Tarik ke bawah ⤓" interaction hint, and a brief description.
+
+
+When the level is greater than 1, the design shifts to a muted papercraft aesthetic with desaturated gray-beige tones, appropriate chapter numbers, and locked state indicators. The initial layout description specifies three vertically-hanging bookmark ribbons, originating at the top of the screen. Considering the page layout, the ribbons are likely within a container element that is also positioned at the top of the display area.
+
+
+The ribbons should hang downwards, mimicking a bookmark in an open sketchbook. The `#screen-level-entry` element, contained within `<main id="screens">`, likely serves as the anchor point for the ribbons, with washi tape at the top. Desktop ribbon dimensions are roughly 260px wide and 380px-440px tall, including an inverted-V swallowtail notch at the bottom. These ribbons occupy the central area above the floating camera widget, which is positioned at the bottom due to `padding-bottom` on `#screen-level-entry`.
+
+
+The CSS `clip-path` with the specified polygon coordinates accurately creates the desired swallowtail shape. A layered DOM structure is needed to implement the design: a wrapper for washi tape, a ribbon button, an ink outline (for the border), a paper surface, and a stitched dashed line. This structure allows independent styling of each element.
+
+
+The `drop-shadow` effect should correctly shape to the `clip-path` of the ribbon, producing the swallowtail shadow. The `inset: 2px` creates a consistent border around the `ribbon-paper-surface` due to the `clip-path` and the `ink-outline` fill. It should be a constant 2px border everywhere, including the angled notch.
+
+
+The task requires designing `LevelRibbonBookmark.tsx`. It will accept an array of level definitions and an event handler for level selection. The component should render a visual representation of these levels, acting as a bookmark ribbon. Now, I need to outline its styling to ensure proper visual representation and user interaction.
+
+
+The visual design necessitates three vertical bookmark ribbons extending from the top of the screen with swallowtail cuts at the bottom. The authentic papercraft style requires washi tape accents at the top, dashed stitch lines, and heavy black borders with paper shadows. Level states must be distinct, with the active level featuring a warm orange gradient, numbered badge, pill tag, title, description and user interaction hints.
+
+
+Locked levels require muted papercraft styling with a desaturated color palette and lock icons, clearly indicating their inaccessibility.  A "pull down" interaction pill with animation should be included. Layout modifications are needed to eliminate the rigid container and implement a more open "sketchbook" design with ribbons hanging freely.
+
+The design needs to be responsive, displaying ribbons horizontally on larger screens and vertically on smaller screens, ensuring proper alignment across different device sizes.
+
+
+Initial investigation focuses on implementing the swallowtail notch. SVG for the background was considered, but CSS `clip-path` provides a more direct solution for the desired shape, and is widely supported.
+
+To achieve the 2px black border, a wrapper element will use `drop-shadow` for the main shadow and a button element with `clip-path` to render the ribbon's shape and border, using `padding` to create the border effect.
+
+
+The inner ribbon uses `clip-path` to create the swallowtail shape with a gradient background, padding the content within. An SVG overlay generates the dashed stitch line. The stitch line uses `vectorEffect="non-scaling-stroke"` to maintain a consistent width and dash pattern independent of ribbon aspect ratio. It will use `currentColor` and different opacities for different level states, and `inset: 6px` for even margins.
+
+
+Examining the washi tape style reveals its absolute positioning, slight rotation, dashed border, and subtle drop shadow to mimic the physical effect of tape. Multiple rotation values will add a handcrafted feel.
+
+Each ribbon's content is now detailed, starting with the active ribbon's elements: numbered badge, pill badge, title, description, and interactive hint. This structured analysis will be replicated for other level states.
+
+
+Analyzing the locked ribbon states, a desaturated color palette and lock icons are essential to communicate inaccessibility.  Detailed styles are defined for the numbered badge, pill badge, lock badge, title, status pill, and description, all incorporating muted craft aesthetics. The "pull down" interaction pill's visual and interactive affordances were defined, along with its animation. Further investigation into the positioning of the screen-level-entry container will be needed to ensure proper layout integration.
+
+
+The heading check in the end-to-end tests uses a regular expression that should correctly match the displayed heading. The assumption is that `<h1>Buku Sketsa</h1>` will be correctly matched.
+
+Vertical placement of the ribbons on desktop is a key consideration. The `screen-level-entry` element should be examined to determine if the ribbons can hang from the top.
+
+
+Removing the `screen` class from the `#screen-level-entry` element will make it transparent, allowing the sketchbook background to show through, while preserving the bottom padding for the camera widget and enabling the ribbons to hang freely.  The next step is to verify if the ribbons can be positioned to start at the top of the screen or aligned with the "Buku Sketsa" header. This will ensure requirement compliance.
+
+
+Investigating ribbon placement, exploring options for hanging from the top of the screen (`top: 0`). Considering header positioning above, between, or on top of ribbons if they hang from the screen's top. Considering aligning washi tapes to the top edge of the sketchbook page.
+Considering `margin-top` adjustments on the ribbons container, specifically `margin-top: 20px`, or placing the washi tapes at the top of each ribbon (`top: -12px`).
+Further analysis needed on how to integrate the header ("Buku Sketsa") if the ribbons are absolutely positioned at the top of the screen. Considering the `#app`'s padding and examining `#screen-level-entry`'s potential for alignment.
+
+
+Inspecting the application's layout, `#app` contains a header, main content with `#screens`, and a footer, with the `#screen-level-entry` section within `#screens`.  The ribbon component now has the original `data-testid` and class to ensure end-to-end test compatibility, namely `.level-list` and `.level-card`. Further investigation is needed to ensure that adding `ribbon-rack` does not conflict with existing global styles for `.level-list` and `.level-card`.
+
+
+Analyzing the provided CSS, the `.level-list` class structures level cards in a responsive grid layout.  The `.level-card` style defines the visual characteristics including gradients, borders, shadows, and interactive hover effects. A dashed border overlay is created using `::before`.
+
+The `stage-tag` style applies visual styling for the stage tag.  The styles for the `h3` and `p` elements within the level card are also provided.
+
+
+To style the ribbon without affecting existing global styles, a dedicated CSS module or scoped styling is necessary, considering overriding or scoping existing classes. The `.ribbon-rack .level-card` selector offers a cleaner override for the generic card style. Udin's task requires a selector for the level 1 ribbon for drag interaction and GSAP animations.
+
+
+Component structure will be adapted to support GSAP animations on the level 1 ribbon and ensure accessibility.  Specific data attributes (`data-testid`, `data-stage`) will be added to level cards and ribbons. The level 1 ribbon will be given `tabIndex={0}`.
+
+`LevelRibbonBookmark.tsx` will be placed in `src/components/level/LevelRibbonBookmark.tsx` and imported into `SketchbookApp.tsx`, with styles in `app/level-ribbon-bookmark.css` imported into `app/globals.css`.
+
+
+A global CSS import for the ribbon bookmark styles was added. Container, ribbon rack, and ribbon wrapper styles are now specified.  Detailed washi tape styling includes absolute positioning, dimensions, background texture, dashed border, and a subtle drop shadow.
+
+
+Ribbon body styles are defined including dimensions, shadow, and swallowtail notch using `clip-path`. Outer ink border uses a background color and padding to create an inset effect. The inner surface's gradient and shadow styles vary based on the level state.
+The dashed stitch line SVG is embedded within the ribbon surface, using `vectorEffect="non-scaling-stroke"` to maintain consistent appearance across different scales and aspect ratios. Color and opacity adjustments are determined by the level state.
+Washi tape styles include absolute positioning, dimensions, dashed border, slight rotation, and subtle drop shadow. Multiple rotations enhance the handmade feel.
+Level content is being structured, starting with active level elements: numbered badge, pill badge, title, description, and interactive hint, to be replicated for each level state.
+
+
+Level-specific styles for the numbered badge, chapter pill tag, title, and task description were defined, differentiating the visual presentation for each level state. The numbered badges use color, border, shadow, and font styling for visual hierarchy. Chapter pill tags incorporate background color, border, text color, and border-radius for unique identification.
+
+Level 1 includes the title "Jembatan Pertama" with the accompanying task description in the designated style, while levels 2 and 3 use different titles. Content styling will now extend to the remaining interactive elements.
+
+
+Analyzing level-specific interaction elements, level 1 requires a "pull down" interaction cue with hover effects, while locked levels use a "lock" icon and a status tag ("Terkunci"). The interaction design must clearly differentiate between active and locked states.
+
+The styling for Level 1, 2, and 3 level badges, chapter tags, and interaction cues are specified. Each level uses a distinct combination of visual elements to convey state. Detailed styles are defined for level-specific interaction elements for active and locked states.
+
+The goal is to render the correct elements conditionally based on the level state data. The design will implement the interactive cue and state indicator for each level.
+
+
+The task requires designing `LevelRibbonBookmark.tsx`. It will accept an array of level definitions and an event handler for level selection. The component should render a visual representation of these levels, acting as a bookmark ribbon. Now, I need to outline its styling to ensure proper visual representation and user interaction.
+
+
+The visual design necessitates three vertical bookmark ribbons extending from the top of the screen with swallowtail cuts at the bottom. The authentic papercraft style requires washi tape accents at the top, dashed stitch lines, and heavy black borders with paper shadows. Level states must be distinct, with the active level featuring a warm orange gradient, numbered badge, pill tag, title, description and user interaction hints.
+
+
+Locked levels require muted papercraft styling with a desaturated color palette and lock icons, clearly indicating their inaccessibility.  A "pull down" interaction pill with animation should be included. Layout modifications are needed to eliminate the rigid container and implement a more open "sketchbook" design with ribbons hanging freely.
+
+The design needs to be responsive, displaying ribbons horizontally on larger screens and vertically on smaller screens, ensuring proper alignment across different device sizes.
+
+
+Initial investigation focuses on implementing the swallowtail notch. SVG for the background was considered, but CSS `clip-path` provides a more direct solution for the desired shape, and is widely supported.
+
+To achieve the 2px black border, a wrapper element will use `drop-shadow` for the main shadow and a button element with `clip-path` to render the ribbon's shape and border, using `padding` to create the border effect.
+
+
+The inner ribbon uses `clip-path` to create the swallowtail shape with a gradient background, padding the content within. An SVG overlay generates the dashed stitch line. The stitch line uses `vectorEffect="non-scaling-stroke"` to maintain a consistent width and dash pattern independent of ribbon aspect ratio. It will use `currentColor` and different opacities for different level states, and `inset: 6px` for even margins.
+
+
+Examining the washi tape style reveals its absolute positioning, slight rotation, dashed border, and subtle drop shadow to mimic the physical effect of tape. Multiple rotation values will add a handcrafted feel.
+
+Each ribbon's content is now detailed, starting with the active ribbon's elements: numbered badge, pill badge, title, description, and interactive hint. This structured analysis will be replicated for other level states.
+
+
+Analyzing the locked ribbon states, a desaturated color palette and lock icons are essential to communicate inaccessibility.  Detailed styles are defined for the numbered badge, pill badge, lock badge, title, status pill, and description, all incorporating muted craft aesthetics. The "pull down" interaction pill's visual and interactive affordances were defined, along with its animation. Further investigation into the positioning of the screen-level-entry container will be needed to ensure proper layout integration.
+
+
+The heading check in the end-to-end tests uses a regular expression that should correctly match the displayed heading. The assumption is that `<h1>Buku Sketsa</h1>` will be correctly matched.
+
+Vertical placement of the ribbons on desktop is a key consideration. The `screen-level-entry` element should be examined to determine if the ribbons can hang from the top.
+
+
+Removing the `screen` class from the `#screen-level-entry` element will make it transparent, allowing the sketchbook background to show through, while preserving the bottom padding for the camera widget and enabling the ribbons to hang freely.  The next step is to verify if the ribbons can be positioned to start at the top of the screen or aligned with the "Buku Sketsa" header. This will ensure requirement compliance.
+
+
+Investigating ribbon placement, exploring options for hanging from the top of the screen (`top: 0`). Considering header positioning above, between, or on top of ribbons if they hang from the screen's top. Considering aligning washi tapes to the top edge of the sketchbook page.
+Considering `margin-top` adjustments on the ribbons container, specifically `margin-top: 20px`, or placing the washi tapes at the top of each ribbon (`top: -12px`).
+Further analysis needed on how to integrate the header ("Buku Sketsa") if the ribbons are absolutely positioned at the top of the screen. Considering the `#app`'s padding and examining `#screen-level-entry`'s potential for alignment.
+
+
+Inspecting the application's layout, `#app` contains a header, main content with `#screens`, and a footer, with the `#screen-level-entry` section within `#screens`.  The ribbon component now has the original `data-testid` and class to ensure end-to-end test compatibility, namely `.level-list` and `.level-card`. Further investigation is needed to ensure that adding `ribbon-rack` does not conflict with existing global styles for `.level-list` and `.level-card`.
+
+
+Analyzing the provided CSS, the `.level-list` class structures level cards in a responsive grid layout.  The `.level-card` style defines the visual characteristics including gradients, borders, shadows, and interactive hover effects. A dashed border overlay is created using `::before`.
+
+The `stage-tag` style applies visual styling for the stage tag.  The styles for the `h3` and `p` elements within the level card are also provided.
+
+
+To style the ribbon without affecting existing global styles, a dedicated CSS module or scoped styling is necessary, considering overriding or scoping existing classes. The `.ribbon-rack .level-card` selector offers a cleaner override for the generic card style. Udin's task requires a selector for the level 1 ribbon for drag interaction and GSAP animations.
+
+
+Component structure will be adapted to support GSAP animations on the level 1 ribbon and ensure accessibility.  Specific data attributes (`data-testid`, `data-stage`) will be added to level cards and ribbons. The level 1 ribbon will be given `tabIndex={0}`.
+
+`LevelRibbonBookmark.tsx` will be placed in `src/components/level/LevelRibbonBookmark.tsx` and imported into `SketchbookApp.tsx`, with styles in `app/level-ribbon-bookmark.css` imported into `app/globals.css`.
+
+
+A global CSS import for the ribbon bookmark styles was added. Container, ribbon rack, and ribbon wrapper styles are now specified.  Detailed washi tape styling includes absolute positioning, dimensions, background texture, dashed border, and a subtle drop shadow.
+
+
+Ribbon body styles are defined including dimensions, shadow, and swallowtail notch using `clip-path`. Outer ink border uses a background color and padding to create an inset effect. The inner surface's gradient and shadow styles vary based on the level state.
+The dashed stitch line SVG is embedded within the ribbon surface, using `vectorEffect="non-scaling-stroke"` to maintain consistent appearance across different scales and aspect ratios. Color and opacity adjustments are determined by the level state.
+Washi tape styles include absolute positioning, dimensions, dashed border, slight rotation, and subtle drop shadow. Multiple rotations enhance the handmade feel.
+Level content is being structured, starting with active level elements: numbered badge, pill badge, title, description, and interactive hint, to be replicated for each level state.
+
+
+Level-specific styles for the numbered badge, chapter pill tag, title, and task description were defined, differentiating the visual presentation for each level state. The numbered badges use color, border, shadow, and font styling for visual hierarchy. Chapter pill tags incorporate background color, border, text color, and border-radius for unique identification.
+
+Level 1 includes the title "Jembatan Pertama" with the accompanying task description in the designated style, while levels 2 and 3 use different titles. Content styling will now extend to the remaining interactive elements.
+
+
+Analyzing level-specific interaction elements, level 1 requires a "pull down" interaction cue with hover effects, while locked levels use a "lock" icon and a status tag ("Terkunci"). The interaction design must clearly differentiate between active and locked states.
+
+The styling for Level 1, 2, and 3 level badges, chapter tags, and interaction cues are specified. Each level uses a distinct combination of visual elements to convey state. Detailed styles are defined for level-specific interaction elements for active and locked states.
+
+The goal is to render the correct elements conditionally based on the level state data. The design will implement the interactive cue and state indicator for each level.
+
+
+  ┊ review diff
+a/src/components/level/LevelRibbonBookmark.tsx → b/src/components/level/LevelRibbonBookmark.tsx
+@@ -0,0 +1,105 @@
++"use client";
++
++import type { LevelDefinition } from "@/src/domain/levels";
++
++export interface LevelRibbonBookmarkProps {
++  levels: LevelDefinition[];
++  onSelectLevel: (level: LevelDefinition) => void;
++}
++
++export function LevelRibbonBookmark({ levels, onSelectLevel }: LevelRibbonBookmarkProps) {
++  return (
++    <div className="ribbon-rack level-list" data-testid="level-list" role="region" aria-label="Daftar Bab Bookmark">
++      {levels.map((level, index) => {
++        const isPlayable = index === 0; // Level 1 is playable, Level 2 & 3 are locked
++        const stageNum = level.stage;
++        const chapterLabel = `Bab ${stageNum}`;
++
++        // Clean title if it contains "Bab X · " prefix
++        const displayTitle = level.title.replace(/^Bab\s*\d+\s*[·•-]\s*/i, "");
++
++        return (
++          <div key={level.levelId} className={`ribbon-item-wrap ribbon-stage-${stageNum}`}>
++            {/* PAPER-CRAFT WASHI TAPE ON TOP */}
++            <div className="ribbon-washi-tape" aria-hidden="true" />
++
++            {/* THE RIBBON BODY BUTTON */}
++            <button
++              type="button"
++              className={`level-card level-ribbon ${isPlayable ? "is-playable" : "is-locked"}`}
++              onClick={() => onSelectLevel(level)}
++              aria-label={`${chapterLabel}: ${displayTitle}${isPlayable ? " - Siap Dimainkan" : " - Terkunci"}`}
++              data-stage={stageNum}
++              data-testid={`level-card-${stageNum}`}
++            >
++              {/* INNER PAPER SURFACE */}
++              <div className="ribbon-surface">
++                {/* STITCHED DASHED LINE OVERLAY */}
++                <svg
++                  className="ribbon-stitch-svg"
++                  viewBox="0 0 100 100"
++                  preserveAspectRatio="none"
++                  aria-hidden="true"
++                >
++                  <path
++                    d="M 4 2 L 96 2 L 96 97 L 50 89 L 4 97 Z"
++                    fill="none"
++                    stroke="currentColor"
++                    strokeWidth="1.5"
++                    strokeDasharray="4 4"
++                    vectorEffect="non-scaling-stroke"
++                  />
++                </svg>
++
++                {/* RIBBON CONTENT */}
++                <div className="ribbon-content">
++                  {/* HEADER ROW */}
++                  <div className="ribbon-header-row">
++                    <span className="ribbon-number-circle" aria-hidden="true">
++                      {stageNum}
++                    </span>
++                    <span className="stage-tag ribbon-chapter-pill">{chapterLabel}</span>
++                  </div>
++
++                  {/* TITLE */}
++                  <h3 className="ribbon-title">{displayTitle}</h3>
++
++                  {isPlayable ? (
++                    <>
++                      {/* LEVEL 1: PLAYABLE TASK */}
++                      <p className="ribbon-task-text">{level.task}</p>
++
++                      {/* LEVEL 1: PULL-DOWN INTERACTION CUE */}
++                      <div className="ribbon-pull-cue" aria-hidden="true">
++                        <span className="ribbon-pull-arrow">⤓</span>
++                        <span className="ribbon-pull-label">Tarik ke bawah ⤓</span>
++                      </div>
++                    </>
++                  ) : (
+… omitted 27 diff line(s) across 1 additional file(s)/section(s)
+Developing the `level-ribbon-bookmark.css` file involves crafting detailed styles, including responsive design elements. Examining existing style tokens from relevant files will establish a consistent visual language. The goal is to ensure a unified design across different screen sizes.
+
+
+Defining the structure of the CSS for the level ribbon bookmark, considering the different visual components like the hero section, eyebrow, title, and lead, alongside the ribbon rack and individual ribbon items. Focused on ensuring the layout is flexible to accommodate varying content lengths and screen sizes through responsive design principles. The `padding-bottom` property initially seemed excessive, so it will require careful adjustment to establish the correct vertical spacing for the overall layout.
+
+
+Considering how to represent the visual "washi tape" element, aiming for a papercraft aesthetic using gradients, borders, and shadows to simulate texture and depth. Thinking through different rotation values for the "washi tape" to provide a sense of hand-applied variation across different ribbon states. The `clip-path` property seems essential for shaping the ribbon's distinct form, including the bottom fold and angled cut.
+
+
+Analyzing the provided CSS, the structure defines the visual components of the level ribbon. Initial assessment highlights elements like the "ribbon-surface" with `clip-path` for the distinctive shape, along with the "ribbon-stitch-svg" for the dashed line effect. Further examination of `flex` properties within "ribbon-content" will define the layout of the header row and its children. The code suggests a layered approach with `z-index` to control the stacking order of elements. It is important to confirm that the removed `level-card::before` element will not have unintended visual side effects.
+
+
+Focusing on the styles for the "is-playable" state reveals color and shadow adjustments to visually emphasize active levels. The pull-down interaction cue badge's styling suggests a distinct, interactive element. The CSS likely defines different states of the ribbon, like playable and non-playable, based on class names.
+
+
+Analyzing styles for the "is-playable" state reveals hover and active effects using `transform` and `filter` for visual feedback. Investigating how the "ribbon-pull-cue" interacts on hover, examining the animation properties for its bouncing effect. Examining styles for the "is-locked" state, identifying how to achieve the muted papercraft aesthetic with gradients and shadows. The `flex` properties within "ribbon-lock-center" will manage the badge's central placement.
+
+
+Analyzing the provided CSS for locked state badges and status pills, focusing on consistent styling for these elements. Responsive design adjustments are necessary, particularly for the ribbon rack layout on smaller screens, considering a column-based arrangement to maintain readability. The responsiveness of the level ribbon itself needs review, especially the `width` and `min-height` properties.
+
+
+Developing the `level-ribbon-bookmark.css` file involves crafting detailed styles, including responsive design elements. Examining existing style tokens from relevant files will establish a consistent visual language. The goal is to ensure a unified design across different screen sizes.
+
+
+Defining the structure of the CSS for the level ribbon bookmark, considering the different visual components like the hero section, eyebrow, title, and lead, alongside the ribbon rack and individual ribbon items. Focused on ensuring the layout is flexible to accommodate varying content lengths and screen sizes through responsive design principles. The `padding-bottom` property initially seemed excessive, so it will require careful adjustment to establish the correct vertical spacing for the overall layout.
+
+
+Considering how to represent the visual "washi tape" element, aiming for a papercraft aesthetic using gradients, borders, and shadows to simulate texture and depth. Thinking through different rotation values for the "washi tape" to provide a sense of hand-applied variation across different ribbon states. The `clip-path` property seems essential for shaping the ribbon's distinct form, including the bottom fold and angled cut.
+
+
+Analyzing the provided CSS, the structure defines the visual components of the level ribbon. Initial assessment highlights elements like the "ribbon-surface" with `clip-path` for the distinctive shape, along with the "ribbon-stitch-svg" for the dashed line effect. Further examination of `flex` properties within "ribbon-content" will define the layout of the header row and its children. The code suggests a layered approach with `z-index` to control the stacking order of elements. It is important to confirm that the removed `level-card::before` element will not have unintended visual side effects.
+
+
+Focusing on the styles for the "is-playable" state reveals color and shadow adjustments to visually emphasize active levels. The pull-down interaction cue badge's styling suggests a distinct, interactive element. The CSS likely defines different states of the ribbon, like playable and non-playable, based on class names.
+
+
+Analyzing styles for the "is-playable" state reveals hover and active effects using `transform` and `filter` for visual feedback. Investigating how the "ribbon-pull-cue" interacts on hover, examining the animation properties for its bouncing effect. Examining styles for the "is-locked" state, identifying how to achieve the muted papercraft aesthetic with gradients and shadows. The `flex` properties within "ribbon-lock-center" will manage the badge's central placement.
+
+
+Analyzing the provided CSS for locked state badges and status pills, focusing on consistent styling for these elements. Responsive design adjustments are necessary, particularly for the ribbon rack layout on smaller screens, considering a column-based arrangement to maintain readability. The responsiveness of the level ribbon itself needs review, especially the `width` and `min-height` properties.
+
+
+  ┊ review diff
+a/app/level-ribbon-bookmark.css → b/app/level-ribbon-bookmark.css
+@@ -0,0 +1,425 @@
++/* Level Ribbon Bookmark Papercraft Stylesheet */
++
++/* Screen Level Entry Open Stage */
++#screen-level-entry {
++  position: relative;
++  width: 100%;
++  padding-top: 10px;
++  padding-bottom: 320px !important;
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  box-sizing: border-box;
++}
++
++.level-entry-hero {
++  text-align: center;
++  margin-bottom: 28px;
++  max-width: 640px;
++}
++
++.level-entry-eyebrow {
++  display: inline-block;
++  font-size: 11px;
++  font-weight: 800;
++  letter-spacing: 0.8px;
++  text-transform: uppercase;
++  color: var(--ink-strong, #111111);
++  background: #eff3db;
++  border: 1.5px solid var(--ink-strong, #111111);
++  padding: 3px 10px;
++  border-radius: 999px;
++  margin-bottom: 10px;
++  box-shadow: 2px 2px 0 var(--ink-strong, #111111);
++}
++
++.level-entry-title {
++  margin: 0 0 8px;
++  font-size: clamp(28px, 4vw, 38px);
++  font-weight: 900;
++  letter-spacing: -0.03em;
++  color: var(--ink-strong, #111111);
++}
++
++.level-entry-lead {
++  margin: 0;
++  font-size: 15px;
++  font-weight: 500;
++  line-height: 1.5;
++  color: #555044;
++}
++
++/* Ribbon Rack (replaces old .level-list grid) */
++.ribbon-rack.level-list {
++  display: flex;
++  flex-direction: row;
++  justify-content: center;
++  align-items: flex-start;
++  gap: 32px;
++  width: 100%;
++  margin-top: 12px;
++  padding: 0;
++  box-sizing: border-box;
++}
++
++/* Individual Ribbon Item Wrapper (carries top washi tape) */
++.ribbon-item-wrap {
++  position: relative;
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  padding-top: 8px; /* Room for washi tape */
++}
++
++/* Papercraft Washi Tape affixed at top */
++.ribbon-washi-tape {
++  position: absolute;
++  top: 0;
++  left: 50%;
+… omitted 347 diff line(s) across 1 additional file(s)/section(s)
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css
+@@ -1,5 +1,6 @@
+ @import "./prototype-camera.css";
+ @import "./prototype-tutorial.css";
++@import "./level-ribbon-bookmark.css";
+ /*
+  * Sketchbook Universe — DEV/PLACEHOLDER design tokens (TASK 12).
+  * Neutral sketchbook direction; replaceable without touching domain logic.
+Inspecting the `SketchbookApp.tsx` file, specifically lines 125-155, to understand the "level entry" component's conditional rendering logic. This area handles the onboarding process, likely determining the UI displayed based on the `onboarding`, `snapshot`, and `phase` variables. The component's purpose appears to be an introductory screen, possibly explaining the application's core concept: user as an illustrator outside of a sketchbook.
+
+
+Inspecting the `SketchbookApp.tsx` file, specifically lines 125-155, to understand the "level entry" component's conditional rendering logic. This area handles the onboarding process, likely determining the UI displayed based on the `onboarding`, `snapshot`, and `phase` variables. The component's purpose appears to be an introductory screen, possibly explaining the application's core concept: user as an illustrator outside of a sketchbook.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -17,6 +17,7 @@
+ import { TutorialBrochure } from "@/src/components/onboarding/TutorialBrochure";
+ import { DrawingScreen } from "@/src/components/drawing/DrawingScreen";
+ import { GlobalCamera } from "@/src/components/camera/GlobalCamera";
++import { LevelRibbonBookmark } from "@/src/components/level/LevelRibbonBookmark";
+ 
+ /**
+  * TASK 01/03 & UI OVERHAUL — Application shell (client-only).
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -124,20 +124,15 @@
+ 
+           {/* LEVEL ENTRY */}
+           {onboarding === "levels" && (!snapshot || phase === "level-entry") && (
+-            <section id="screen-level-entry" className="screen" aria-label="Pilih level">
+-              <h1>Buku Sketsa</h1>
+-              <p className="lead">
+-                Kamu adalah Illustrator dari luar buku sketsa. Hanya kamu yang bisa menciptakan objek.
+-              </p>
+-              <div className="level-list" data-testid="level-list">
+-                {LEVELS.map((lv) => (
+-                  <button key={lv.levelId} type="button" className="level-card" onClick={() => enterLevel(lv)}>
+-                    <span className="stage-tag">Tahap {lv.stage}</span>
+-                    <h3>{lv.title}</h3>
+-                    <p>{lv.stageEmphasis}</p>
+-                  </button>
+-                ))}
+-              </div>
++            <section id="screen-level-entry" aria-label="Pilih level">
++              <div className="level-entry-hero">
++                <span className="level-entry-eyebrow">BUKU SKETSA</span>
++                <h1 className="level-entry-title">Buku Sketsa</h1>
++                <p className="level-entry-lead">
++                  Kamu adalah Illustrator dari luar buku sketsa. Buka pita bookmark untuk memilih bab cerita.
++                </p>
++              </div>
++              <LevelRibbonBookmark levels={LEVELS} onSelectLevel={(lv) => enterLevel(lv)} />
+             </section>
+           )}
+ 
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx
+@@ -4,6 +4,8 @@
+ import { DecisionPanel } from "@/src/components/decision/DecisionPanel";
+ import { PredictingScreen } from "@/src/components/prediction/PredictingScreen";
+ import { GlobalCamera } from "@/src/components/camera/GlobalCamera";
++import { LevelRibbonBookmark } from "@/src/components/level/LevelRibbonBookmark";
++import { LEVELS } from "@/src/domain/levels";
+ import type { PredictionResult, LevelContext } from "@/src/domain/types";
+ 
+ afterEach(cleanup);
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx
+@@ -144,3 +144,56 @@
+     expect(screen.getByText("Kamera Aktif")).toBeTruthy();
+   });
+ });
++
++describe("LevelRibbonBookmark (3 Hanging Swallowtail Ribbons & Gembok)", () => {
++  it("renders 3 hanging ribbons with washi tape and swallowtail stitch lines", () => {
++    const onSelect = vi.fn();
++    render(<LevelRibbonBookmark levels={LEVELS} onSelectLevel={onSelect} />);
++
++    const list = screen.getByTestId("level-list");
++    expect(list.className).toContain("ribbon-rack");
++
++    const cards = list.querySelectorAll(".level-card.level-ribbon");
++    expect(cards).toHaveLength(3);
++
++    const tapes = list.querySelectorAll(".ribbon-washi-tape");
++    expect(tapes).toHaveLength(3);
++
++    const stitchSvgs = list.querySelectorAll(".ribbon-stitch-svg");
++    expect(stitchSvgs).toHaveLength(3);
++  });
++
++  it("Level 1 is playable with pull cue 'Tarik ke bawah'", () => {
++    const onSelect = vi.fn();
++    render(<LevelRibbonBookmark levels={LEVELS} onSelectLevel={onSelect} />);
++
++    const card1 = screen.getByTestId("level-card-1");
++    expect(card1.className).toContain("is-playable");
++    expect(screen.getByText("Bab 1")).toBeTruthy();
++    expect(screen.getByText("Jembatan Pertama")).toBeTruthy();
++    expect(screen.getByText(/Tarik ke bawah ⤓/i)).toBeTruthy();
++
++    fireEvent.click(card1);
++    expect(onSelect).toHaveBeenCalledWith(LEVELS[0]);
++  });
++
++  it("Level 2 & Level 3 are locked with gembok and status badge", () => {
++    const onSelect = vi.fn();
++    render(<LevelRibbonBookmark levels={LEVELS} onSelectLevel={onSelect} />);
++
++    const card2 = screen.getByTestId("level-card-2");
++    expect(card2.className).toContain("is-locked");
++    expect(card2.querySelector(".ribbon-lock-text")?.textContent).toBe("Terkunci");
++
++    const card3 = screen.getByTestId("level-card-3");
++    expect(card3.className).toContain("is-locked");
++    expect(card3.querySelector(".ribbon-lock-text")?.textContent).toBe("Terkunci");
++
++    const unavailableBadges = screen.getAllByText("Belum tersedia");
++    expect(unavailableBadges).toHaveLength(2);
++
++    // Clicking locked level still invokes onSelectLevel so downstream E2E tests can test Stages 2 & 3
++    fireEvent.click(card2);
++    expect(onSelect).toHaveBeenCalledWith(LEVELS[1]);
++  });
++});
+  ┊ review diff
+a/capture_levels.mjs → b/capture_levels.mjs
+@@ -0,0 +1,82 @@
++import { chromium } from "playwright-core";
++import { spawn, execSync } from "node:child_process";
++import fs from "node:fs";
++import { setTimeout as sleep } from "node:timers/promises";
++import { fileURLToPath } from "node:url";
++
++const PKG_ROOT = fileURLToPath(new URL(".", import.meta.url));
++const PORT = 3212;
++const BASE = `http://localhost:${PORT}`;
++const LINUX_PLAYWRIGHT_PATH = "/home/agentops/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome";
++const OUT_DIR = "/tmp/ribbon_screenshots";
++
++if (!fs.existsSync(OUT_DIR)) {
++  fs.mkdirSync(OUT_DIR, { recursive: true });
++}
++
++try {
++  execSync(`fuser -k ${PORT}/tcp 2>/dev/null || true`);
++} catch {}
++
++const server = spawn(
++  process.execPath,
++  [fileURLToPath(new URL("node_modules/next/dist/bin/next", import.meta.url)), "dev", "-p", String(PORT)],
++  {
++    cwd: PKG_ROOT,
++    detached: true,
++    stdio: "pipe",
++    env: { ...process.env, NEXT_PUBLIC_TEST_HOOKS: "1", NEXT_PUBLIC_PREDICTION_MODE: "mock" },
++  }
++);
++
++async function waitForServer() {
++  for (let i = 0; i < 60; i++) {
++    try {
++      const r = await fetch(BASE, { signal: AbortSignal.timeout(3000) });
++      if (r.ok) return true;
++    } catch {}
++    await sleep(1000);
++  }
++  return false;
++}
++
++try {
++  const ready = await waitForServer();
++  if (!ready) {
++    console.error("Server not ready");
++    process.exit(1);
++  }
++
++  const browser = await chromium.launch({ headless: true, executablePath: LINUX_PLAYWRIGHT_PATH });
++
++  // 1. Desktop 1280x800
++  const pageDesk = await browser.newPage({ viewport: { width: 1280, height: 800 } });
++  await pageDesk.goto(BASE, { waitUntil: "domcontentloaded" });
++  await pageDesk.waitForTimeout(600);
++  await pageDesk.locator(".camera-skip").click();
++  await pageDesk.waitForTimeout(600);
++  await pageDesk.locator(".tutorial-skip").click();
++  await pageDesk.waitForTimeout(800);
++  await pageDesk.screenshot({ path: `${OUT_DIR}/levels_desktop_1280.png` });
++  console.log(`Saved ${OUT_DIR}/levels_desktop_1280.png`);
++  await pageDesk.close();
++
++  // 2. Mobile 390x844
++  const pageMobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
++  await pageMobile.goto(BASE, { waitUntil: "domcontentloaded" });
++  await pageMobile.waitForTimeout(600);
++  await pageMobile.locator(".camera-skip").click();
++  await pageMobile.waitForTimeout(600);
++  await pageMobile.locator(".tutorial-skip").click();
++  await pageMobile.waitForTimeout(800);
++  await pageMobile.screenshot({ path: `${OUT_DIR}/levels_mobile_390.png` });
++  console.log(`Saved ${OUT_DIR}/levels_mobile_390.png`);
++  await pageMobile.close();
++
++  await browser.close();
++} finally {
++  try {
+… omitted 4 diff line(s) across 1 additional file(s)/section(s)
+High precision confirmation. The analysis verifies three parallel Swallowtail ribbons with a symmetrical V-cut, Level 1 status active, and Level 2 & 3 locked. Washi tape is centrally applied with consistent diagonal transparency, along with a neat stitched dashed line.
+
+
+High precision confirmation. The analysis verifies three parallel Swallowtail ribbons with a symmetrical V-cut, Level 1 status active, and Level 2 & 3 locked. Washi tape is centrally applied with consistent diagonal transparency, along with a neat stitched dashed line.
+
+
+Reviewing the kanban task instructions, the focus is on finishing the review model, ensuring the lifecycle transition includes structured handoffs, and avoiding sensitive data. The process dictates inspecting child cards listed by kanban_show() to build a concise stream of consciousness around agent reasoning.
+
+
+Reviewing the kanban task instructions, the focus is on finishing the review model, ensuring the lifecycle transition includes structured handoffs, and avoiding sensitive data. The process dictates inspecting child cards listed by kanban_show() to build a concise stream of consciousness around agent reasoning.
+
+
+
+session_id: 20261013_095436_9920d6
+Task t_ba6de573 selesai.
+
+Komponen `LevelRibbonBookmark.tsx` dibuat. Box lama `#screen-level-entry` diganti panggung buku sketsa terbuka dengan 3 pita bookmark swallowtail menjuntai dari atas.
+
+Detail implementasi:
+- `src/components/level/LevelRibbonBookmark.tsx`: Komponen modular 3 pita bookmark vertikal.
+  - Level 1: Oranye aktif (`#df6930`), lingkaran nomor "1", pill "Bab 1", judul "Jembatan Pertama", pill interaksi "Tarik ke bawah ⤓".
+  - Level 2 & 3: Kertas desaturasi abu-abu krem, ikon gembok 🔒 garis putus, pill badge "Terkunci" & "Belum tersedia".
+  - Aksen papercraft: Selotip washi tape di pangkal atas pita, garis jahitan putus-putus (`.ribbon-stitch-svg` dashed 4 4), border tinta 2px hitam, drop shadow ganda papercraft.
+- `app/level-ribbon-bookmark.css`: Styling responsif desktop (1280px baris horizontal) dan mobile (390px/320px kolom vertikal tanpa overflow).
+- `src/app/SketchbookApp.tsx`: Memasang `LevelRibbonBookmark` dan melepas container `.screen` kaku.
+- `tests/components/components.test.tsx`: 3 unit test baru untuk render pita, status Level 1, dan status gembok Level 2-3.
+
+Verifikasi:
+- `npm run typecheck`: exit 0
+- `npm run test`: 10 test files, 76 passed
+- `node tests/responsive-viewports.mjs`: pass di 320px, 360px, 390px, 1280px
+- `npm run e2e`: all pass
+- `npm run build`: static export sukses
+- Visual audit Playwright: terkonfirmasi presisi via multimodal vision di desktop (1280px) & mobile (390px).
+
+Task downstream `t_9d01a73a` otomatis terbuka untuk Udin (interaksi drag & GSAP transition).

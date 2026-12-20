@@ -1,0 +1,1797 @@
+{
+  "version": 2,
+  "manifest": {
+    "creative/DESCRIPTION.md": [
+      1787459213997028308,
+      116
+    ],
+    "creative/claude-design/SKILL.md": [
+      1787459214000182002,
+      25117
+    ],
+    "creative/manim-video/SKILL.md": [
+      1787459214003574678,
+      12150
+    ],
+    "creative/humanizer/SKILL.md": [
+      1787459214003343110,
+      34463
+    ],
+    "creative/remotion-video/SKILL.md": [
+      1794266204501418055,
+      4704
+    ],
+    "ci-security-scanning-with-strix/SKILL.md": [
+      1787931185484085555,
+      8044
+    ],
+    "research/DESCRIPTION.md": [
+      1787459214022871684,
+      179
+    ],
+    "research/dataset-provenance-equivalence-research/SKILL.md": [
+      1793682438143438402,
+      7853
+    ],
+    "research/grounded-citations/SKILL.md": [
+      1787459214023635420,
+      11231
+    ],
+    "research/research-quality-gates/SKILL.md": [
+      1790531561255033837,
+      4970
+    ],
+    "research/research-paper-writing/SKILL.md": [
+      1787459214024087071,
+      72170
+    ],
+    "research/blocked-page-recovery/SKILL.md": [
+      1787459214023503418,
+      5152
+    ],
+    "software-development/visual-qa-playwright/SKILL.md": [
+      1787621658187228179,
+      6412
+    ],
+    "software-development/remote-web-project-handoff/SKILL.md": [
+      1788182560001373970,
+      4479
+    ],
+    "software-development/dogfood/SKILL.md": [
+      1787459214032658259,
+      6324
+    ],
+    "software-development/systematic-debugging/SKILL.md": [
+      1787459214032817075,
+      14065
+    ],
+    "software-development/test-driven-development/SKILL.md": [
+      1787459214032817075,
+      10306
+    ],
+    "software-development/wsl-ssh-project-inspection/SKILL.md": [
+      1793692817922150237,
+      4023
+    ],
+    "software-development/remote-web-visual-qa/SKILL.md": [
+      1792462844483157924,
+      3948
+    ],
+    "software-development/wsl-vm-release-pipeline/SKILL.md": [
+      1792924363095196004,
+      3880
+    ],
+    "software-development/plan/SKILL.md": [
+      1787459214032817075,
+      8903
+    ],
+    "software-development/safe-git-operations/SKILL.md": [
+      1792569891225432712,
+      4036
+    ],
+    "software-development/web-media-device-debugging/SKILL.md": [
+      1790171120260263488,
+      4295
+    ],
+    "software-development/hermes-agent-skill-authoring/SKILL.md": [
+      1787459214032735128,
+      14438
+    ],
+    "software-development/shipped-artifact-analysis/SKILL.md": [
+      1793073093341402344,
+      4956
+    ],
+    "software-development/web-application-delivery/SKILL.md": [
+      1790304055494042305,
+      4409
+    ],
+    "software-development/modular-refactoring-wsl-ssh/SKILL.md": [
+      1793554760303191364,
+      3407
+    ],
+    "software-development/requesting-code-review/SKILL.md": [
+      1787459214032817075,
+      8465
+    ],
+    "software-development/multi-service-acceptance/SKILL.md": [
+      1790524225808031649,
+      5148
+    ],
+    "software-development/wsl-windows-cross-development/SKILL.md": [
+      1794264555250652914,
+      2652
+    ],
+    "software-development/visual-reference-implementation/SKILL.md": [
+      1791175572832187637,
+      4231
+    ],
+    "find-security-vulnerabilities-in-code/SKILL.md": [
+      1787931185484825789,
+      4196
+    ],
+    "owasp-top-10-testing/SKILL.md": [
+      1787931185486760380,
+      6055
+    ],
+    "operations/messaging-gateway-ux/SKILL.md": [
+      1787911257189749284,
+      4110
+    ],
+    "operations/forensic-usage-dashboard/SKILL.md": [
+      1788325779686870330,
+      4768
+    ],
+    "operations/background-auth-listeners/SKILL.md": [
+      1792556219654512286,
+      5500
+    ],
+    "operations/hermes-gateway-model-switching/SKILL.md": [
+      1788339888612412122,
+      4586
+    ],
+    "operations/reminder-scheduling-ux/SKILL.md": [
+      1797570278303638391,
+      2490
+    ],
+    "operations/ujang-supervisor/SKILL.md": [
+      1793759822815738014,
+      3257
+    ],
+    "operations/mcp-server-setup/SKILL.md": [
+      1794892098428051244,
+      2839
+    ],
+    "operations/operational-workflow-documentation/SKILL.md": [
+      1794898214810626991,
+      3456
+    ],
+    "operations/hermes-profile-routing/SKILL.md": [
+      1787976951121604805,
+      7925
+    ],
+    "media/DESCRIPTION.md": [
+      1787459214015816898,
+      139
+    ],
+    "email/DESCRIPTION.md": [
+      1787459214013636093,
+      101
+    ],
+    "devops/pa-backup-manager/SKILL.md": [
+      1793005945534719462,
+      6505
+    ],
+    "devops/mcp-server-integration/SKILL.md": [
+      1794892261153707958,
+      3104
+    ],
+    "devops/containerized-gateway-deployment/SKILL.md": [
+      1787829778874686168,
+      4894
+    ],
+    "devops/remote-access-safety/SKILL.md": [
+      1793006684906583570,
+      10532
+    ],
+    "devops/cron-polling-notifications/SKILL.md": [
+      1793339973880747353,
+      3559
+    ],
+    "devops/cloudflare-tunnel-wsl/SKILL.md": [
+      1792578257015647519,
+      4681
+    ],
+    "devops/authenticated-api-polling/SKILL.md": [
+      1792509906912437651,
+      3282
+    ],
+    "devops/workspace-hygiene/SKILL.md": [
+      1793353863617302654,
+      2851
+    ],
+    "devops/hermes-plugin-compat/SKILL.md": [
+      1794314955770120819,
+      5039
+    ],
+    "devops/laporan-generator-deploy/SKILL.md": [
+      1787665515791496928,
+      1934
+    ],
+    "autonomous-ai-agents/DESCRIPTION.md": [
+      1787459213995292626,
+      211
+    ],
+    "autonomous-ai-agents/merge-reconciler/SKILL.md": [
+      1787459213997028308,
+      7606
+    ],
+    "autonomous-ai-agents/claude-code/SKILL.md": [
+      1787459213995550640,
+      34281
+    ],
+    "autonomous-ai-agents/computer-use/SKILL.md": [
+      1787459213995550640,
+      18603
+    ],
+    "autonomous-ai-agents/hermes-sessions/SKILL.md": [
+      1787479489797522509,
+      2610
+    ],
+    "autonomous-ai-agents/pa-orchestrator/SKILL.md": [
+      1791163289460202193,
+      6431
+    ],
+    "autonomous-ai-agents/antigravity-cli/SKILL.md": [
+      1787616610628666481,
+      2033
+    ],
+    "autonomous-ai-agents/codex/SKILL.md": [
+      1787459213995550640,
+      5738
+    ],
+    "autonomous-ai-agents/hermes-agent/SKILL.md": [
+      1787459213995816690,
+      13183
+    ],
+    "apple/DESCRIPTION.md": [
+      1787459213995248931,
+      137
+    ],
+    "managed-pentesting-with-strix/SKILL.md": [
+      1787931185486166786,
+      8423
+    ],
+    "windows-ui-automation/SKILL.md": [
+      1792575220399401543,
+      4046
+    ],
+    "smart-home/DESCRIPTION.md": [
+      1787459214032240815,
+      123
+    ],
+    "api-security-testing/SKILL.md": [
+      1787931185482144927,
+      6100
+    ],
+    "penetration-testing-with-strix/SKILL.md": [
+      1787931185487717022,
+      9332
+    ],
+    "mlops/DESCRIPTION.md": [
+      1787459214016275974,
+      162
+    ],
+    "mlops/inference/DESCRIPTION.md": [
+      1787459214017064429,
+      161
+    ],
+    "mlops/inference/serving-llms-vllm/SKILL.md": [
+      1787459214017522123,
+      9335
+    ],
+    "mlops/inference/llama-cpp/SKILL.md": [
+      1787459214017348265,
+      8880
+    ],
+    "mlops/evaluation/DESCRIPTION.md": [
+      1787459214016421836,
+      126
+    ],
+    "mlops/models/DESCRIPTION.md": [
+      1787459214017895293,
+      253
+    ],
+    "application-security-testing/SKILL.md": [
+      1787931185483282236,
+      4367
+    ],
+    "parsing-optimize/SKILL.md": [
+      1793870306688399741,
+      3911
+    ],
+    "social-media/DESCRIPTION.md": [
+      1787459214032423876,
+      151
+    ],
+    "productivity/DESCRIPTION.md": [
+      1787459214018177034,
+      114
+    ],
+    "productivity/google-workspace/SKILL.md": [
+      1787459214019293008,
+      13670
+    ],
+    "productivity/academic-demo-readiness/SKILL.md": [
+      1788175610636228464,
+      4933
+    ],
+    "productivity/project-documentation/SKILL.md": [
+      1794387882132712565,
+      3919
+    ],
+    "productivity/laporan-progres/SKILL.md": [
+      1787668395683993706,
+      1557
+    ],
+    "productivity/course-learning-copilot/SKILL.md": [
+      1789651041884431583,
+      7125
+    ],
+    "productivity/docx/SKILL.md": [
+      1787459214019060691,
+      10395
+    ],
+    "productivity/notion/SKILL.md": [
+      1787459214020352608,
+      14629
+    ],
+    "productivity/daily-assistant/SKILL.md": [
+      1793961969684638131,
+      9281
+    ],
+    "productivity/notion-telegram-tasks/SKILL.md": [
+      1793016269314030603,
+      4372
+    ],
+    "productivity/notion-database-operations/SKILL.md": [
+      1793016214784902372,
+      2866
+    ],
+    "productivity/daily-assistant-cron/SKILL.md": [
+      1793016250104648456,
+      7565
+    ],
+    "productivity/project-context-management/SKILL.md": [
+      1794793717991810546,
+      12826
+    ],
+    "productivity/ocr-and-documents/SKILL.md": [
+      1787459214020852285,
+      5784
+    ],
+    "productivity/ocr-and-documents/DESCRIPTION.md": [
+      1787459214020767570,
+      147
+    ],
+    "productivity/academic-report-writing/SKILL.md": [
+      1795404989641688143,
+      8864
+    ],
+    "productivity/notion-task-automation/SKILL.md": [
+      1793016208364991060,
+      5822
+    ],
+    "productivity/session-librarian/SKILL.md": [
+      1787459214022056428,
+      4827
+    ],
+    "productivity/pdf/SKILL.md": [
+      1787459214021052108,
+      12244
+    ],
+    "note-taking/DESCRIPTION.md": [
+      1787459214017895293,
+      146
+    ],
+    "zero-persistence-git-auth/SKILL.md": [
+      1792451840790943358,
+      3355
+    ],
+    "fix-security-vulnerabilities-with-strix/SKILL.md": [
+      1787931185485551724,
+      5783
+    ],
+    "web-app-penetration-testing/SKILL.md": [
+      1787931185488721600,
+      4130
+    ],
+    "github/DESCRIPTION.md": [
+      1787459214013981445,
+      167
+    ],
+    "github/github-auth/SKILL.md": [
+      1787459214014072343,
+      11949
+    ],
+    "github/codebase-inspection/SKILL.md": [
+      1787459214014072343,
+      3628
+    ],
+    "github/safe-git-publishing/SKILL.md": [
+      1792542947596438833,
+      4364
+    ],
+    "github/github-repo-management/SKILL.md": [
+      1787459214014923581,
+      13727
+    ],
+    "github/github-pr-workflow/SKILL.md": [
+      1787459214014660155,
+      10034
+    ],
+    "github/github-code-review/SKILL.md": [
+      1787459214014279574,
+      13614
+    ]
+  },
+  "skills": [
+    {
+      "skill_name": "api-security-testing",
+      "category": "api-security-testing",
+      "frontmatter_name": "api-security-testing",
+      "description": "Security-test a REST, GraphQL, or gRPC API with Strix — a...",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "application-security-testing",
+      "category": "application-security-testing",
+      "frontmatter_name": "application-security-testing",
+      "description": "Application security testing (AppSec) across a whole prod...",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "antigravity-cli",
+      "category": "autonomous-ai-agents",
+      "frontmatter_name": "antigravity-cli",
+      "description": "Use Google Antigravity CLI (`agy`) for agentic coding tasks.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "claude-code",
+      "category": "autonomous-ai-agents",
+      "frontmatter_name": "claude-code",
+      "description": "Delegate coding to Claude Code CLI (features, PRs).",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "codex",
+      "category": "autonomous-ai-agents",
+      "frontmatter_name": "codex",
+      "description": "Delegate coding to OpenAI Codex CLI (features, PRs).",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "computer-use",
+      "category": "autonomous-ai-agents",
+      "frontmatter_name": "computer-use",
+      "description": "Drive the desktop in the background without stealing focus.",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "hermes-agent",
+      "category": "autonomous-ai-agents",
+      "frontmatter_name": "hermes-agent",
+      "description": "Use, configure, theme, extend, and orchestrate Hermes Agent.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "hermes-sessions",
+      "category": "autonomous-ai-agents",
+      "frontmatter_name": "hermes-sessions",
+      "description": "Manage Hermes sessions: list, switch, delete, prune, resume.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "merge-reconciler",
+      "category": "autonomous-ai-agents",
+      "frontmatter_name": "merge-reconciler",
+      "description": "Neutral third-party resolution of agent merge conflicts.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "pa-orchestrator",
+      "category": "autonomous-ai-agents",
+      "frontmatter_name": "pa-orchestrator",
+      "description": "Orchestrate substantial engineering and PA with Kanban an...",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "ci-security-scanning-with-strix",
+      "category": "ci-security-scanning-with-strix",
+      "frontmatter_name": "ci-security-scanning-with-strix",
+      "description": "Add security scanning to CI/CD with Strix — GitHub Action...",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "claude-design",
+      "category": "creative",
+      "frontmatter_name": "claude-design",
+      "description": "Design one-off HTML artifacts (landing, deck, prototype).",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "humanizer",
+      "category": "creative",
+      "frontmatter_name": "humanizer",
+      "description": "Humanize text: strip AI-isms and add real voice.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "manim-video",
+      "category": "creative",
+      "frontmatter_name": "manim-video",
+      "description": "Manim CE animations: 3Blue1Brown math/algo videos.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "remotion-video",
+      "category": "creative",
+      "frontmatter_name": "remotion-video",
+      "description": "Use when creating React videos or teasers with Remotion.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "authenticated-api-polling",
+      "category": "devops",
+      "frontmatter_name": "authenticated-api-polling",
+      "description": "Use when polling authenticated APIs for user notifications.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "cloudflare-tunnel-wsl",
+      "category": "devops",
+      "frontmatter_name": "cloudflare-tunnel-wsl",
+      "description": "Run cloudflared on WSL where apps live; skip VM bridge.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "containerized-gateway-deployment",
+      "category": "devops",
+      "frontmatter_name": "containerized-gateway-deployment",
+      "description": "Use when securely deploying a persistent local API gateway.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "cron-polling-notifications",
+      "category": "devops",
+      "frontmatter_name": "cron-polling-notifications",
+      "description": "Poll API on cron, diff state, send Telegram alerts.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "hermes-plugin-compat",
+      "category": "devops",
+      "frontmatter_name": "hermes-plugin-compat",
+      "description": "Maintain Hermes plugin compat across v0.20.5→v0.21+ changes.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "laporan-generator-deploy",
+      "category": "devops",
+      "frontmatter_name": "laporan-generator-deploy",
+      "description": "Deploy and maintain laporan-generator project from GitHub.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "mcp-server-integration",
+      "category": "devops",
+      "frontmatter_name": "mcp-server-integration",
+      "description": "Add, authorize, and hot-reload MCP servers in Hermes.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "pa-backup-manager",
+      "category": "devops",
+      "frontmatter_name": "pa-backup-manager",
+      "description": "Manage Duplicacy backups and recovery on VM111 and WSL.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "remote-access-safety",
+      "category": "devops",
+      "frontmatter_name": "remote-access-safety",
+      "description": "Anti-lockout procedures for multi-host remote access (VM1...",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "workspace-hygiene",
+      "category": "devops",
+      "frontmatter_name": "workspace-hygiene",
+      "description": "Use to organize files, manage cache, and save screenshots.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "find-security-vulnerabilities-in-code",
+      "category": "find-security-vulnerabilities-in-code",
+      "frontmatter_name": "find-security-vulnerabilities-in-code",
+      "description": "Find security vulnerabilities in a codebase or repository...",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "fix-security-vulnerabilities-with-strix",
+      "category": "fix-security-vulnerabilities-with-strix",
+      "frontmatter_name": "fix-security-vulnerabilities-with-strix",
+      "description": "Fix security vulnerabilities found by a Strix pentest (op...",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "codebase-inspection",
+      "category": "github",
+      "frontmatter_name": "codebase-inspection",
+      "description": "Inspect codebases w/ pygount: LOC, languages, ratios.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "github-auth",
+      "category": "github",
+      "frontmatter_name": "github-auth",
+      "description": "GitHub auth setup: HTTPS tokens, SSH keys, gh CLI login.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "github-code-review",
+      "category": "github",
+      "frontmatter_name": "github-code-review",
+      "description": "Review PRs: diffs, inline comments via gh or REST.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "github-pr-workflow",
+      "category": "github",
+      "frontmatter_name": "github-pr-workflow",
+      "description": "GitHub PR lifecycle: branch, commit, open, CI, merge.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "github-repo-management",
+      "category": "github",
+      "frontmatter_name": "github-repo-management",
+      "description": "Clone/create/fork repos; manage remotes, releases.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "safe-git-publishing",
+      "category": "github",
+      "frontmatter_name": "safe-git-publishing",
+      "description": "Use when pushing project changes to Git remotes.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "managed-pentesting-with-strix",
+      "category": "managed-pentesting-with-strix",
+      "frontmatter_name": "managed-pentesting-with-strix",
+      "description": "Run a managed pentest of a web app or API through the app...",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "llama-cpp",
+      "category": "mlops/inference",
+      "frontmatter_name": "llama-cpp",
+      "description": "llama.cpp local GGUF inference + HF Hub model discovery.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "serving-llms-vllm",
+      "category": "mlops/inference",
+      "frontmatter_name": "serving-llms-vllm",
+      "description": "vLLM: high-throughput LLM serving, OpenAI API, quantization.",
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "background-auth-listeners",
+      "category": "operations",
+      "frontmatter_name": "background-auth-listeners",
+      "description": "Use when building an authenticated background listener.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "forensic-usage-dashboard",
+      "category": "operations",
+      "frontmatter_name": "forensic-usage-dashboard",
+      "description": "Audit inaccurate AI gateway usage dashboards.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "hermes-gateway-model-switching",
+      "category": "operations",
+      "frontmatter_name": "hermes-gateway-model-switching",
+      "description": "Use when switching models per Hermes gateway session.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "hermes-profile-routing",
+      "category": "operations",
+      "frontmatter_name": "hermes-profile-routing",
+      "description": "Use for Hermes daily vs orchestration profile routing.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "mcp-server-setup",
+      "category": "operations",
+      "frontmatter_name": "mcp-server-setup",
+      "description": "Use when adding an MCP server in Hermes.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "messaging-gateway-ux",
+      "category": "operations",
+      "frontmatter_name": "messaging-gateway-ux",
+      "description": "Use when tuning messaging progress and model pickers.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "operational-workflow-documentation",
+      "category": "operations",
+      "frontmatter_name": "operational-workflow-documentation",
+      "description": "Use when documenting an agent's operational workflow.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "reminder-scheduling-ux",
+      "category": "operations",
+      "frontmatter_name": "reminder-scheduling-ux",
+      "description": "Use when scheduling timed Telegram reminders for the owner.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "ujang-supervisor",
+      "category": "operations",
+      "frontmatter_name": "ujang-supervisor",
+      "description": "Use when supervising leased Hermes workers.",
+      "platforms": [
+        "linux"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "owasp-top-10-testing",
+      "category": "owasp-top-10-testing",
+      "frontmatter_name": "owasp-top-10-testing",
+      "description": "Test an application against the OWASP Top 10 with Strix —...",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "parsing-optimize",
+      "category": "parsing-optimize",
+      "frontmatter_name": "parsing-optimize",
+      "description": "Muat selektif: hanya untuk pesan Owner yang pendek/berant...",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "penetration-testing-with-strix",
+      "category": "penetration-testing-with-strix",
+      "frontmatter_name": "penetration-testing-with-strix",
+      "description": "Pentest a web app, API, codebase, repository, URL, domain...",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "academic-demo-readiness",
+      "category": "productivity",
+      "frontmatter_name": "academic-demo-readiness",
+      "description": "Use before academic demos. Verify runtime and claims.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "academic-report-writing",
+      "category": "productivity",
+      "frontmatter_name": "academic-report-writing",
+      "description": "Use for source-grounded student reports and revisions.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "course-learning-copilot",
+      "category": "productivity",
+      "frontmatter_name": "course-learning-copilot",
+      "description": "Use when supporting an online course from cloud artifacts.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "daily-assistant-cron",
+      "category": "productivity",
+      "frontmatter_name": "daily-assistant-cron",
+      "description": "Compatibility shim — SUPERSEDED / DO NOT SCHEDULE. Single...",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "daily-assistant",
+      "category": "productivity",
+      "frontmatter_name": "daily-assistant",
+      "description": "Use for personal agenda management via Notion-backed task...",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "docx",
+      "category": "productivity",
+      "frontmatter_name": "docx",
+      "description": "Create, read, edit, template, and review Word .docx files.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "google-workspace",
+      "category": "productivity",
+      "frontmatter_name": "google-workspace",
+      "description": "Gmail, Calendar, Drive, Docs, Sheets via gws CLI or Python.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "laporan-progres",
+      "category": "productivity",
+      "frontmatter_name": "laporan-progres",
+      "description": "Generate and update LaTeX progress reports.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "notion-database-operations",
+      "category": "productivity",
+      "frontmatter_name": "notion-database-operations",
+      "description": "Compatibility shim — property reference only. Daily Assis...",
+      "platforms": [
+        "linux"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "notion-task-automation",
+      "category": "productivity",
+      "frontmatter_name": "notion-task-automation",
+      "description": "Compatibility shim. Daily Assistant workflow (briefing, c...",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "notion-telegram-tasks",
+      "category": "productivity",
+      "frontmatter_name": "notion-telegram-tasks",
+      "description": "Compatibility shim. Daily Assistant workflow (briefing, c...",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "notion",
+      "category": "productivity",
+      "frontmatter_name": "notion",
+      "description": "Notion API + ntn CLI: pages, databases, markdown, Workers.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "ocr-and-documents",
+      "category": "productivity",
+      "frontmatter_name": "ocr-and-documents",
+      "description": "Extract text from PDFs/scans (pymupdf, marker-pdf).",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "pdf",
+      "category": "productivity",
+      "frontmatter_name": "pdf",
+      "description": "Create, read, merge, fill, and secure PDF files.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "project-context-management",
+      "category": "productivity",
+      "frontmatter_name": "project-context-management",
+      "description": "Use on project switch or start. Manage INDEX/NOW/CHANGELOG.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "project-documentation",
+      "category": "productivity",
+      "frontmatter_name": "project-documentation",
+      "description": "Maintain CHANGELOG.md, PRD, SPEC.md with Keep a Changelog.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "session-librarian",
+      "category": "productivity",
+      "frontmatter_name": "session-librarian",
+      "description": "Organize sessions by prompt: find, rename, archive, prune.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "blocked-page-recovery",
+      "category": "research",
+      "frontmatter_name": "blocked-page-recovery",
+      "description": "Recover blocked/paywalled/WAF'd pages via fallbacks.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "dataset-provenance-equivalence-research",
+      "category": "research",
+      "frontmatter_name": "dataset-provenance-equivalence-research",
+      "description": "Use when proving dataset provenance or exact equivalence.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "grounded-citations",
+      "category": "research",
+      "frontmatter_name": "grounded-citations",
+      "description": "Ground answers and documents in cited, verifiable sources.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "research-paper-writing",
+      "category": "research",
+      "frontmatter_name": "research-paper-writing",
+      "description": "Write ML papers for NeurIPS/ICML/ICLR: design→submit.",
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [
+          "terminal",
+          "files"
+        ],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "research-quality-gates",
+      "category": "research",
+      "frontmatter_name": "research-quality-gates",
+      "description": "Use for semantic quality gates on durable research jobs.",
+      "platforms": [
+        "linux"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "dogfood",
+      "category": "software-development",
+      "frontmatter_name": "dogfood",
+      "description": "Exploratory QA of web apps: find bugs, evidence, reports.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "hermes-agent-skill-authoring",
+      "category": "software-development",
+      "frontmatter_name": "hermes-agent-skill-authoring",
+      "description": "Author in-repo SKILL.md files: frontmatter and structure.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "modular-refactoring-wsl-ssh",
+      "category": "software-development",
+      "frontmatter_name": "modular-refactoring-wsl-ssh",
+      "description": "Turnkey React/Tauri refactoring on WSL via SSH.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "multi-service-acceptance",
+      "category": "software-development",
+      "frontmatter_name": "multi-service-acceptance",
+      "description": "Use for real inbound-gateway to job-engine acceptance tests.",
+      "platforms": [
+        "linux"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "plan",
+      "category": "software-development",
+      "frontmatter_name": "plan",
+      "description": "Write a markdown plan to .hermes/plans/; no execution.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "remote-web-project-handoff",
+      "category": "software-development",
+      "frontmatter_name": "remote-web-project-handoff",
+      "description": "Use for remote web preview, tunnel, and source handoff.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "remote-web-visual-qa",
+      "category": "software-development",
+      "frontmatter_name": "remote-web-visual-qa",
+      "description": "Screenshot a web app on a remote host via SSH tunnel.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "requesting-code-review",
+      "category": "software-development",
+      "frontmatter_name": "requesting-code-review",
+      "description": "Pre-commit review: security scan, quality gates, auto-fix.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "safe-git-operations",
+      "category": "software-development",
+      "frontmatter_name": "safe-git-operations",
+      "description": "Use for commits, pushes, and branch imports.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "shipped-artifact-analysis",
+      "category": "software-development",
+      "frontmatter_name": "shipped-artifact-analysis",
+      "description": "Use when learning shipped software for another product.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "systematic-debugging",
+      "category": "software-development",
+      "frontmatter_name": "systematic-debugging",
+      "description": "4-phase root cause debugging: understand bugs before fixing.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "test-driven-development",
+      "category": "software-development",
+      "frontmatter_name": "test-driven-development",
+      "description": "TDD: enforce RED-GREEN-REFACTOR, tests before code.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "visual-qa-playwright",
+      "category": "software-development",
+      "frontmatter_name": "visual-qa-playwright",
+      "description": "Automated browser visual QA with Playwright for web apps.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "visual-reference-implementation",
+      "category": "software-development",
+      "frontmatter_name": "visual-reference-implementation",
+      "description": "Use when implementing a UI from supplied visual references.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "web-application-delivery",
+      "category": "software-development",
+      "frontmatter_name": "web-application-delivery",
+      "description": "Use when shipping web UI, routing, or performance changes.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "web-media-device-debugging",
+      "category": "software-development",
+      "frontmatter_name": "web-media-device-debugging",
+      "description": "Use when web-app camera or microphone capture fails.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "wsl-ssh-project-inspection",
+      "category": "software-development",
+      "frontmatter_name": "wsl-ssh-project-inspection",
+      "description": "Inspect project source on Owner's WSL PC via SSH from VM.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "wsl-vm-release-pipeline",
+      "category": "software-development",
+      "frontmatter_name": "wsl-vm-release-pipeline",
+      "description": "Use when WSL source is built or released from VM 111.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "wsl-windows-cross-development",
+      "category": "software-development",
+      "frontmatter_name": "wsl-windows-cross-development",
+      "description": "Use when building or benchmarking Windows apps from WSL.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "web-app-penetration-testing",
+      "category": "web-app-penetration-testing",
+      "frontmatter_name": "web-app-penetration-testing",
+      "description": "Pentest a web app or website end to end — black-box testi...",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "windows-ui-automation",
+      "category": "windows-ui-automation",
+      "frontmatter_name": "windows-ui-automation",
+      "description": "Read Windows host GUI apps from headless VM via SSH+UIA.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "zero-persistence-git-auth",
+      "category": "zero-persistence-git-auth",
+      "frontmatter_name": "zero-persistence-git-auth",
+      "description": "Git/gh auth that never persists the token to disk.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    }
+  ],
+  "category_descriptions": {
+    "autonomous-ai-agents": "Skills for spawning and orchestrating autonomous AI coding agents and multi-agent workflows — running independent agent processes, delegating tasks, and coordinating parallel workstreams.",
+    "creative": "Creative content generation — ASCII art, hand-drawn style diagrams, and visual design tools.",
+    "email": "Skills for sending, receiving, searching, and managing email from the terminal.",
+    "github": "GitHub workflow skills for managing repositories, pull requests, code reviews, issues, and CI/CD pipelines using the gh CLI and git via terminal.",
+    "media": "Skills for working with media content — YouTube transcripts, GIF search, music generation, and audio visualization.",
+    "mlops": "Knowledge and Tools for Machine Learning Operations - tools and frameworks for training, fine-tuning, deploying, and optimizing ML/AI models",
+    "mlops/evaluation": "Model evaluation benchmarks, experiment tracking, data curation, tokenizers, and interpretability tools.",
+    "mlops/inference": "Model serving, quantization (GGUF/GPTQ), structured output, inference optimization, and model surgery tools for deploying and running LLMs.",
+    "mlops/models": "Specific model architectures and tools — image segmentation (Segment Anything / SAM) and audio generation (AudioCraft / MusicGen). Additional model skills (CLIP, Stable Diffusion, Whisper, LLaVA) are available as optional skills.",
+    "note-taking": "Note taking skills, to save information, assist with research, and collab on multi-session planning and information sharing.",
+    "productivity": "Skills for document creation, presentations, spreadsheets, and other productivity workflows.",
+    "productivity/ocr-and-documents": "Skills for extracting text from PDFs, scanned documents, images, and other file formats using OCR and document parsing tools.",
+    "research": "Skills for academic research, paper discovery, literature review, domain reconnaissance, market data, content monitoring, and scientific knowledge retrieval.",
+    "smart-home": "Skills for controlling smart home devices — lights, switches, sensors, and home automation systems.",
+    "social-media": "Skills for interacting with social platforms and social-media workflows — posting, reading, monitoring, and account operations."
+  }
+}

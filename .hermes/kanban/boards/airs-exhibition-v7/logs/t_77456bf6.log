@@ -1,0 +1,14 @@
+
+session_id: 20260928_060016_249b92
+Blocked.
+
+Root cause tercatat. `app/quality_gate.py` stub/longgar:
+- arbitrary HTTP evidence diterima
+- tidak validasi `evidence_links.jsonl`
+- tidak match claim↔source identity
+- §6 metadata tidak dipaksa
+- material gap/`conditional_pass` belum reject
+
+Manifest fixture immutable sudah dibaca. Tidak ada mutasi.
+
+Implementasi tertahan guard: `paorchestrator` dilarang write source/test; tool minta assignee `agy`, bertentangan policy aktif. Reassign ke worker implementer.

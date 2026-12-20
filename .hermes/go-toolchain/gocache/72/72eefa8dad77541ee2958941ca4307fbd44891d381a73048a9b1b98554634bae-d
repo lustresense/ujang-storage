@@ -1,0 +1,24 @@
+//line /home/agentops/.hermes/agy-tg/internal/streamcli/proc_unix.go:1:1
+//go:build !windows
+
+package streamcli; import _cover_atomic_ "sync/atomic"
+
+import (
+	"os/exec"
+	"syscall"
+)
+
+func configureCmdProc(cmd *exec.Cmd) {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__6[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__6[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__6[2], 6) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__6[3], 1);
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+}
+
+func killProcessTree(cmd *exec.Cmd, pid int) {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__7[0], 4) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__7[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__7[2], 7) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__7[3], 1);
+	if pid > 0 {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__7[5], 1);
+		_ = syscall.Kill(-pid, syscall.SIGKILL)
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__7[4], 1);if cmd != nil && cmd.Process != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__7[6], 1);
+		_ = cmd.Process.Kill()
+	}
+}
+
+var _ = _cover_atomic_.LoadUint32

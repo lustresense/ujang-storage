@@ -1,0 +1,222 @@
+{
+  "tasks": [
+    {
+      "id": "test-task-1",
+      "properties": {
+        "Name": {
+          "title": [{"plain_text": "Design CV pipeline"}]
+        },
+        "Status": {
+          "status": {"name": "To-do"}
+        },
+        "Priority": {
+          "select": {"name": "1. High"}
+        },
+        "Day to-do": {
+          "select": {"name": "Senin"}
+        },
+        "Place": {
+          "multi_select": [{"name": "On-site"}]
+        },
+        "Timeline": {
+          "date": {"start": "2026-10-26", "end": "2026-10-28"}
+        },
+        "Deadline": {
+          "date": {"start": "2026-10-30"}
+        },
+        "Stacks": {
+          "relation": [{"id": "3cf27120-1743-8092-beb8-cddba2034417"}]
+        }
+      },
+      "last_edited_time": "2026-10-25T10:00:00.000Z"
+    },
+    {
+      "id": "test-task-2",
+      "properties": {
+        "Name": {
+          "title": [{"plain_text": "Write unit tests"}]
+        },
+        "Status": {
+          "status": {"name": "In progress"}
+        },
+        "Priority": {
+          "select": {"name": "2. Medium"}
+        },
+        "Day to-do": {
+          "select": {"name": "Senin"}
+        },
+        "Place": {
+          "multi_select": [{"name": "Flexible"}]
+        },
+        "Timeline": {
+          "date": {"start": "2026-10-26"}
+        },
+        "Deadline": {
+          "date": {}
+        },
+        "Stacks": {
+          "relation": [{"id": "3e427120-1743-802f-8ee0-dc0ac6f480f5"}]
+        }
+      },
+      "last_edited_time": "2026-10-26T08:30:00.000Z"
+    },
+    {
+      "id": "test-task-3",
+      "properties": {
+        "Name": {
+          "title": [{"plain_text": "Review PR #42"}]
+        },
+        "Status": {
+          "status": {"name": "To-do"}
+        },
+        "Priority": {
+          "select": {"name": "3. Low"}
+        },
+        "Day to-do": {
+          "select": {"name": "Selasa"}
+        },
+        "Place": {
+          "multi_select": [{"name": "Flexible"}]
+        },
+        "Timeline": {
+          "date": {"start": "2026-10-27"}
+        },
+        "Deadline": {
+          "date": {"start": "2026-10-27"}
+        },
+        "Stacks": {
+          "relation": []
+        }
+      },
+      "last_edited_time": "2026-10-25T15:00:00.000Z"
+    }
+  ],
+  "overdue": [
+    {
+      "id": "test-overdue-1",
+      "properties": {
+        "Name": {
+          "title": [{"plain_text": "Finish documentation"}]
+        },
+        "Status": {
+          "status": {"name": "In progress"}
+        },
+        "Priority": {
+          "select": {"name": "2. Medium"}
+        },
+        "Day to-do": {
+          "select": {"name": "Minggu"}
+        },
+        "Place": {
+          "multi_select": [{"name": "Flexible"}]
+        },
+        "Timeline": {
+          "date": {"start": "2026-10-20", "end": "2026-10-22"}
+        },
+        "Deadline": {
+          "date": {"start": "2026-10-22"}
+        },
+        "Stacks": {
+          "relation": [{"id": "39527120-1743-8006-b113-f4f723d479f6"}]
+        }
+      },
+      "last_edited_time": "2026-10-22T18:00:00.000Z"
+    }
+  ],
+  "completed": [
+    {
+      "id": "test-completed-1",
+      "properties": {
+        "Name": {
+          "title": [{"plain_text": "Deploy staging"}]
+        },
+        "Status": {
+          "status": {"name": "Done"}
+        },
+        "Priority": {
+          "select": {"name": "1. High"}
+        },
+        "Day to-do": {
+          "select": {"name": "Senin"}
+        },
+        "Place": {
+          "multi_select": [{"name": "On-site"}]
+        },
+        "Timeline": {
+          "date": {"start": "2026-10-26"}
+        },
+        "Deadline": {
+          "date": {}
+        },
+        "Stacks": {
+          "relation": [{"id": "3cf27120-1743-8092-beb8-cddba2034417"}]
+        }
+      },
+      "last_edited_time": "2026-10-26T14:30:00.000Z"
+    }
+  ],
+  "in_progress": [
+    {
+      "id": "test-in-progress-1",
+      "properties": {
+        "Name": {
+          "title": [{"plain_text": "Write unit tests"}]
+        },
+        "Status": {
+          "status": {"name": "In progress"}
+        },
+        "Priority": {
+          "select": {"name": "2. Medium"}
+        },
+        "Day to-do": {
+          "select": {"name": "Senin"}
+        },
+        "Place": {
+          "multi_select": [{"name": "Flexible"}]
+        },
+        "Timeline": {
+          "date": {"start": "2026-10-26"}
+        },
+        "Deadline": {
+          "date": {}
+        },
+        "Stacks": {
+          "relation": [{"id": "3e427120-1743-802f-8ee0-dc0ac6f480f5"}]
+        }
+      },
+      "last_edited_time": "2026-10-26T08:30:00.000Z"
+    }
+  ],
+  "todo": [
+    {
+      "id": "test-todo-1",
+      "properties": {
+        "Name": {
+          "title": [{"plain_text": "Design CV pipeline"}]
+        },
+        "Status": {
+          "status": {"name": "To-do"}
+        },
+        "Priority": {
+          "select": {"name": "1. High"}
+        },
+        "Day to-do": {
+          "select": {"name": "Senin"}
+        },
+        "Place": {
+          "multi_select": [{"name": "On-site"}]
+        },
+        "Timeline": {
+          "date": {"start": "2026-10-26", "end": "2026-10-28"}
+        },
+        "Deadline": {
+          "date": {"start": "2026-10-30"}
+        },
+        "Stacks": {
+          "relation": [{"id": "3cf27120-1743-8092-beb8-cddba2034417"}]
+        }
+      },
+      "last_edited_time": "2026-10-25T10:00:00.000Z"
+    }
+  ]
+}

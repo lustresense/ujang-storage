@@ -1,0 +1,1073 @@
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+Task kanban update.
+
+
+Task kanban update.
+
+
+Auth mechanism requires restricting direct access to the service; a local access gate will be implemented for loopback connections, with explicit documentation for Cloudflare Access proxy use in production. This gate must fail closed for non-loopback requests, ensuring only authorized access through the intended proxy. All static and API routes need protection through this mechanism.
+
+Pagination implementation demands robust input validation for limit and offset parameters. Specifically, there's a need to validate that these inputs are integers, enforce hard upper bounds on both offset and limit, and reject any malformed or negative values, thus preventing potential denial-of-service or performance issues.
+
+
+Auth mechanism requires restricting direct access to the service; a local access gate will be implemented for loopback connections, with explicit documentation for Cloudflare Access proxy use in production. This gate must fail closed for non-loopback requests, ensuring only authorized access through the intended proxy. All static and API routes need protection through this mechanism.
+
+Pagination implementation demands robust input validation for limit and offset parameters. Specifically, there's a need to validate that these inputs are integers, enforce hard upper bounds on both offset and limit, and reject any malformed or negative values, thus preventing potential denial-of-service or performance issues.
+
+
+A child task is dependent on the completion of another task, adhering to the established protocol's lifecycle rules. The objective is to ensure the final review model incorporates structured handoffs with essential metadata, avoiding the inclusion of sensitive information. The process necessitates examination of any listed child tasks before finalizing the action.
+
+
+A child task is dependent on the completion of another task, adhering to the established protocol's lifecycle rules. The objective is to ensure the final review model incorporates structured handoffs with essential metadata, avoiding the inclusion of sensitive information. The process necessitates examination of any listed child tasks before finalizing the action.
+
+
+The task involves copying or syncing the kanban dashboard. The current workspace indicates an existing worktree. Files are untracked in a different worktree. The priority should be given to avoid unintentional changes to the unrelated worktree's state.
+
+
+The task involves copying or syncing the kanban dashboard. The current workspace indicates an existing worktree. Files are untracked in a different worktree. The priority should be given to avoid unintentional changes to the unrelated worktree's state.
+
+
+The task requires a local access gate for loopback, anticipating Cloudflare proxy integration, with fail-closed security. The gate must avoid hardcoded credentials, and lack of a secure credential source mandates blocking.
+
+
+The initial design will prioritize a fail-closed approach, rejecting all non-loopback connections if a trusted proxy is absent, to prevent unauthorized access. The loopback mode will explicitly check the client's IP address and deny requests from non-loopback origins. Cloudflare Access header verification becomes crucial when the server is exposed, so spoofed headers from public clients will be prevented.
+
+
+Server behavior must be fail-closed if binding to a non-loopback address; either prevent binding, or reject all non-loopback client requests. Production setup entails a local reverse proxy forwarding to loopback, with Cloudflare Access potentially handling authentication via headers. An authentication mode controlled by an environment variable, defaulted to loopback, appears appropriate. It is not clear from the documentation, that even when using loopback mode, the server also *requires* an auth header or local token.
+
+
+A thorough review of requirements emphasizes a fail-closed authentication approach, protecting all API routes. The loopback default must be secure, without relying on embedded credentials. Verifying Cloudflare Access trust and header validation are critical to prevent unauthorized access.
+
+
+Server binding must strictly enforce loopback addresses to prevent external exposure, failing closed if a non-loopback address is provided. Incoming HTTP requests necessitate client IP verification within the handler, rejecting external IPs with a 403 response. The authentication gate's operation hinges on header presence, though, the absence of embedded credentials directs the consideration of alternative, header-based authentication approaches.
+
+
+
+Considering environment variables and headers for authentication, the goal is to avoid hardcoding secrets. An environment variable like `KANBAN_AUTH_TOKEN` is a strong candidate for local development, blocking access if not provided. Cloudflare Access headers, such as `CF_ACCESS_TEAM_DOMAIN` or `CF-Access-Jwt-Assertion`, will be critical in proxy mode. A mode-selection environment variable will be required. Re-reading the constraints confirms that a secure credential source is an environment variable or header, so blocking must be used if neither is set, and a token should not be hardcoded.
+
+
+A robust authentication gate requires comprehensive protection of all routes, including static content and API endpoints. The design must fail-closed, preventing non-loopback connections unless explicitly configured for proxy mode with valid Cloudflare Access headers. Direct client spoofing of Cloudflare headers will be prevented because of loopback binding.
+
+The authentication logic needs dual-mode support: loopback with a token, and a Cloudflare proxy with JWT assertion validation. A missing or empty Cloudflare Access JWT in proxy mode necessitates a 401 Unauthorized response. The server architecture can be checked to ensure that it blocks external requests.
+
+
+The authentication strategy has two distinct modes: token-based loopback and Cloudflare Access proxy. The loopback mode authenticates requests via a provided token, validated against an environment variable. Proxy mode relies on Cloudflare Access JWT validation.  A fail-closed behavior will be enforced if the environment variable `KANBAN_AUTH_TOKEN` is unset and the Cloudflare header is missing. The logic needs to be clear about the authentication requirement even in loopback. It must be explicitly tested.
+
+
+The task requires a local access gate for loopback, anticipating Cloudflare proxy integration, with fail-closed security. The gate must avoid hardcoded credentials, and lack of a secure credential source mandates blocking.
+
+
+The initial design will prioritize a fail-closed approach, rejecting all non-loopback connections if a trusted proxy is absent, to prevent unauthorized access. The loopback mode will explicitly check the client's IP address and deny requests from non-loopback origins. Cloudflare Access header verification becomes crucial when the server is exposed, so spoofed headers from public clients will be prevented.
+
+
+Server behavior must be fail-closed if binding to a non-loopback address; either prevent binding, or reject all non-loopback client requests. Production setup entails a local reverse proxy forwarding to loopback, with Cloudflare Access potentially handling authentication via headers. An authentication mode controlled by an environment variable, defaulted to loopback, appears appropriate. It is not clear from the documentation, that even when using loopback mode, the server also *requires* an auth header or local token.
+
+
+A thorough review of requirements emphasizes a fail-closed authentication approach, protecting all API routes. The loopback default must be secure, without relying on embedded credentials. Verifying Cloudflare Access trust and header validation are critical to prevent unauthorized access.
+
+
+Server binding must strictly enforce loopback addresses to prevent external exposure, failing closed if a non-loopback address is provided. Incoming HTTP requests necessitate client IP verification within the handler, rejecting external IPs with a 403 response. The authentication gate's operation hinges on header presence, though, the absence of embedded credentials directs the consideration of alternative, header-based authentication approaches.
+
+
+
+Considering environment variables and headers for authentication, the goal is to avoid hardcoding secrets. An environment variable like `KANBAN_AUTH_TOKEN` is a strong candidate for local development, blocking access if not provided. Cloudflare Access headers, such as `CF_ACCESS_TEAM_DOMAIN` or `CF-Access-Jwt-Assertion`, will be critical in proxy mode. A mode-selection environment variable will be required. Re-reading the constraints confirms that a secure credential source is an environment variable or header, so blocking must be used if neither is set, and a token should not be hardcoded.
+
+
+A robust authentication gate requires comprehensive protection of all routes, including static content and API endpoints. The design must fail-closed, preventing non-loopback connections unless explicitly configured for proxy mode with valid Cloudflare Access headers. Direct client spoofing of Cloudflare headers will be prevented because of loopback binding.
+
+The authentication logic needs dual-mode support: loopback with a token, and a Cloudflare proxy with JWT assertion validation. A missing or empty Cloudflare Access JWT in proxy mode necessitates a 401 Unauthorized response. The server architecture can be checked to ensure that it blocks external requests.
+
+
+The authentication strategy has two distinct modes: token-based loopback and Cloudflare Access proxy. The loopback mode authenticates requests via a provided token, validated against an environment variable. Proxy mode relies on Cloudflare Access JWT validation.  A fail-closed behavior will be enforced if the environment variable `KANBAN_AUTH_TOKEN` is unset and the Cloudflare header is missing. The logic needs to be clear about the authentication requirement even in loopback. It must be explicitly tested.
+
+
+The presence of `SSH_AUTH_SOCK` indicates an existing authentication mechanism, contrasting with the missing `KANBAN_AUTH_TOKEN`. This discrepancy requires re-evaluating the task requirements, specifically the credential source and authentication strategy. The task emphasizes blocking access when a secure setup is unavailable; this situation warrants further investigation.
+
+
+The code's vulnerability stems from a lack of authentication on all API routes and the absence of checks that would prevent the server from binding to a public IP. Unauthenticated access is possible due to the unprotected `KanbanHTTPHandler` and no testing for unauthenticated requests. The `create_server` function in the source code lacked an explicit authentication gate or binding constraint, making the system vulnerable.
+
+
+Analyzing authentication requirements, it's essential to define the behavior when the token is absent and not in Cloudflare mode. The specification calls for failing closed if a secure credential setup is unavailable, implying rejection of unauthenticated requests. Unauthenticated requests must therefore return a 401 status code in this scenario.
+
+
+When `KANBAN_AUTH_TOKEN` is set, unauthenticated requests require a 401 response; this is verified. Considering the cases where `KANBAN_AUTH_TOKEN` isn't set, the behavior is now defined: the server should fail-closed with a 401 status. The previous interpretation of 'block' implies applying a `kanban_block`.
+
+
+When no authentication mechanism is configured, the server must fail-closed, either during startup with an error message, or by returning a 401 unauthorized error for all incoming requests. Allowing a loopback host binding and rejecting non-loopback client IPs ensures the service remains inaccessible from external networks. This setup includes verifying both the host and the client's IP.
+
+
+Authentication must be enforced on all routes, including static assets and API endpoints, considering different browser access methods. Cloudflare Access injects authentication headers automatically. Token-based authentication can be achieved via query parameters, cookies, or custom headers in a browser.
+
+Supported token formats will include `Authorization: Bearer <token>`, `X-Kanban-Token: <token>`, `?token=<token>`, and `kanban_token=<token>` cookies, along with `Cf-Access-Jwt-Assertion` or `Cf-Access-Authenticated-User-Email` for Cloudflare Access. Loopback binding to `127.0.0.1` prevents header spoofing since only the local Cloudflare daemon connects.
+
+
+The analysis confirms that the server must only bind to loopback addresses, preventing direct public exposure. The `create_server` function must enforce this restriction. Verification includes that the HTTP handler rejects non-loopback client IPs with a 403 Forbidden status, enforcing authentication across all routes.
+
+Authentication will be implemented based on the `KANBAN_AUTH_MODE`, specifically with Cloudflare Access and Token-based authentication, which must be tested for unauthenticated requests. Cloudflare authentication relies on the presence of the `Cf-Access-Jwt-Assertion` header. If missing, it results in a 401 Unauthorized response. Token-based authentication must accept several token formats.
+
+
+Integer validation for limit and offset is missing; currently, invalid input results in a 500 error, not the required 400. The code allows unbounded offsets and doesn't enforce maximum limits or reject negative values per the requirement. The current code violates the pagination validation requirements, requiring modification.
+
+
+The presence of `SSH_AUTH_SOCK` indicates an existing authentication mechanism, contrasting with the missing `KANBAN_AUTH_TOKEN`. This discrepancy requires re-evaluating the task requirements, specifically the credential source and authentication strategy. The task emphasizes blocking access when a secure setup is unavailable; this situation warrants further investigation.
+
+
+The code's vulnerability stems from a lack of authentication on all API routes and the absence of checks that would prevent the server from binding to a public IP. Unauthenticated access is possible due to the unprotected `KanbanHTTPHandler` and no testing for unauthenticated requests. The `create_server` function in the source code lacked an explicit authentication gate or binding constraint, making the system vulnerable.
+
+
+Analyzing authentication requirements, it's essential to define the behavior when the token is absent and not in Cloudflare mode. The specification calls for failing closed if a secure credential setup is unavailable, implying rejection of unauthenticated requests. Unauthenticated requests must therefore return a 401 status code in this scenario.
+
+
+When `KANBAN_AUTH_TOKEN` is set, unauthenticated requests require a 401 response; this is verified. Considering the cases where `KANBAN_AUTH_TOKEN` isn't set, the behavior is now defined: the server should fail-closed with a 401 status. The previous interpretation of 'block' implies applying a `kanban_block`.
+
+
+When no authentication mechanism is configured, the server must fail-closed, either during startup with an error message, or by returning a 401 unauthorized error for all incoming requests. Allowing a loopback host binding and rejecting non-loopback client IPs ensures the service remains inaccessible from external networks. This setup includes verifying both the host and the client's IP.
+
+
+Authentication must be enforced on all routes, including static assets and API endpoints, considering different browser access methods. Cloudflare Access injects authentication headers automatically. Token-based authentication can be achieved via query parameters, cookies, or custom headers in a browser.
+
+Supported token formats will include `Authorization: Bearer <token>`, `X-Kanban-Token: <token>`, `?token=<token>`, and `kanban_token=<token>` cookies, along with `Cf-Access-Jwt-Assertion` or `Cf-Access-Authenticated-User-Email` for Cloudflare Access. Loopback binding to `127.0.0.1` prevents header spoofing since only the local Cloudflare daemon connects.
+
+
+The analysis confirms that the server must only bind to loopback addresses, preventing direct public exposure. The `create_server` function must enforce this restriction. Verification includes that the HTTP handler rejects non-loopback client IPs with a 403 Forbidden status, enforcing authentication across all routes.
+
+Authentication will be implemented based on the `KANBAN_AUTH_MODE`, specifically with Cloudflare Access and Token-based authentication, which must be tested for unauthenticated requests. Cloudflare authentication relies on the presence of the `Cf-Access-Jwt-Assertion` header. If missing, it results in a 401 Unauthorized response. Token-based authentication must accept several token formats.
+
+
+Integer validation for limit and offset is missing; currently, invalid input results in a 500 error, not the required 400. The code allows unbounded offsets and doesn't enforce maximum limits or reject negative values per the requirement. The current code violates the pagination validation requirements, requiring modification.
+
+
+Examining the rendered data in `app.js` reveals the fields displayed for each task card and within the drawer content. The task card includes basic information like ID, priority, title, assignee, status, and block kind. The drawer content expands on this, adding creation and completion timestamps, and run details. There's also the `goal_mode` which warrants further scrutiny regarding its sensitivity.
+
+
+The analysis must explicitly account for all data fields, comparing them against the established allowlist to prevent unauthorized data exposure. Any fields present in the data but not explicitly allowlisted need immediate attention, following Udin's and the task's guidelines. The project explicitly forbids sensitive data such as comments, locks, and internal identifiers from ever appearing in the response.
+
+
+Identifying fields to be excluded from task and run data based on UI requirements and security constraints. A comprehensive list of prohibited fields, including those related to internal processes, error details, and sensitive metadata, is being compiled. The allowed fields for task runs are restricted to `id`, `profile`, `status`, and `duration_s`. Task events are limited to `kind` and `created_at`.
+
+
+Explicitly constructing safe task and detail dictionaries is necessary to prevent accidental exposure of restricted fields. The allowlist dictates that `tenant`, `consecutive_failures`, and `block_recurrences` must be excluded. The task detail response should include only `id`, `title`, `assignee`, `status`, `priority`, `block_kind`, `created_at`, `completed_at`, `runs`, and `events`. Any other field presents a potential security risk. Considering if `started_at` is needed.
+
+
+Defining the structure of the API responses to strictly adhere to the allowlist, removing all prohibited fields such as comments, metadata, and internal identifiers. This construction ensures no unintended data exposure. Recursive tests will be written to validate that restricted fields never appear in the responses, guaranteeing compliance. Specifically, the test will check the absence of keys like `body`, `workspace_path` and `branch_name`.
+
+
+Reviewing `app.js` code reveals dependencies on task object fields for display. Identified potential issue where undefined `goal_mode` defaults to "No"; this requires handling or removal. The code will be cleaned to only use the allowlisted fields.
+
+Investigating how authentication tokens are handled within the JavaScript code. Suspect the code uses fetch requests, potentially incorporating the authentication token via URL query parameters if the token is set on the server.
+
+
+The JavaScript code retrieves authentication tokens from URL parameters or session storage, storing them in session storage if found. It then uses the token in `fetch` requests via an authorization header. Cloudflare Access integration is also handled, using an injected JWT assertion cookie. A 401 response triggers a token input prompt and data reload.
+
+The server's authentication strategy is being investigated, hypothesizing that both `/` and `/static/*` are protected, supporting token-based authentication via URL parameters, cookies, and authorization headers. Requests originating from Cloudflare Access should automatically include the necessary JWT.
+
+Now validating that authentication cannot be bypassed through static or API routes. The server sets a `kanban_token` cookie upon successful token validation via a URL parameter, ensuring subsequent requests include the authentication token.
+
+
+Authentication is enforced on all routes, including static files and API endpoints, by design. The server's authorization check precedes route handling in the request processing. Initial review of server creation indicates potential reliance on environment variables for authentication, with fail-closed behavior when authentication parameters are not specified, but the default needs verification. The tests will be examined to confirm how they interact with server authentication setup.
+
+
+Authentication must be validated to prevent bypass via static files or API endpoints. The server should be configured for fail-closed behavior, particularly regarding loopback binding to enforce local-only access. The code will need to be checked for potential vulnerabilities and any hardcoded secrets. Tests will verify unauthenticated requests, proxy behavior, and ensure allowlisted fields.
+
+
+Authentication logic enforces strict checks: local loopback access, token validation via various headers/parameters, or Cloudflare Access assertion. The server defaults to a fail-closed unauthenticated state if explicit configuration is absent, rejecting unauthorized requests with a 401 error. The implication is existing tests that relied on unauthenticated access need immediate updating to include authentication tokens.
+
+
+Tests confirm unauthenticated requests return 401, while authenticated requests succeed using tokens or Cloudflare Access. Pagination parameters `limit` and `offset` are identified for the `/api/boards/{slug}/tasks` endpoint. Integer validation rules for `limit` (1-100) and `offset` (with a hard maximum) are documented.
+
+
+Analyzing API endpoints to construct precise response schemas, strictly adhering to the allowlist for each. Ensuring that `/api/boards` returns only `"slug"`, `"label"`, `"counts"`, `"total"`, and `"available"` for each board entry. The `/api/boards/{slug}/assignees` endpoint is being restricted to `"board"` and `"assignees"` fields.
+Currently examining the `/api/boards/{slug}/tasks` endpoint and preparing to enforce pagination limit/offset constraints. Verifying both server-side validation rules and response structure based on pagination. Invalid offset and limit parameter values will return 400 Bad Request. Enforcing `MAX_OFFSET = 10000`, and `limit` between 1-100.
+
+
+Verifying the `/api/boards/{slug}/tasks/{task_id}` endpoint response adheres strictly to the allowlist for task details.  The `runs` array needs further scrutiny to ensure its fields are limited to `id`, `profile`, `status`, and `duration_s`. The events array is expected to only have `kind` and `created_at`.
+
+
+The JavaScript code was examined for any use of unauthorized task fields, confirming all uses align with the established allowlist.  The handling of `goal_mode` was assessed, and the code will be modified to conditionally display it.
+
+
+Examining the rendered data in `app.js` reveals the fields displayed for each task card and within the drawer content. The task card includes basic information like ID, priority, title, assignee, status, and block kind. The drawer content expands on this, adding creation and completion timestamps, and run details. There's also the `goal_mode` which warrants further scrutiny regarding its sensitivity.
+
+
+The analysis must explicitly account for all data fields, comparing them against the established allowlist to prevent unauthorized data exposure. Any fields present in the data but not explicitly allowlisted need immediate attention, following Udin's and the task's guidelines. The project explicitly forbids sensitive data such as comments, locks, and internal identifiers from ever appearing in the response.
+
+
+Identifying fields to be excluded from task and run data based on UI requirements and security constraints. A comprehensive list of prohibited fields, including those related to internal processes, error details, and sensitive metadata, is being compiled. The allowed fields for task runs are restricted to `id`, `profile`, `status`, and `duration_s`. Task events are limited to `kind` and `created_at`.
+
+
+Explicitly constructing safe task and detail dictionaries is necessary to prevent accidental exposure of restricted fields. The allowlist dictates that `tenant`, `consecutive_failures`, and `block_recurrences` must be excluded. The task detail response should include only `id`, `title`, `assignee`, `status`, `priority`, `block_kind`, `created_at`, `completed_at`, `runs`, and `events`. Any other field presents a potential security risk. Considering if `started_at` is needed.
+
+
+Defining the structure of the API responses to strictly adhere to the allowlist, removing all prohibited fields such as comments, metadata, and internal identifiers. This construction ensures no unintended data exposure. Recursive tests will be written to validate that restricted fields never appear in the responses, guaranteeing compliance. Specifically, the test will check the absence of keys like `body`, `workspace_path` and `branch_name`.
+
+
+Reviewing `app.js` code reveals dependencies on task object fields for display. Identified potential issue where undefined `goal_mode` defaults to "No"; this requires handling or removal. The code will be cleaned to only use the allowlisted fields.
+
+Investigating how authentication tokens are handled within the JavaScript code. Suspect the code uses fetch requests, potentially incorporating the authentication token via URL query parameters if the token is set on the server.
+
+
+The JavaScript code retrieves authentication tokens from URL parameters or session storage, storing them in session storage if found. It then uses the token in `fetch` requests via an authorization header. Cloudflare Access integration is also handled, using an injected JWT assertion cookie. A 401 response triggers a token input prompt and data reload.
+
+The server's authentication strategy is being investigated, hypothesizing that both `/` and `/static/*` are protected, supporting token-based authentication via URL parameters, cookies, and authorization headers. Requests originating from Cloudflare Access should automatically include the necessary JWT.
+
+Now validating that authentication cannot be bypassed through static or API routes. The server sets a `kanban_token` cookie upon successful token validation via a URL parameter, ensuring subsequent requests include the authentication token.
+
+
+Authentication is enforced on all routes, including static files and API endpoints, by design. The server's authorization check precedes route handling in the request processing. Initial review of server creation indicates potential reliance on environment variables for authentication, with fail-closed behavior when authentication parameters are not specified, but the default needs verification. The tests will be examined to confirm how they interact with server authentication setup.
+
+
+Authentication must be validated to prevent bypass via static files or API endpoints. The server should be configured for fail-closed behavior, particularly regarding loopback binding to enforce local-only access. The code will need to be checked for potential vulnerabilities and any hardcoded secrets. Tests will verify unauthenticated requests, proxy behavior, and ensure allowlisted fields.
+
+
+Authentication logic enforces strict checks: local loopback access, token validation via various headers/parameters, or Cloudflare Access assertion. The server defaults to a fail-closed unauthenticated state if explicit configuration is absent, rejecting unauthorized requests with a 401 error. The implication is existing tests that relied on unauthenticated access need immediate updating to include authentication tokens.
+
+
+Tests confirm unauthenticated requests return 401, while authenticated requests succeed using tokens or Cloudflare Access. Pagination parameters `limit` and `offset` are identified for the `/api/boards/{slug}/tasks` endpoint. Integer validation rules for `limit` (1-100) and `offset` (with a hard maximum) are documented.
+
+
+Analyzing API endpoints to construct precise response schemas, strictly adhering to the allowlist for each. Ensuring that `/api/boards` returns only `"slug"`, `"label"`, `"counts"`, `"total"`, and `"available"` for each board entry. The `/api/boards/{slug}/assignees` endpoint is being restricted to `"board"` and `"assignees"` fields.
+Currently examining the `/api/boards/{slug}/tasks` endpoint and preparing to enforce pagination limit/offset constraints. Verifying both server-side validation rules and response structure based on pagination. Invalid offset and limit parameter values will return 400 Bad Request. Enforcing `MAX_OFFSET = 10000`, and `limit` between 1-100.
+
+
+Verifying the `/api/boards/{slug}/tasks/{task_id}` endpoint response adheres strictly to the allowlist for task details.  The `runs` array needs further scrutiny to ensure its fields are limited to `id`, `profile`, `status`, and `duration_s`. The events array is expected to only have `kind` and `created_at`.
+
+
+The JavaScript code was examined for any use of unauthorized task fields, confirming all uses align with the established allowlist.  The handling of `goal_mode` was assessed, and the code will be modified to conditionally display it.
+
+
+The server lacked authentication on all routes, and the server creation function didn't enforce loopback binding, permitting external exposure. Correcting this requires enforcing loopback binding during server creation, rejecting non-loopback hosts. Implementing client IP verification in the handler will also prevent non-loopback access, along with a mandatory authentication gate requiring a bearer token.
+
+
+The server lacked authentication on all routes, and the server creation function didn't enforce loopback binding, permitting external exposure. Correcting this requires enforcing loopback binding during server creation, rejecting non-loopback hosts. Implementing client IP verification in the handler will also prevent non-loopback access, along with a mandatory authentication gate requiring a bearer token.
+
+
+Initial focus is on TDD implementation for authentication. The objective is to construct tests verifying 401 Unauthorized for unauthenticated requests across several endpoints and 200 OK for authenticated requests with valid tokens. A third test will check for 401 Unauthorized with invalid tokens.
+
+
+Testing will now incorporate server binding failures, confirming expected `ValueError` exceptions for non-loopback bindings. Subsequently, authentication tests will include Cloudflare Access scenarios, validating 401/200 responses based on the presence of a specific header. Pagination validation is also important; tests for 400 responses will be designed to cover various invalid `limit` and `offset` inputs, including non-integers, negative values, and oversized values. Finally, the structure will confirm that allowlists are enforced across API responses, checking data schema constraints on boards and tasks, and preventing forbidden fields from appearing in responses.
+
+
+Initial focus is on TDD implementation for authentication. The objective is to construct tests verifying 401 Unauthorized for unauthenticated requests across several endpoints and 200 OK for authenticated requests with valid tokens. A third test will check for 401 Unauthorized with invalid tokens.
+
+
+Testing will now incorporate server binding failures, confirming expected `ValueError` exceptions for non-loopback bindings. Subsequently, authentication tests will include Cloudflare Access scenarios, validating 401/200 responses based on the presence of a specific header. Pagination validation is also important; tests for 400 responses will be designed to cover various invalid `limit` and `offset` inputs, including non-integers, negative values, and oversized values. Finally, the structure will confirm that allowlists are enforced across API responses, checking data schema constraints on boards and tasks, and preventing forbidden fields from appearing in responses.
+
+
+Discrepancies exist between the implemented redaction and the specified requirements. The field filtering in the database tests (`test_db.py`) is incomplete, omitting several sensitive fields. Furthermore, `test_get_task_detail_redaction` includes a `comments` field that should have been excluded. This suggests a potential inconsistency in the redaction logic. The immediate goal is to update the code to accurately reflect the requirements to exclude these fields.
+
+
+Discrepancies exist between the implemented redaction and the specified requirements. The field filtering in the database tests (`test_db.py`) is incomplete, omitting several sensitive fields. Furthermore, `test_get_task_detail_redaction` includes a `comments` field that should have been excluded. This suggests a potential inconsistency in the redaction logic. The immediate goal is to update the code to accurately reflect the requirements to exclude these fields.
+
+
+Focusing on the database interaction, specifically the fields that should not be directly modified in task data, a `FORBIDDEN_TASK_FIELDS` set needs definition. This set explicitly lists all fields that should be protected from direct alteration. These fields include properties related to task content, execution state, locking, and metadata.
+
+
+The task data includes several fields that should be considered off-limits for direct modification. These fields are related to workflow management, execution tracking, and audit information. The explicitly allowed database columns for tasks, pagination limits, and the construction of returned task objects using only approved fields are crucial for data integrity. The `FORBIDDEN_TASK_FIELDS` set must include properties such as workflow template ID, current step key, project ID, tenant, consecutive failures, block recurrences, goal mode, created by, metadata, payload, comments, error, summary, and last heartbeat.
+
+
+The code retrieves and structures task details, runs, and events from a database, focusing on specific safe columns and data transformations. Runs are queried with a limit and order, calculating duration from start and end times. Events are selected to exclude the payload.
+
+
+The database query constructs task details explicitly, excluding potentially sensitive information like comments, payloads, and raw metadata. The retrieved task details emphasize specific, authorized fields, ensuring data integrity. Specifically, the data construction focuses on approved fields such as task ID, title, assignee, status, priority, and timestamps. The data extraction from the database explicitly filters out comments and raw metadata.
+
+
+The server configuration mandates binding to the loopback address for security. The handler code includes a loopback client verification check. Several methods for authenticating client requests exist, checking headers and query parameters for an authorization token.
+
+
+Authorization logic begins with a loopback client check, denying non-local access immediately. Authentication is then attempted via Cloudflare Access, checking for a JWT assertion in headers if that mode is enabled. If Cloudflare isn't used, a token-based authentication method is employed, retrieving and validating the token against an expected value. If no authentication method is configured, access is denied.
+
+
+Authorization checks are consistently applied before routing and request handling, including for static files, the root, and API endpoints. A `Set-Cookie` header is added on successful authentication for persistent sessions.
+
+Pagination parameters are parsed and validated for API requests with checks for integer conversion, as well as range restrictions on `limit` and `offset`. Invalid parameters trigger error responses.
+
+
+The API tests will be updated with an authentication token and helper for authenticated requests.  Unauthenticated, malformed token, and pagination requests will be tested for correct error codes. A response allowlisting will be implemented to prevent forbidden fields in the response.
+
+Security tests will be added to verify fail-closed binding for `0.0.0.0`, loopback IP restrictions, and static route authentication.  Cloudflare Access mode will be tested and the recursive forbidden field exclusion across API endpoints will be tested.
+
+
+Focusing on the database interaction, specifically the fields that should not be directly modified in task data, a `FORBIDDEN_TASK_FIELDS` set needs definition. This set explicitly lists all fields that should be protected from direct alteration. These fields include properties related to task content, execution state, locking, and metadata.
+
+
+The task data includes several fields that should be considered off-limits for direct modification. These fields are related to workflow management, execution tracking, and audit information. The explicitly allowed database columns for tasks, pagination limits, and the construction of returned task objects using only approved fields are crucial for data integrity. The `FORBIDDEN_TASK_FIELDS` set must include properties such as workflow template ID, current step key, project ID, tenant, consecutive failures, block recurrences, goal mode, created by, metadata, payload, comments, error, summary, and last heartbeat.
+
+
+The code retrieves and structures task details, runs, and events from a database, focusing on specific safe columns and data transformations. Runs are queried with a limit and order, calculating duration from start and end times. Events are selected to exclude the payload.
+
+
+The database query constructs task details explicitly, excluding potentially sensitive information like comments, payloads, and raw metadata. The retrieved task details emphasize specific, authorized fields, ensuring data integrity. Specifically, the data construction focuses on approved fields such as task ID, title, assignee, status, priority, and timestamps. The data extraction from the database explicitly filters out comments and raw metadata.
+
+
+The server configuration mandates binding to the loopback address for security. The handler code includes a loopback client verification check. Several methods for authenticating client requests exist, checking headers and query parameters for an authorization token.
+
+
+Authorization logic begins with a loopback client check, denying non-local access immediately. Authentication is then attempted via Cloudflare Access, checking for a JWT assertion in headers if that mode is enabled. If Cloudflare isn't used, a token-based authentication method is employed, retrieving and validating the token against an expected value. If no authentication method is configured, access is denied.
+
+
+Authorization checks are consistently applied before routing and request handling, including for static files, the root, and API endpoints. A `Set-Cookie` header is added on successful authentication for persistent sessions.
+
+Pagination parameters are parsed and validated for API requests with checks for integer conversion, as well as range restrictions on `limit` and `offset`. Invalid parameters trigger error responses.
+
+
+The API tests will be updated with an authentication token and helper for authenticated requests.  Unauthenticated, malformed token, and pagination requests will be tested for correct error codes. A response allowlisting will be implemented to prevent forbidden fields in the response.
+
+Security tests will be added to verify fail-closed binding for `0.0.0.0`, loopback IP restrictions, and static route authentication.  Cloudflare Access mode will be tested and the recursive forbidden field exclusion across API endpoints will be tested.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/db.py → b/tools/kanban-dashboard/db.py
+@@ -17,6 +17,7 @@
+     },
+ }
+ 
++# Explicit forbidden fields list to assert exclusion against
+ FORBIDDEN_TASK_FIELDS = {
+     "body",
+     "workspace_path",
+@@ -32,24 +33,38 @@
+     "provider_override",
+     "session_id",
+     "current_run_id",
++    "workflow_template_id",
++    "current_step_key",
++    "project_id",
++    "tenant",
++    "consecutive_failures",
++    "block_recurrences",
++    "goal_mode",
++    "created_by",
++    "metadata",
++    "payload",
++    "comments",
++    "error",
++    "summary",
++    "last_heartbeat_at",
+ }
+ 
++# Strict approved task columns selected from SQLite
+ SAFE_TASK_COLUMNS = [
+     "id",
+     "title",
+     "assignee",
+     "status",
+     "priority",
+-    "created_by",
++    "block_kind",
+     "created_at",
+-    "started_at",
+     "completed_at",
+-    "block_kind",
+-    "block_recurrences",
+-    "consecutive_failures",
+-    "goal_mode",
+-    "tenant",
+ ]
++
++MIN_LIMIT = 1
++MAX_LIMIT = 100
++MIN_OFFSET = 0
++MAX_OFFSET = 10000
+ 
+ 
+ def get_board_db_path(slug: str) -> Optional[str]:
+@@ -115,9 +130,11 @@
+     limit: int = 50,
+     offset: int = 0,
+ ) -> Tuple[List[Dict[str, Any]], int]:
+-    # Query validation & bounds
+-    bounded_limit = max(1, min(limit, 100))
+-    bounded_offset = max(0, offset)
++    # Enforce strict bounds validation
++    if not isinstance(limit, int) or limit < MIN_LIMIT or limit > MAX_LIMIT:
++        raise ValueError(f"Limit must be an integer between {MIN_LIMIT} and {MAX_LIMIT}")
++    if not isinstance(offset, int) or offset < MIN_OFFSET or offset > MAX_OFFSET:
++        raise ValueError(f"Offset must be an integer between {MIN_OFFSET} and {MAX_OFFSET}")
+ 
+     where_clauses = []
+     params: List[Any] = []
+@@ -143,7 +160,7 @@
+     cur.execute(count_sql, params)
+     total_count = cur.fetchone()[0]
+ 
+-    # Select safe task columns only
++    # Select strictly safe task columns only
+     cols_sql = ", ".join(SAFE_TASK_COLUMNS)
+     query_sql = f"""
+         SELECT {cols_sql}
+@@ -152,10 +169,22 @@
+… omitted 111 diff line(s) across 1 additional file(s)/section(s)
+Reviewing the required features of `server.py`, the code must strictly enforce loopback-only binding using a predefined set of hosts. Any attempt to bind to a non-loopback address will raise a `ValueError`. The server also includes a handler access gate that will check the client address.
+
+
+The handler rejects non-loopback client requests, returning a "Forbidden" error. Authentication is then performed, supporting Cloudflare Access via a header check and token-based authentication from various sources like headers, cookies, and query parameters. If no authentication method is configured, or if authentication fails, a 401 "Unauthorized" error is returned, with clear error messages detailing the problem. Upon successful token validation from a query parameter, a cookie is set.
+
+
+Reviewing the required features of `server.py`, the code must strictly enforce loopback-only binding using a predefined set of hosts. Any attempt to bind to a non-loopback address will raise a `ValueError`. The server also includes a handler access gate that will check the client address.
+
+
+The handler rejects non-loopback client requests, returning a "Forbidden" error. Authentication is then performed, supporting Cloudflare Access via a header check and token-based authentication from various sources like headers, cookies, and query parameters. If no authentication method is configured, or if authentication fails, a 401 "Unauthorized" error is returned, with clear error messages detailing the problem. Upon successful token validation from a query parameter, a cookie is set.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/server.py → b/tools/kanban-dashboard/server.py
+@@ -4,7 +4,7 @@
+ import sys
+ from http import HTTPStatus
+ from http.server import HTTPServer, BaseHTTPRequestHandler
+-from typing import Optional
++from typing import Optional, Tuple
+ from urllib.parse import parse_qs, urlparse
+ 
+ from db import (
+@@ -15,32 +15,40 @@
+     get_tasks,
+     get_task_detail,
+     get_board_assignees,
++    MIN_LIMIT,
++    MAX_LIMIT,
++    MIN_OFFSET,
++    MAX_OFFSET,
+ )
+ 
+ STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
++LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+ 
+ 
+ class KanbanHTTPHandler(BaseHTTPRequestHandler):
+-    server_version = "HermesKanbanServer/1.0"
++    server_version = "HermesKanbanServer/1.1"
+ 
+     def log_message(self, format, *args):
+         # Quiet default logging in test/background
+         pass
+ 
+-    def _send_json(self, status_code: int, data: dict):
++    def _send_json(self, status_code: int, data: dict, extra_headers: Optional[dict] = None):
+         body = json.dumps(data).encode("utf-8")
+         self.send_response(status_code)
+         self.send_header("Content-Type", "application/json; charset=utf-8")
+         self.send_header("Content-Length", str(len(body)))
+         self.send_header("X-Content-Type-Options", "nosniff")
++        if extra_headers:
++            for k, v in extra_headers.items():
++                self.send_header(k, v)
+         # Explicitly no permissive CORS headers
+         self.end_headers()
+         self.wfile.write(body)
+ 
+-    def _send_error_json(self, status_code: int, message: str):
+-        self._send_json(status_code, {"error": message})
+-
+-    def _send_file(self, filepath: str, content_type: str):
++    def _send_error_json(self, status_code: int, message: str, extra_headers: Optional[dict] = None):
++        self._send_json(status_code, {"error": message}, extra_headers=extra_headers)
++
++    def _send_file(self, filepath: str, content_type: str, extra_headers: Optional[dict] = None):
+         try:
+             with open(filepath, "rb") as f:
+                 content = f.read()
+@@ -48,22 +56,120 @@
+             self.send_header("Content-Type", content_type)
+             self.send_header("Content-Length", str(len(content)))
+             self.send_header("X-Content-Type-Options", "nosniff")
++            if extra_headers:
++                for k, v in extra_headers.items():
++                    self.send_header(k, v)
+             self.end_headers()
+             self.wfile.write(content)
+         except OSError:
+             self._send_error_json(HTTPStatus.NOT_FOUND, "File not found")
+ 
++    def _is_loopback_client(self) -> bool:
++        client_ip = self.client_address[0]
++        return client_ip in ("127.0.0.1", "::1", "localhost")
++
++    def _extract_auth_token(self, query_params: dict) -> Optional[str]:
++        # 1. Authorization: Bearer <token>
++        auth_header = self.headers.get("Authorization", "").strip()
++        if auth_header.startswith("Bearer "):
++            return auth_header[7:].strip()
++
++        # 2. X-Kanban-Token: <token>
+… omitted 301 diff line(s) across 1 additional file(s)/section(s)
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_80dca0fd/tools/kanban-dashboard/server.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_80dca0fd/tools/kanban-dashboard/server.py
+@@ -23,6 +23,22 @@
+ 
+ STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
+ LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
++
++
++class KanbanServer(HTTPServer):
++    auth_token: Optional[str] = None
++    auth_mode: Optional[str] = None
++
++    def __init__(
++        self,
++        server_address: Tuple[str, int],
++        RequestHandlerClass,
++        auth_token: Optional[str] = None,
++        auth_mode: Optional[str] = None,
++    ):
++        super().__init__(server_address, RequestHandlerClass)
++        self.auth_token = auth_token
++        self.auth_mode = auth_mode
+ 
+ 
+ class KanbanHTTPHandler(BaseHTTPRequestHandler):
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_80dca0fd/tools/kanban-dashboard/server.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_80dca0fd/tools/kanban-dashboard/server.py
+@@ -348,7 +348,7 @@
+     port: int = 9200,
+     auth_token: Optional[str] = None,
+     auth_mode: Optional[str] = None,
+-) -> HTTPServer:
++) -> KanbanServer:
+     # Fail-closed: Strictly refuse binding to any non-loopback host
+     if host not in LOOPBACK_HOSTS:
+         raise ValueError(
+@@ -356,10 +356,15 @@
+             "Kanban dashboard server must bind only to loopback (127.0.0.1)."
+         )
+ 
+-    server = HTTPServer((host, port), KanbanHTTPHandler)
+-    server.auth_token = auth_token if auth_token is not None else os.environ.get("KANBAN_AUTH_TOKEN")
+-    server.auth_mode = auth_mode if auth_mode is not None else os.environ.get("KANBAN_AUTH_MODE")
+-    return server
++    resolved_token = auth_token if auth_token is not None else os.environ.get("KANBAN_AUTH_TOKEN")
++    resolved_mode = auth_mode if auth_mode is not None else os.environ.get("KANBAN_AUTH_MODE")
++
++    return KanbanServer(
++        (host, port),
++        KanbanHTTPHandler,
++        auth_token=resolved_token,
++        auth_mode=resolved_mode,
++    )
+ 
+ 
+ if __name__ == "__main__":
+Analyzing test files to understand API authentication tests. Focusing on `test_api.py` to identify authentication scenarios being tested. The plan is to verify that unauthenticated requests and requests with invalid tokens are properly rejected with a 401 Unauthorized response.
+
+
+Invalid bearer tokens are correctly rejected, and valid tokens in `Authorization`, `X-Kanban-Token`, `Cookie`, and query parameter formats are all accepted. Pagination tests confirm expected 400 Bad Request responses for invalid limits/offsets, and a 200 OK for valid limits/offsets. Response schemas are validated, ensuring only allowed keys are present in both task lists and individual task details.
+
+
+Analyzing test files to understand API authentication tests. Focusing on `test_api.py` to identify authentication scenarios being tested. The plan is to verify that unauthenticated requests and requests with invalid tokens are properly rejected with a 401 Unauthorized response.
+
+
+Invalid bearer tokens are correctly rejected, and valid tokens in `Authorization`, `X-Kanban-Token`, `Cookie`, and query parameter formats are all accepted. Pagination tests confirm expected 400 Bad Request responses for invalid limits/offsets, and a 200 OK for valid limits/offsets. Response schemas are validated, ensuring only allowed keys are present in both task lists and individual task details.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/test_api.py → b/tools/kanban-dashboard/tests/test_api.py
+@@ -3,14 +3,34 @@
+ import sqlite3
+ import sys
+ import tempfile
++import threading
+ import unittest
+ from urllib.error import HTTPError
+ from urllib.request import Request, urlopen
+ 
+ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+ 
+-from server import create_server, KanbanHTTPHandler
+-from db import ALLOWED_BOARDS
++from server import create_server
++from db import ALLOWED_BOARDS, FORBIDDEN_TASK_FIELDS
++
++TEST_TOKEN = "test-token-sec-12345"
++
++
++def assert_no_forbidden_fields(test_case: unittest.TestCase, obj, forbidden_fields=FORBIDDEN_TASK_FIELDS):
++    """
++    Recursively inspect obj (dict/list) and assert none of forbidden_fields appear anywhere.
++    """
++    if isinstance(obj, dict):
++        for k, v in obj.items():
++            test_case.assertNotIn(
++                k,
++                forbidden_fields,
++                f"Forbidden field '{k}' exposed in response object: {obj}",
++            )
++            assert_no_forbidden_fields(test_case, v, forbidden_fields)
++    elif isinstance(obj, list):
++        for item in obj:
++            assert_no_forbidden_fields(test_case, item, forbidden_fields)
+ 
+ 
+ class TestKanbanAPI(unittest.TestCase):
+@@ -95,12 +115,24 @@
+         """)
+ 
+         cur.execute("""
+-            INSERT INTO tasks (id, title, body, assignee, status, priority, workspace_path)
+-            VALUES ('t_101', 'Task One', 'Private details', 'dadang', 'running', 8, '/secret/dir')
+-        """)
+-        cur.execute("""
+-            INSERT INTO tasks (id, title, body, assignee, status, priority)
+-            VALUES ('t_102', 'Task Two', 'Another body', 'udin', 'todo', 4)
++            INSERT INTO tasks (id, title, body, assignee, status, priority, workspace_path, claim_lock, session_id, tenant, consecutive_failures, created_at)
++            VALUES ('t_101', 'Task One', 'Private details', 'dadang', 'running', 8, '/secret/dir', 'lock_abc', 'sess_xyz', 'tenant_1', 2, 1700000000)
++        """)
++        cur.execute("""
++            INSERT INTO tasks (id, title, body, assignee, status, priority, workspace_path, created_at)
++            VALUES ('t_102', 'Task Two', 'Another body', 'udin', 'todo', 4, '/secret/dir2', 1700000100)
++        """)
++        cur.execute("""
++            INSERT INTO task_runs (task_id, profile, step_key, status, started_at, ended_at, error, metadata, summary)
++            VALUES ('t_101', 'dadang', 'step_1', 'running', 1700000010, 1700000070, 'Secret error', '{"meta": 1}', 'Summary')
++        """)
++        cur.execute("""
++            INSERT INTO task_events (task_id, kind, created_at, payload)
++            VALUES ('t_101', 'started', 1700000010, '{"secret": "event_payload"}')
++        """)
++        cur.execute("""
++            INSERT INTO task_comments (task_id, author, body, created_at)
++            VALUES ('t_101', 'ujang', 'Sensitive comment text', 1700000020)
+         """)
+         conn.commit()
+         conn.close()
+@@ -111,10 +143,9 @@
+             "path": cls.test_db_path,
+         }
+ 
+-        # Start test HTTP server on an ephemeral port
+-        cls.server = create_server(host="127.0.0.1", port=0)
++        # Start test HTTP server with explicit auth_token on loopback
++        cls.server = create_server(host="127.0.0.1", port=0, auth_token=TEST_TOKEN)
+         cls.port = cls.server.server_port
+-        import threading
+         cls.server_thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+… omitted 214 diff line(s) across 1 additional file(s)/section(s)
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_80dca0fd/tools/kanban-dashboard/tests/test_api.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_80dca0fd/tools/kanban-dashboard/tests/test_api.py
+@@ -156,7 +156,7 @@
+         cls.temp_dir.cleanup()
+         ALLOWED_BOARDS.pop("test-board", None)
+ 
+-    def _get(self, path, token=TEST_TOKEN, headers=None):
++    def _get(self, path, token: Optional[str] = TEST_TOKEN, headers=None):
+         url = f"http://127.0.0.1:{self.port}{path}"
+         req_headers = {}
+         if token:
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_80dca0fd/tools/kanban-dashboard/tests/test_api.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_80dca0fd/tools/kanban-dashboard/tests/test_api.py
+@@ -7,6 +7,7 @@
+ import unittest
+ from urllib.error import HTTPError
+ from urllib.request import Request, urlopen
++from typing import Optional
+ 
+ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+ 
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_80dca0fd/tools/kanban-dashboard/tests/test_api.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_80dca0fd/tools/kanban-dashboard/tests/test_api.py
+@@ -229,6 +229,7 @@
+         assert_no_forbidden_fields(self, data)
+         test_b = next((b for b in data["boards"] if b["slug"] == "test-board"), None)
+         self.assertIsNotNone(test_b)
++        assert test_b is not None
+         self.assertEqual(test_b["counts"].get("running"), 1)
+         self.assertEqual(test_b["counts"].get("todo"), 1)
+         # Check strict allowed keys on board summary item
+Focus shifts to `test_security.py` after the successful API tests. The objective is to verify that the server prohibits binding to non-loopback addresses and blocks access to static routes without authentication.
+
+
+Focus shifts to `test_security.py` after the successful API tests. The objective is to verify that the server prohibits binding to non-loopback addresses and blocks access to static routes without authentication.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/test_security.py → b/tools/kanban-dashboard/tests/test_security.py
+@@ -5,13 +5,30 @@
+ import tempfile
+ import threading
+ import unittest
++from typing import Optional
+ from urllib.error import HTTPError
+ from urllib.request import Request, urlopen
+ 
+ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+ 
+ from server import create_server
+-from db import ALLOWED_BOARDS
++from db import ALLOWED_BOARDS, FORBIDDEN_TASK_FIELDS
++
++SEC_TOKEN = "sec-test-token-778899"
++
++
++def assert_no_forbidden_fields(test_case: unittest.TestCase, obj, forbidden_fields=FORBIDDEN_TASK_FIELDS):
++    if isinstance(obj, dict):
++        for k, v in obj.items():
++            test_case.assertNotIn(
++                k,
++                forbidden_fields,
++                f"Forbidden field '{k}' exposed in response object: {obj}",
++            )
++            assert_no_forbidden_fields(test_case, v, forbidden_fields)
++    elif isinstance(obj, list):
++        for item in obj:
++            assert_no_forbidden_fields(test_case, item, forbidden_fields)
+ 
+ 
+ class TestKanbanSecurity(unittest.TestCase):
+@@ -94,8 +111,28 @@
+             )
+         """)
+         cur.execute("""
+-            INSERT INTO tasks (id, title, body, assignee, status, priority, workspace_path)
+-            VALUES ('t_sec_1', 'Normal Task', 'Hidden Details', 'dadang', 'running', 5, '/srv/internal/path')
++            INSERT INTO tasks (
++                id, title, body, assignee, status, priority, workspace_path,
++                branch_name, claim_lock, worker_pid, last_failure_error,
++                session_id, current_run_id, tenant, consecutive_failures
++            )
++            VALUES (
++                't_sec_1', 'Normal Task', 'Hidden Details', 'dadang', 'running', 5,
++                '/srv/internal/path', 'wt/secret_branch', 'lock_99', 12345,
++                'Crash log trace', 'sess_999', 1, 'tenant_x', 3
++            )
++        """)
++        cur.execute("""
++            INSERT INTO task_runs (task_id, profile, step_key, status, outcome, started_at, ended_at, error, metadata, summary)
++            VALUES ('t_sec_1', 'dadang', 'build', 'running', NULL, 1000, 1050, 'Secret run error', '{"meta": true}', 'Run summary')
++        """)
++        cur.execute("""
++            INSERT INTO task_events (task_id, kind, created_at, payload)
++            VALUES ('t_sec_1', 'claimed', 1000, '{"claim_payload": "secret"}')
++        """)
++        cur.execute("""
++            INSERT INTO task_comments (task_id, author, body, created_at)
++            VALUES ('t_sec_1', 'ujang', 'Private comment', 1010)
+         """)
+         conn.commit()
+         conn.close()
+@@ -105,7 +142,7 @@
+             "path": cls.test_db_path,
+         }
+ 
+-        cls.server = create_server(host="127.0.0.1", port=0)
++        cls.server = create_server(host="127.0.0.1", port=0, auth_token=SEC_TOKEN)
+         cls.port = cls.server.server_port
+         cls.server_thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+         cls.server_thread.start()
+@@ -117,11 +154,94 @@
+         cls.temp_dir.cleanup()
+         ALLOWED_BOARDS.pop("sec-test", None)
+ 
+-    def _get(self, path):
++    def _get(self, path, token: Optional[str] = SEC_TOKEN, headers=None):
+         url = f"http://127.0.0.1:{self.port}{path}"
+… omitted 133 diff line(s) across 1 additional file(s)/section(s)
+`test_security.py`'s tests passed, allowing focus to shift to updating `tests/test_db.py`. Reviewing the existing content of `test_db.py` is essential to verify current test coverage. The goal is to confirm that the tests for pagination bounds, sanitized field retrieval, and detail redaction are comprehensive. Specifically, the pagination tests should include boundary ValueErrors for limits and offsets.
+
+
+`test_security.py`'s tests passed, allowing focus to shift to updating `tests/test_db.py`. Reviewing the existing content of `test_db.py` is essential to verify current test coverage. The goal is to confirm that the tests for pagination bounds, sanitized field retrieval, and detail redaction are comprehensive. Specifically, the pagination tests should include boundary ValueErrors for limits and offsets.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/test_db.py → b/tools/kanban-dashboard/tests/test_db.py
+@@ -14,12 +14,30 @@
+     get_tasks,
+     get_task_detail,
+     FORBIDDEN_TASK_FIELDS,
++    SAFE_TASK_COLUMNS,
++    MIN_LIMIT,
++    MAX_LIMIT,
++    MIN_OFFSET,
++    MAX_OFFSET,
+ )
++
++
++def assert_no_forbidden_fields(test_case: unittest.TestCase, obj, forbidden_fields=FORBIDDEN_TASK_FIELDS):
++    if isinstance(obj, dict):
++        for k, v in obj.items():
++            test_case.assertNotIn(
++                k,
++                forbidden_fields,
++                f"Forbidden field '{k}' exposed in object: {obj}",
++            )
++            assert_no_forbidden_fields(test_case, v, forbidden_fields)
++    elif isinstance(obj, list):
++        for item in obj:
++            assert_no_forbidden_fields(test_case, item, forbidden_fields)
+ 
+ 
+ class TestKanbanDB(unittest.TestCase):
+     def setUp(self):
+-        # Create a temporary sqlite database with Hermes kanban schema
+         self.temp_dir = tempfile.TemporaryDirectory()
+         self.db_path = os.path.join(self.temp_dir.name, "test_kanban.db")
+         conn = sqlite3.connect(self.db_path)
+@@ -98,20 +116,20 @@
+         """)
+         # Seed test data
+         cur.execute("""
+-            INSERT INTO tasks (id, title, body, assignee, status, priority, workspace_path, claim_lock)
+-            VALUES ('t_001', 'Test Task 1', 'Secret body content', 'dadang', 'running', 8, '/secret/path', 'lock_123')
+-        """)
+-        cur.execute("""
+-            INSERT INTO tasks (id, title, body, assignee, status, priority)
+-            VALUES ('t_002', '<img src=x onerror=alert(1)>', 'XSS test body', 'udin', 'todo', 5)
+-        """)
+-        cur.execute("""
+-            INSERT INTO tasks (id, title, body, assignee, status, priority)
+-            VALUES ('t_003', 'Done Task', 'Done body', 'dadang', 'done', 3)
++            INSERT INTO tasks (id, title, body, assignee, status, priority, workspace_path, claim_lock, tenant, consecutive_failures, created_at)
++            VALUES ('t_001', 'Test Task 1', 'Secret body content', 'dadang', 'running', 8, '/secret/path', 'lock_123', 'tenant_1', 1, 1700000000)
++        """)
++        cur.execute("""
++            INSERT INTO tasks (id, title, body, assignee, status, priority, created_at)
++            VALUES ('t_002', '<img src=x onerror=alert(1)>', 'XSS test body', 'udin', 'todo', 5, 1700000100)
++        """)
++        cur.execute("""
++            INSERT INTO tasks (id, title, body, assignee, status, priority, created_at)
++            VALUES ('t_003', 'Done Task', 'Done body', 'dadang', 'done', 3, 1700000200)
+         """)
+         cur.execute("""
+             INSERT INTO task_runs (task_id, profile, status, outcome, started_at, ended_at, max_runtime_seconds, error)
+-            VALUES ('t_001', 'dadang', 'running', NULL, 1000, NULL, 3600, 'internal error detail')
++            VALUES ('t_001', 'dadang', 'running', NULL, 1000, 1050, 3600, 'internal error detail')
+         """)
+         cur.execute("""
+             INSERT INTO task_events (task_id, kind, created_at, payload)
+@@ -156,8 +174,11 @@
+         self.assertEqual(len(tasks), 3)
+ 
+         for task in tasks:
+-            for forbidden in FORBIDDEN_TASK_FIELDS:
+-                self.assertNotIn(forbidden, task, f"Forbidden field {forbidden} leaked in task {task.get('id')}")
++            assert_no_forbidden_fields(self, task)
++            self.assertEqual(
++                set(task.keys()),
++                set(SAFE_TASK_COLUMNS),
++            )
+ 
+         t1 = next(t for t in tasks if t["id"] == "t_001")
+         self.assertEqual(t1["title"], "Test Task 1")
+@@ -166,22 +187,41 @@
+… omitted 91 diff line(s) across 1 additional file(s)/section(s)
+Investigating `static/app.js`, specifically the `renderDrawerContent` function. Need to remove or verify the absence of `task.goal_mode`, examining the code around line 366. Observing how metadata is displayed.
+
+
+Analyzing the code to remove the display of the `goal_mode` metadata item, considering its absence from the API's returned data. The next step involves implementing the token management and authentication error handling within `static/app.js`. This will include creating a helper function for retrieving authentication headers and integrating this into the API request function.
+
+
+Investigating `static/app.js`, specifically the `renderDrawerContent` function. Need to remove or verify the absence of `task.goal_mode`, examining the code around line 366. Observing how metadata is displayed.
+
+
+Analyzing the code to remove the display of the `goal_mode` metadata item, considering its absence from the API's returned data. The next step involves implementing the token management and authentication error handling within `static/app.js`. This will include creating a helper function for retrieving authentication headers and integrating this into the API request function.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_80dca0fd/tools/kanban-dashboard/static/app.js → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_80dca0fd/tools/kanban-dashboard/static/app.js
+@@ -83,9 +83,32 @@
+     });
+   }
+ 
++  function getAuthHeaders() {
++    const urlParams = new URLSearchParams(window.location.search);
++    const tokenFromUrl = urlParams.get('token');
++    if (tokenFromUrl) {
++      sessionStorage.setItem('kanban_token', tokenFromUrl);
++    }
++    const token = sessionStorage.getItem('kanban_token');
++    const headers = {};
++    if (token) {
++      headers['Authorization'] = `Bearer ${token}`;
++    }
++    return headers;
++  }
++
++  function fetchWithAuth(url, options) {
++    const opts = options || {};
++    opts.headers = Object.assign({}, getAuthHeaders(), opts.headers || {});
++    return fetch(url, opts);
++  }
++
+   async function fetchBoards() {
+     try {
+-      const res = await fetch('/api/boards');
++      const res = await fetchWithAuth('/api/boards');
++      if (res.status === 401) {
++        throw new Error('Authentication required (401). Provide ?token=... or configure Cloudflare Access.');
++      }
+       if (!res.ok) throw new Error('Failed to fetch boards');
+       const data = await res.json();
+       state.boards = data.boards || [];
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_80dca0fd/tools/kanban-dashboard/static/app.js → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_80dca0fd/tools/kanban-dashboard/static/app.js
+@@ -140,8 +140,8 @@
+     try {
+       boardSubtitle.textContent = 'Loading tasks...';
+       const [tasksRes, assigneesRes] = await Promise.all([
+-        fetch(`/api/boards/${slug}/tasks?limit=100`),
+-        fetch(`/api/boards/${slug}/assignees`)
++        fetchWithAuth(`/api/boards/${slug}/tasks?limit=100`),
++        fetchWithAuth(`/api/boards/${slug}/assignees`)
+       ]);
+ 
+       if (!tasksRes.ok) throw new Error('Failed to load tasks');
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_80dca0fd/tools/kanban-dashboard/static/app.js → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_80dca0fd/tools/kanban-dashboard/static/app.js
+@@ -355,7 +355,7 @@
+     drawerBody.appendChild(loading);
+ 
+     try {
+-      const res = await fetch(`/api/boards/${state.currentBoardSlug}/tasks/${taskId}`);
++      const res = await fetchWithAuth(`/api/boards/${state.currentBoardSlug}/tasks/${taskId}`);
+       if (!res.ok) throw new Error('Failed to load task details');
+       const task = await res.json();
+       renderDrawerContent(task);
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_80dca0fd/tools/kanban-dashboard/static/app.js → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_80dca0fd/tools/kanban-dashboard/static/app.js
+@@ -386,7 +386,6 @@
+     addMetaItem(metaGrid, 'Status', task.status);
+     addMetaItem(metaGrid, 'Assignee', task.assignee || 'None');
+     addMetaItem(metaGrid, 'Priority', `P${task.priority ?? 5}`);
+-    addMetaItem(metaGrid, 'Goal Mode', task.goal_mode ? 'Yes' : 'No');
+     addMetaItem(metaGrid, 'Block Kind', task.block_kind || 'None');
+     addMetaItem(metaGrid, 'Created At', formatTimestamp(task.created_at));
+     addMetaItem(metaGrid, 'Completed At', formatTimestamp(task.completed_at));
+The documentation update should reflect the mandatory local access restriction, ensuring only the loopback interface (`127.0.0.1`) is permitted. The authentication strategies need clarification: a local token-based gate via the defined environment variable supports various token formats, and a Cloudflare Access proxy mode, if enabled, validates a specific header.
+
+
+The documentation update should reflect the mandatory local access restriction, ensuring only the loopback interface (`127.0.0.1`) is permitted. The authentication strategies need clarification: a local token-based gate via the defined environment variable supports various token formats, and a Cloudflare Access proxy mode, if enabled, validates a specific header.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/README.md → b/tools/kanban-dashboard/README.md
+@@ -2,32 +2,69 @@
+ 
+ A lightweight, zero-dependency read-only Kanban dashboard for visualizing tasks across multiple Hermes Kanban databases (`Default`, `AIRS Exhibition v7`, and `Sketchbook Universe v2`).
+ 
+-## Architecture & Security
++## Architecture & Security Model
++
+ - **Runtime:** Python 3 standard library (`http.server`, `sqlite3`, `urllib`). Zero third-party dependencies.
+-- **Access Model:** Strict read-only mode (`file:<path>?mode=ro` with `PRAGMA query_only = ON`). Write attempts fail with `sqlite3.OperationalError`.
+-- **Board Allowlist:** Fixed server-side registry. Arbitrary slugs or path traversals are rejected with `404 Not Found`.
+-- **Same-Origin / No CORS:** Does not send permissive CORS headers (`Access-Control-Allow-Origin: *` is omitted).
+-- **Redaction of Sensitive Fields:** Internal fields (`body`, `workspace_path`, `branch_name`, `claim_lock`, `worker_pid`, `last_failure_error`, `idempotency_key`, `result`, `skills`, `model_override`, `provider_override`, `session_id`, `current_run_id`, event payloads, comment text) are never sent to the client.
+-- **Frontend Safe DOM:** Pure vanilla HTML, CSS, and JS. Uses standard DOM methods (`document.createElement`, `textContent`, `setAttribute`, `replaceChildren`). `innerHTML` is never used with dynamic content.
+-- **Phase Views Omitted:** Because `workflow_template_id`, `current_step_key`, and `project_id` are NULL across all databases, no artificial phase grouping is fabricated. Columns represent actual task statuses.
++- **Fail-Closed Loopback Binding:** The server strictly enforces binding only to loopback (`127.0.0.1`, `localhost`, `::1`). Any attempt to bind to non-loopback addresses (e.g. `0.0.0.0`, public IPs) raises a `ValueError` at startup, preventing accidental public exposure.
++- **Client IP Verification:** Inbound requests are checked against loopback origin (`127.0.0.1`, `::1`). Non-loopback clients are denied with `403 Forbidden`.
++- **Mandatory Authentication Gate:** All routes (`/`, `/static/*`, and `/api/*`) are protected:
++  - **Local Token Mode:** Configured via environment variable `KANBAN_AUTH_TOKEN`. Requests authenticate via:
++    - Header: `Authorization: Bearer <token>`
++    - Header: `X-Kanban-Token: <token>`
++    - Cookie: `kanban_token=<token>`
++    - Query Parameter: `?token=<token>` (sets a secure `HttpOnly` cookie for subsequent asset & API fetches in browsers).
++  - **Cloudflare Access Proxy Mode:** Enabled via `KANBAN_AUTH_MODE=cloudflare`. Validates the presence of the `Cf-Access-Jwt-Assertion` header forwarded by the edge reverse proxy.
++  - **Fail-Closed Default:** If neither `KANBAN_AUTH_TOKEN` nor `KANBAN_AUTH_MODE=cloudflare` is set, all incoming requests return `401 Unauthorized`.
++- **Production Proxy Policy:**
++  - Production deployments MUST terminate external traffic at a reverse proxy (e.g. Cloudflare Tunnel `cloudflared`) that enforces Cloudflare Access policies at the edge.
++  - The local service MUST only listen on `127.0.0.1:<port>`. Public clients cannot connect directly to loopback, preventing header spoofing.
++- **SQLite Strict Read-Only Mode:** Databases are opened with URI `file:<path>?mode=ro` and `PRAGMA query_only = ON`. Any SQL write operation is rejected with `sqlite3.OperationalError`.
++- **Pagination Validation & Hard Ceiling:**
++  - `limit`: integer, strictly between `1` and `100` (default: 50).
++  - `offset`: integer, strictly between `0` and `10000` (default: 0).
++  - Malformed, negative, or oversized pagination parameters are rejected with `400 Bad Request`.
++- **Explicit Response Field Allowlist:**
++  - Response objects are constructed strictly from approved UI fields.
++  - Excluded sensitive fields: `body`, `workspace_path`, `branch_name`, `claim_lock`, `claim_expires`, `worker_pid`, `last_failure_error`, `idempotency_key`, `result`, `skills`, `model_override`, `provider_override`, `session_id`, `current_run_id`, `tenant`, `consecutive_failures`, `block_recurrences`, raw `metadata`, `payload`, and `comments`.
++- **Frontend Safe DOM:** Pure vanilla HTML, CSS, and JS. All dynamic text is mounted via `textContent` or safe DOM manipulation. `innerHTML` is never used with dynamic content.
+ 
+ ## Endpoints
++
++All endpoints require authentication (Token or Cloudflare Access assertion):
++
+ - `GET /` — Serves static `index.html`.
+-- `GET /static/<filename>` — Serves static assets (`style.css`, `app.js`). Path traversal is strictly blocked.
+-- `GET /api/boards` — Returns list of allowed boards with live status counts.
+-- `GET /api/boards/<slug>/tasks` — Returns paginated tasks with safe fields (`id`, `title`, `assignee`, `status`, `priority`, `created_by`, `created_at`, `started_at`, `completed_at`, `block_kind`, `goal_mode`, `tenant`).
+-  - Query parameters: `status`, `assignee`, `search`, `limit` (max 100, default 50), `offset`.
+-- `GET /api/boards/<slug>/tasks/<task_id>` — Returns task detail along with safe run history, event timeline, and comments count.
++- `GET /static/<filename>` — Serves static assets (`style.css`, `app.js`). Path traversal is blocked.
++- `GET /api/boards` — Returns list of allowed boards with live status counts (`slug`, `label`, `counts`, `total`, `available`).
++- `GET /api/boards/<slug>/tasks` — Returns paginated tasks with allowlisted fields:
++  - Allowed fields: `id`, `title`, `assignee`, `status`, `priority`, `block_kind`, `created_at`, `completed_at`.
++  - Query parameters: `status`, `assignee`, `search`, `limit` (1-100), `offset` (0-10000).
++- `GET /api/boards/<slug>/tasks/<task_id>` — Returns task detail along with allowlisted run history (`id`, `profile`, `status`, `duration_s`) and event timeline (`id`, `kind`, `created_at`).
+ - `GET /api/boards/<slug>/assignees` — Returns distinct assignees for filter dropdown.
+-- All mutation methods (`POST`, `PUT`, `DELETE`, `PATCH`) return `405 Method Not Allowed`.
++- Mutation methods (`POST`, `PUT`, `DELETE`, `PATCH`) return `405 Method Not Allowed`.
+ 
+-## Running Locally
++## Local Testing
++
++### 1. Run Server with a Local Auth Token
+ ```bash
++export KANBAN_AUTH_TOKEN="my-secret-local-token"
+ python3 tools/kanban-dashboard/server.py 9200
+ ```
+-Open `http://127.0.0.1:9200` in your browser.
++
++### 2. Access via Browser
++Open loopback with token:
++```
++http://127.0.0.1:9200/?token=my-secret-local-token
++```
++
++### 3. Access via Curl / API
++```bash
++curl -H "Authorization: Bearer my-secret-local-token" http://127.0.0.1:9200/api/boards
++```
+ 
+ ## Running Tests
+… omitted 6 diff line(s) across 1 additional file(s)/section(s)
+Verification requires a loopback test using a local server instance. The plan is to launch the server in the background, send a test request, and then terminate the instance, ensuring no external dependencies or token disclosures are involved, adhering strictly to the loopback-only requirement. This approach allows a live test of the service under the specified constraints.
+
+
+Verification requires a loopback test using a local server instance. The plan is to launch the server in the background, send a test request, and then terminate the instance, ensuring no external dependencies or token disclosures are involved, adhering strictly to the loopback-only requirement. This approach allows a live test of the service under the specified constraints.
+
+
+Examining Kanban Protocol lifecycle rule 5. Ensuring the review model is encoded by the task graph and that structured handoffs contain summaries and metadata, not sensitive information. When child IDs are listed, each corresponding card must be inspected before making a terminal action.
+
+
+Examining Kanban Protocol lifecycle rule 5. Ensuring the review model is encoded by the task graph and that structured handoffs contain summaries and metadata, not sensitive information. When child IDs are listed, each corresponding card must be inspected before making a terminal action.
+
+The implementation phase is complete, and the independent re-review child task must be released. Preparing the completion signal with a concise summary of resolved security findings, including authentication hardening and strict input/output validation. The `kanban_complete` signal also includes associated metadata: changed files, test results, and authentication scheme details. Calling the signal will release the re-review task.
+
+
+Examining Kanban Protocol lifecycle rule 5. Ensuring the review model is encoded by the task graph and that structured handoffs contain summaries and metadata, not sensitive information. When child IDs are listed, each corresponding card must be inspected before making a terminal action.
+
+
+Examining Kanban Protocol lifecycle rule 5. Ensuring the review model is encoded by the task graph and that structured handoffs contain summaries and metadata, not sensitive information. When child IDs are listed, each corresponding card must be inspected before making a terminal action.
+
+The implementation phase is complete, and the independent re-review child task must be released. Preparing the completion signal with a concise summary of resolved security findings, including authentication hardening and strict input/output validation. The `kanban_complete` signal also includes associated metadata: changed files, test results, and authentication scheme details. Calling the signal will release the re-review task.
+
+
+
+session_id: 20261012_134624_203c4e
+Task `t_80dca0fd` completed.
+
+Hasil perbaikan:
+1. Auth gate:
+- `create_server` binding loopback-only (`127.0.0.1`, `localhost`, `::1`). Non-loopback fail-closed (`ValueError`).
+- Client IP non-loopback ditolak HTTP 403.
+- Rute static (`/`, `/static/*`) dan API (`/api/*`) wajib auth: header `Authorization: Bearer <token>`, `X-Kanban-Token`, cookie `kanban_token`, parameter `?token=...`, atau header Cloudflare Access `Cf-Access-Jwt-Assertion` (`KANBAN_AUTH_MODE=cloudflare`).
+- Unconfigured auth fail-closed HTTP 401.
+
+2. Pagination bounds:
+- Validasi integer ketat.
+- Limit: range `[1, 100]`.
+- Offset: range `[0, 10000]`.
+- Input string/negatif/oversized ditolak HTTP 400.
+
+3. Response allowlist:
+- Response objek dikonstruksi eksplisit hanya field aman UI.
+- Field exposed task: `id`, `title`, `assignee`, `status`, `priority`, `block_kind`, `created_at`, `completed_at`.
+- Field exposed runs: `id`, `profile`, `status`, `duration_s`.
+- Field exposed events: `id`, `kind`, `created_at`.
+- Field sensitif terblokir total: `body`, `workspace_path`, `branch_name`, `claim_lock`, `worker_pid`, `last_failure_error`, `session_id`, `current_run_id`, `tenant`, `consecutive_failures`, `block_recurrences`, `metadata`, `payload`, `comments`.
+
+Verifikasi:
+- Command: `python3 -m unittest discover -s tools/kanban-dashboard/tests -v`
+- Exit code: 0
+- Hasil: 45 tests passed.
+
+Downstream task `t_5d8a3835` (re-review Udin) aktif. Tidak ada deploy publik.

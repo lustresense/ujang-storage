@@ -1,0 +1,7 @@
+# test log
+getenv GOTMPDIR
+getenv TMPDIR
+open /tmp/TestSessionMultiTurnQueueAndStop471265410/001/fake-agy.py
+stat /tmp/TestSessionMultiTurnQueueAndStop471265410
+open /tmp/TestSessionMultiTurnQueueAndStop471265410/001/fake-agy.py
+open /tmp

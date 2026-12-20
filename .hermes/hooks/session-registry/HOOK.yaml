@@ -1,0 +1,8 @@
+name: session-registry
+description: Automated session registry updater for Telegram topics and native sessions
+events:
+  - session:reset
+  - session:start
+  - session:end
+  - agent:start
+  - gateway:startup

@@ -1,0 +1,5 @@
+
+session_id: 20261017_064019_b72374
+Terblokir di inventaris aman `/srv`: mode headless menolak skrip pemindaian. Clone terisolasi lokal saja; tidak ada file staged, commit, atau branch remote.
+
+Perlu metode inventaris yang diizinkan atau daftar include/exclude yang eksplisit sebelum lanjut. Task ditandai `needs_input`.

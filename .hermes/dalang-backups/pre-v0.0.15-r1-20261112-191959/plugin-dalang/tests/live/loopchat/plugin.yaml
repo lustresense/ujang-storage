@@ -1,0 +1,6 @@
+name: loopchat
+label: LoopChat
+kind: platform
+version: 0.0.1
+description: Platform chat lokal khusus tes live Dalang. Jalur sama dengan platform chat sungguhan.
+author: Ateng

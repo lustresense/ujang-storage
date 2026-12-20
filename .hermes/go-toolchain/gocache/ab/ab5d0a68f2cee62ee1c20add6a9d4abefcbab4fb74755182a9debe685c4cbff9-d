@@ -1,0 +1,88 @@
+//line /home/agentops/.hermes/agy-tg/internal/config/dotenv.go:1:1
+package config; import _cover_atomic_ "sync/atomic"
+
+import (
+	"bufio"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// loadDotEnvDefaults loads missing environment variables from standalone `.env`
+// files (`AGY_TG_ENV_FILE`, `<exeDir>/.env`, or `<homeDir>/.agy-tg/.env`).
+// Existing environment variables (even if explicitly set empty) are never overwritten.
+func loadDotEnvDefaults() {_cover_atomic_.StoreUint32(&goCover_32f5bb68913e__7[0], 5) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__7[1], goCover_32f5bb68913e_P) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__7[2], 7) ; _cover_atomic_.AddUint32(&goCover_32f5bb68913e__7[3], 1);
+	for _, path := range dotEnvCandidatePaths() {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__7[4], 1);
+		if path == "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__7[6], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_32f5bb68913e__7[5], 1);if loadDotEnvFile(path) {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__7[7], 1);
+			return
+		}
+	}
+}
+
+func dotEnvCandidatePaths() []string {_cover_atomic_.StoreUint32(&goCover_32f5bb68913e__8[0], 7) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__8[1], goCover_32f5bb68913e_P) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__8[2], 8) ; _cover_atomic_.AddUint32(&goCover_32f5bb68913e__8[3], 1);
+	var paths []string
+	if explicit := strings.TrimSpace(os.Getenv("AGY_TG_ENV_FILE")); explicit != "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__8[7], 1);
+		paths = append(paths, explicit)
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__8[4], 1);if exe, err := os.Executable(); err == nil && strings.TrimSpace(exe) != "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__8[8], 1);
+		paths = append(paths, filepath.Join(filepath.Dir(exe), ".env"))
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__8[5], 1);home := resolveHomeDirRaw()
+	if home != "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__8[9], 1);
+		paths = append(paths, filepath.Join(home, ".agy-tg", ".env"))
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__8[6], 1);return paths
+}
+
+func resolveHomeDirRaw() string {_cover_atomic_.StoreUint32(&goCover_32f5bb68913e__9[0], 7) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__9[1], goCover_32f5bb68913e_P) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__9[2], 9) ; _cover_atomic_.AddUint32(&goCover_32f5bb68913e__9[3], 1);
+	if h := strings.TrimSpace(os.Getenv("HOME")); h != "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__9[7], 1);
+		return h
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__9[4], 1);if h := strings.TrimSpace(os.Getenv("USERPROFILE")); h != "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__9[8], 1);
+		return h
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__9[5], 1);if h, err := os.UserHomeDir(); err == nil && strings.TrimSpace(h) != "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__9[9], 1);
+		return strings.TrimSpace(h)
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__9[6], 1);return ""
+}
+
+func loadDotEnvFile(path string) bool {_cover_atomic_.StoreUint32(&goCover_32f5bb68913e__10[0], 17) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__10[1], goCover_32f5bb68913e_P) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__10[2], 10) ; _cover_atomic_.AddUint32(&goCover_32f5bb68913e__10[3], 1);
+	f, err := os.Open(path)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__10[7], 1);
+		return false
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__10[4], 1);defer f.Close()
+
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__10[5], 1);sc := bufio.NewScanner(f)
+	for sc.Scan() {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__10[8], 1);
+		line := strings.TrimSpace(sc.Text())
+		if line == "" || strings.HasPrefix(line, "#") {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__10[14], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_32f5bb68913e__10[9], 1);if strings.HasPrefix(line, "export ") {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__10[15], 1);
+			line = strings.TrimSpace(strings.TrimPrefix(line, "export "))
+		}
+		_cover_atomic_.AddUint32(&goCover_32f5bb68913e__10[10], 1);k, v, ok := strings.Cut(line, "=")
+		if !ok {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__10[16], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_32f5bb68913e__10[11], 1);key := strings.TrimSpace(k)
+		if key == "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__10[17], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_32f5bb68913e__10[12], 1);val := strings.TrimSpace(v)
+		if len(val) >= 2 && ((val[0] == '"' && val[len(val)-1] == '"') || (val[0] == '\'' && val[len(val)-1] == '\'')) {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__10[18], 1);
+			val = val[1 : len(val)-1]
+		}
+		_cover_atomic_.AddUint32(&goCover_32f5bb68913e__10[13], 1);if _, exists := os.LookupEnv(key); !exists {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__10[19], 1);
+			_ = os.Setenv(key, val)
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__10[6], 1);return true
+}
+
+var _ = _cover_atomic_.LoadUint32

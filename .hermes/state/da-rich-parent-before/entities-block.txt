@@ -1,0 +1,26 @@
+def telegram_entities(text: str) -> List[Dict[str, Any]]:
+    """Style literal text. Telegram offsets use UTF-16, independently per chunk."""
+    entities = []
+    offset = 0
+    headings = {"LEWAT TENGGAT", "TENGGAT HARI INI", "MENDEKATI · H-1 s/d H-3",
+                "SEDANG JALAN / RENCANA AKTIF", "RENCANA LAMA · PERLU DITINJAU", "NANTI / TANPA TANGGAL"}
+    for line in text.splitlines(keepends=True):
+        body = line.rstrip('\r\n')
+        stripped = body.lstrip(' │')
+        start = 0
+        kind = None
+        if body.startswith(('Agenda ·', 'Check-in ·', 'SIMULASI UI')) or body in headings:
+            kind = 'bold'
+        elif stripped.startswith(('└─ ', '├─ ')):
+            start = len(body) - len(stripped) + 3
+            kind = 'bold'
+        elif stripped.startswith(('Prioritas ', 'Tenggat ', 'Rencana ', 'Di lokasi', 'Tanpa tanggal')):
+            start = len(body) - len(stripped)
+            kind = 'italic'
+        if kind and body[start:]:
+            entities.append({'type': kind, 'offset': offset + len(body[:start].encode('utf-16-le')) // 2,
+                             'length': len(body[start:].encode('utf-16-le')) // 2})
+        offset += len(line.encode('utf-16-le')) // 2
+    return entities
+
+

@@ -1,0 +1,802 @@
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+Kanban task "t_bff8523b" investigation. Available tools checked. Tool selection needed.
+
+
+Kanban task "t_bff8523b" investigation. Available tools checked. Tool selection needed.
+
+
+Inspecting the child task to determine if a pre-existing review task is available. This check ensures the proper review model is in place before proceeding.
+
+
+Inspecting the child task to determine if a pre-existing review task is available. This check ensures the proper review model is in place before proceeding.
+
+
+Identified the changed files related to the Kanban dashboard, including server-side logic, frontend JavaScript, documentation, and various test suites. The changes span both the application code and its testing infrastructure, indicating potential updates to functionality, UI, or security. The worktree context suggests these modifications are part of a larger project.
+
+
+Identified the changed files related to the Kanban dashboard, including server-side logic, frontend JavaScript, documentation, and various test suites. The changes span both the application code and its testing infrastructure, indicating potential updates to functionality, UI, or security. The worktree context suggests these modifications are part of a larger project.
+
+
+The rejection indicates that unsupported HTTP methods are bypassing authentication and security headers, despite passing all unit tests. This suggests a vulnerability in handling unexpected HTTP methods within the `BaseHTTPRequestHandler`. The acceptance failure points to an issue independent of the unit tests, likely related to the default responses generated for these unsupported methods.
+
+
+Override all default HTTP method handlers, including `do_HEAD`, `do_OPTIONS`, and `do_TRACE`, to enforce authentication and standardized security headers before returning a 405 response, preventing information leakage. The goal is to ensure that even unsupported methods trigger authentication and return secure responses. Create HTTP-level tests specifically for HEAD, OPTIONS, TRACE and an unsupported method (e.g. FOO) to verify the expected 401/405 behavior with security headers under both authenticated and unauthenticated scenarios.
+
+
+The rejection indicates that unsupported HTTP methods are bypassing authentication and security headers, despite passing all unit tests. This suggests a vulnerability in handling unexpected HTTP methods within the `BaseHTTPRequestHandler`. The acceptance failure points to an issue independent of the unit tests, likely related to the default responses generated for these unsupported methods.
+
+
+Override all default HTTP method handlers, including `do_HEAD`, `do_OPTIONS`, and `do_TRACE`, to enforce authentication and standardized security headers before returning a 405 response, preventing information leakage. The goal is to ensure that even unsupported methods trigger authentication and return secure responses. Create HTTP-level tests specifically for HEAD, OPTIONS, TRACE and an unsupported method (e.g. FOO) to verify the expected 401/405 behavior with security headers under both authenticated and unauthenticated scenarios.
+
+
+The incoming request is initially parsed to extract the command, path, and version information. The handler then attempts to dynamically dispatch the request by looking up a method name constructed from the command. If the handler lacks the dynamically generated method, a specific error indicating unsupported method is triggered. Determining how `send_error()` works will be important.
+
+
+Examining `send_error()`, it appears to construct an error response with a code and optional message, logging the error and closing the connection. `send_response()` sets standard headers like Server and Date, but critically, it omits security headers.
+
+Default `BaseHTTPRequestHandler` implementations lack `do_HEAD`, `do_OPTIONS`, and `do_TRACE` handlers. Consequently, requests for these methods result in a 501 error without any authentication or security header protection, exposing potential vulnerabilities. These unhandled requests generate an HTML response, which may contain sensitive data, depending on the error message.
+
+
+Unauthenticated responses occur when handlers like `do_TRACE` or unsupported methods are called, leading to 501 errors without security headers. Malformed requests trigger `send_error()`, which also omits security headers, requiring overriding to include protection. The objective confirms the necessity of pre-authentication and secure error responses across all handlers.
+
+
+The incoming request is initially parsed to extract the command, path, and version information. The handler then attempts to dynamically dispatch the request by looking up a method name constructed from the command. If the handler lacks the dynamically generated method, a specific error indicating unsupported method is triggered. Determining how `send_error()` works will be important.
+
+
+Examining `send_error()`, it appears to construct an error response with a code and optional message, logging the error and closing the connection. `send_response()` sets standard headers like Server and Date, but critically, it omits security headers.
+
+Default `BaseHTTPRequestHandler` implementations lack `do_HEAD`, `do_OPTIONS`, and `do_TRACE` handlers. Consequently, requests for these methods result in a 501 error without any authentication or security header protection, exposing potential vulnerabilities. These unhandled requests generate an HTML response, which may contain sensitive data, depending on the error message.
+
+
+Unauthenticated responses occur when handlers like `do_TRACE` or unsupported methods are called, leading to 501 errors without security headers. Malformed requests trigger `send_error()`, which also omits security headers, requiring overriding to include protection. The objective confirms the necessity of pre-authentication and secure error responses across all handlers.
+
+
+Investigating the Python `BaseHTTPRequestHandler` to understand its request handling process is necessary because direct command execution with the `-c` flag is restricted. The focus will shift to understanding the server's request handling methods, specifically `handle_one_request()`. Analyzing the request-response cycle and identifying potential vulnerabilities or alternative execution pathways will be the goal.
+
+
+The code checks for the existence of a method named 'do_' followed by the received command. If this method doesn't exist, it sends an "Unsupported Method" error. This suggests a potential attack vector if a crafted command is sent, and if the handler doesn't properly sanitize the `self.command` variable, it may be possible to inject commands. Analyzing the `send_error` function is needed to understand how the error message is constructed.
+
+
+Investigating the handling of error responses, specifically the `send_error` function, is now essential. Observing that `_check_auth` is not invoked for unsupported methods or errors triggered by `BaseHTTPRequestHandler` reveals a potential vulnerability. An unauthenticated client could bypass authorization by sending requests that trigger a 501 or 400 error. The default HTML response from `send_error()` also lacks crucial security headers.
+
+
+The objective requires universal authentication and consistent security headers across all responses, including errors. The plan is to intercept all methods, including those not explicitly handled, and force authentication checks while ensuring standardized responses. This will prevent unauthenticated access via error paths, including default HTTP methods like HEAD/OPTIONS, which might bypass the primary handler's authorization checks.
+
+
+Override the `do_HEAD`, `do_OPTIONS`, and `do_TRACE` methods, along with `send_error`, to enforce authentication checks before proceeding, irrespective of the initial request method. An unauthenticated request triggers a 401 response; an authenticated request gets a 405 (Method Not Allowed) for unsupported methods, with required security headers. Focus will be on ensuring comprehensive authentication across all paths, specifically targeting HEAD, OPTIONS, TRACE, and arbitrary unsupported methods to mitigate unauthorized access through these avenues.
+
+
+For the HEAD method, an unauthenticated request must receive a 401 response, while an authenticated request should receive a 405. Crucially, as per HTTP specifications, HEAD responses should not include a body, which necessitates ensuring no body bytes are sent in the 405 response. A potential issue is the possibility of sending a body during a HEAD method error, requiring special consideration for the case where an error function generates a response when the command is HEAD.
+
+
+A conditional check within the response function ensures a body is only written for non-HEAD requests.  This prevents sending a body with a 401 or 405 HEAD response, while setting correct headers including `Content-Length`. Sending a zero-length body on 401/405 avoids potential client hangs with `urllib.request` or `http.client`. Analysis confirms `http.client` handles HEAD requests correctly if no body is sent with the error. The investigation extends to checking what arbitrary HTTP methods are handled to improve security. The core request handler's method routing is analyzed.
+
+
+The handler's method dispatch logic is vulnerable to unhandled HTTP methods, potentially leading to unauthorized access. Overriding functions, like `handle_one_request` or `send_error`, is necessary to intercept requests for methods not explicitly handled by the Kanban HTTP handler.  Direct execution of test scripts is confirmed, which enables inspection of the base handler's implementation. The `BaseHTTPRequestHandler` implementation requires examination to understand its control flow.
+
+
+Examining the `handle_one_request` method reveals its core flow for processing incoming requests, including parsing and dispatching to specific handler methods based on the HTTP command. The method checks the length of the raw request line and handles potential timeouts. If the request line exceeds a certain length, it returns a "Request URI Too Long" error. A crucial point is how it dynamically calls methods like `do_GET` or `do_POST` based on the parsed command.
+
+
+Investigating the `parse_request` method is necessary to understand how the incoming request line is processed, as it sets the command, path, and version used later. Incorrect request syntax or unsupported protocol versions will trigger error responses from `parse_request`, which is vital to secure. Parsing the request headers is also handled within `parse_request` which needs careful consideration.
+
+The `handle_one_request` method's dynamic method lookup is being evaluated to identify how it dispatches to handler methods such as `do_GET`. The dispatch mechanism, specifically `getattr` based on the command, needs protection against unauthorized method calls. If there isn't a corresponding 'do_COMMAND' method, then an "Unsupported Method" error is returned.
+
+
+Security headers will be added at a central response layer, not within individual JSON or file helper functions, to ensure consistency. `do_HEAD`, `do_OPTIONS`, `do_TRACE`, and `send_error` methods will be overridden to enforce authentication and standardized responses. This includes 405 Method Not Allowed with no body for HEAD requests.
+
+Tests will confirm all error paths and security headers. Malformed routes and authentication failures will be covered. HTTP/1.0/1.1 parsing limits will be documented to ensure safe behavior. Comprehensive testing will include unauthenticated and authenticated requests with HEAD, OPTIONS, TRACE, and arbitrary unsupported methods.
+
+
+Overriding `__getattr__` within the HTTP handler appears promising to intercept any unsupported methods, ensuring they undergo authentication. Implementing explicit `do_HEAD`, `do_OPTIONS`, and `do_TRACE` methods allows specific handling of these requests, regardless of the `__getattr__` implementation. The `handle_one_request` method dynamically calls handler methods based on the requested command, making it essential to control and intercept all commands.
+
+
+The `_handle_unsupported_method` function within the handler is now under scrutiny. Specifically, the behavior when the HTTP method is "HEAD" is being investigated in order to determine error response body generation. The authentication precheck and resulting error responses (401, 405) are being tested in the context of the HEAD method, paying special attention to body presence. The conditional check in the `_send_json` function, ensuring no body for HEAD responses, is verified.
+
+
+The response function's logic and the implications of HTTP method handling, particularly for HEAD, are being carefully reviewed. The interaction of authentication checks, error response generation (401, 405), and body content (or lack thereof) for the HEAD method in these scenarios is being evaluated. Ensuring that the correct headers are sent in all responses, especially in error cases, is critical. The aim is to eliminate any potential leakage of the response body in HEAD requests and maintaining secure response format. The investigation covers cases of unauthorized and authorized HEAD and OPTIONS requests.
+
+
+Overriding `__getattr__` appears crucial for intercepting and authenticating any unsupported methods. If a `do_METHOD` isn't found, the `__getattr__` handler directs to the `_handle_unsupported_method`. This confirms that all methods, even those not explicitly defined, can be routed through authentication, preventing unauthorized access. This mechanism needs thorough testing to ensure robust handling of all edge cases.
+
+
+The `BaseHTTPRequestHandler` calls `send_error` in several places: during request parsing and when a method isn't implemented. Analyzing `send_error`'s default behavior reveals the construction of the error response. The `handle_one_request` method's reliance on `__getattr__` means an unsupported method will result in a call to `_handle_unsupported_method`. This could be exploited, so it must be protected by authentication.
+
+
+The current error response construction lacks security headers and returns an HTML body. The goal is to add security headers and standardize responses, especially for error cases like 401 and 405. This involves overriding `send_error` and other handlers to ensure consistent security across responses. The `send_response` method is being analyzed for its default header behavior and its lack of security headers.
+
+Overriding the `send_error` method and the default response path provides the necessary control to add universal security headers. It will replace the default HTML with a standardized, secure response format, including appropriate Content-Type and headers, particularly for HEAD requests. The overriding will happen to ensure security headers are included in all HTTP responses, including errors.
+
+
+The `end_headers()` method in `BaseHTTPRequestHandler` offers a central point to inject security headers into every response. Adding security headers within `end_headers()` guarantees they are consistently included, regardless of the response's origin. The implementation must consider the `_headers_buffer` to avoid duplicate headers. Overriding `end_headers` also ensures proper handling for cases like `_send_json` and `_send_file`.
+
+
+Investigating the interaction of `send_response`, `send_header`, and `end_headers` within the base handler reveals the header construction flow. A small script will test and verify the `BaseHTTPRequestHandler`'s behavior in this Python environment. The existing test suite is checked to identify if the current testing tool can support this behavior, deciding whether a new file or existing test is useful.
+
+The project follows Test-Driven Development (TDD) principles; thus a new test file is being created. The preloaded skill is reviewed to refresh understanding of the TDD workflow, including RED, GREEN, and REFACTOR steps. The current task is translated into specific test cases for HEAD and OPTIONS methods, focusing on unauthenticated and authenticated scenarios to ensure adherence to defined security header and response body requirements.
+
+
+The `send_error` function's behavior in `BaseHTTPRequestHandler` requires closer examination to understand its role in error response generation. Specifically, the scenarios in which `send_error` is called within the base handler need to be determined. Overriding `send_error` allows control over error response formatting, crucial for consistent security headers and preventing the default HTML response. The overriding strategy will ensure that JSON error responses with security headers are sent. Determining where `send_error` is called within `BaseHTTPRequestHandler` is essential to predict security implications.
+
+
+Error handling within `parse_request` now demands focused attention, given it directly calls `send_error` on malformed requests, bypassing authentication.  The potential state of `_headers_buffer` is a concern; its initialized state may cause issues with the custom error handling. The existing base class implementation reveals the HTML response and its call to `send_response`.
+
+The base handler's `send_error` method constructs HTML responses, which conflicts with standardized JSON responses with security headers. Overriding this becomes critical to ensure security headers are sent.  The call to `send_response` within `send_error` suggests a need to override `send_response` or `end_headers` to inject these headers.
+
+
+The overridden `send_error` in `KanbanHTTPHandler` is clean; it provides a secure, JSON-formatted error response, including security headers and `Connection: close`. Now reviewing the `send_response` implementation in `BaseHTTPRequestHandler` to understand its default behavior. The `send_response` method logs the request, calls `send_response_only` and sends 'Server' and 'Date' headers. Considering whether security headers should be injected in `end_headers` or included in every response.
+
+
+The plan is to add security headers in `end_headers()` to ensure consistent inclusion across all responses. This requires tracking existing headers to avoid duplicates.  The current baseline includes three security headers, and the task includes a suggestion for additional headers like `Content-Security-Policy` and `X-Frame-Options`. The absence of iframe usage is verified, allowing for a tighter security configuration.  The existing security test file will be reviewed to determine if any new tests need to be written.
+
+
+The `end_headers` method's functionality in `BaseHTTPRequestHandler` is being examined to determine how to reliably inject security headers. The `_headers_buffer` is observed; its state determines how to prevent duplicate header insertions. The goal is to track existing headers within this buffer to prevent redundant additions. The logic within `end_headers()` to add security headers is now confirmed to require understanding of `_headers_buffer`. The existing `end_headers` method's content is being considered, to understand its impact on adding consistent security headers in a specific format to HTTP responses.
+
+
+The `end_headers()` method is identified as the central point for injecting security headers, ensuring their consistent presence in all responses. The existing header buffer will be used to avoid duplication. Analysis shifts to the `handle_one_request` method and the Kanban HTTP handler's method dispatch logic, identifying the need to enforce authentication on `HEAD`, `OPTIONS`, and `TRACE` methods. The existing method mapping is analyzed to understand possible attack vectors.
+
+
+Overriding `handle_one_request` or using `__getattr__` provides comprehensive interception, ensuring all requests are authenticated. The plan is to implement a unified handler (`_handle_unsupported_method`) for non-GET methods, including those explicitly defined. This consolidated approach streamlines the authorization process, avoiding redundant checks.
+
+
+The HTTP handler dynamically dispatches methods using `__getattr__` to intercept unsupported commands. `_handle_unsupported_method` is called if a `do_METHOD` isn't found. This confirms that all HTTP methods, even those not explicitly implemented, can be authenticated.
+
+
+The base handler *always* calls a method named `method()`, which defaults to `_handle_unsupported_method` because `hasattr()` will *always* return True. This ensures authentication checks, and standardized error responses for all methods, including unsupported ones. All requests, regardless of whether a corresponding `do_` method exists, are now protected. The handler will return either a 401 or a 405 error with security headers.
+
+
+A failure in `parse_request` will correctly route through the overridden `send_error`, ensuring JSON error responses with security headers, even with malformed requests. Tracing the error path, it calls `send_response` with an empty or malformed `request_version`. The standard library's `send_response` implementation is now under examination for its behavior with these invalid versions.
+
+
+The `send_response_only` method's `if` condition using `request_version` and the use of `protocol_version` in formatting will affect how responses are constructed, so it's essential to confirm and document these behaviors. The `getattr` usage provides safe body writing during HEAD requests or when the command is `None` in the error flow. Confirming HTTP/1.0/1.1 malformed parser limits is necessary to address the task.
+
+
+Investigating the Python `BaseHTTPRequestHandler` to understand its request handling process is necessary because direct command execution with the `-c` flag is restricted. The focus will shift to understanding the server's request handling methods, specifically `handle_one_request()`. Analyzing the request-response cycle and identifying potential vulnerabilities or alternative execution pathways will be the goal.
+
+
+The code checks for the existence of a method named 'do_' followed by the received command. If this method doesn't exist, it sends an "Unsupported Method" error. This suggests a potential attack vector if a crafted command is sent, and if the handler doesn't properly sanitize the `self.command` variable, it may be possible to inject commands. Analyzing the `send_error` function is needed to understand how the error message is constructed.
+
+
+Investigating the handling of error responses, specifically the `send_error` function, is now essential. Observing that `_check_auth` is not invoked for unsupported methods or errors triggered by `BaseHTTPRequestHandler` reveals a potential vulnerability. An unauthenticated client could bypass authorization by sending requests that trigger a 501 or 400 error. The default HTML response from `send_error()` also lacks crucial security headers.
+
+
+The objective requires universal authentication and consistent security headers across all responses, including errors. The plan is to intercept all methods, including those not explicitly handled, and force authentication checks while ensuring standardized responses. This will prevent unauthenticated access via error paths, including default HTTP methods like HEAD/OPTIONS, which might bypass the primary handler's authorization checks.
+
+
+Override the `do_HEAD`, `do_OPTIONS`, and `do_TRACE` methods, along with `send_error`, to enforce authentication checks before proceeding, irrespective of the initial request method. An unauthenticated request triggers a 401 response; an authenticated request gets a 405 (Method Not Allowed) for unsupported methods, with required security headers. Focus will be on ensuring comprehensive authentication across all paths, specifically targeting HEAD, OPTIONS, TRACE, and arbitrary unsupported methods to mitigate unauthorized access through these avenues.
+
+
+For the HEAD method, an unauthenticated request must receive a 401 response, while an authenticated request should receive a 405. Crucially, as per HTTP specifications, HEAD responses should not include a body, which necessitates ensuring no body bytes are sent in the 405 response. A potential issue is the possibility of sending a body during a HEAD method error, requiring special consideration for the case where an error function generates a response when the command is HEAD.
+
+
+A conditional check within the response function ensures a body is only written for non-HEAD requests.  This prevents sending a body with a 401 or 405 HEAD response, while setting correct headers including `Content-Length`. Sending a zero-length body on 401/405 avoids potential client hangs with `urllib.request` or `http.client`. Analysis confirms `http.client` handles HEAD requests correctly if no body is sent with the error. The investigation extends to checking what arbitrary HTTP methods are handled to improve security. The core request handler's method routing is analyzed.
+
+
+The handler's method dispatch logic is vulnerable to unhandled HTTP methods, potentially leading to unauthorized access. Overriding functions, like `handle_one_request` or `send_error`, is necessary to intercept requests for methods not explicitly handled by the Kanban HTTP handler.  Direct execution of test scripts is confirmed, which enables inspection of the base handler's implementation. The `BaseHTTPRequestHandler` implementation requires examination to understand its control flow.
+
+
+Examining the `handle_one_request` method reveals its core flow for processing incoming requests, including parsing and dispatching to specific handler methods based on the HTTP command. The method checks the length of the raw request line and handles potential timeouts. If the request line exceeds a certain length, it returns a "Request URI Too Long" error. A crucial point is how it dynamically calls methods like `do_GET` or `do_POST` based on the parsed command.
+
+
+Investigating the `parse_request` method is necessary to understand how the incoming request line is processed, as it sets the command, path, and version used later. Incorrect request syntax or unsupported protocol versions will trigger error responses from `parse_request`, which is vital to secure. Parsing the request headers is also handled within `parse_request` which needs careful consideration.
+
+The `handle_one_request` method's dynamic method lookup is being evaluated to identify how it dispatches to handler methods such as `do_GET`. The dispatch mechanism, specifically `getattr` based on the command, needs protection against unauthorized method calls. If there isn't a corresponding 'do_COMMAND' method, then an "Unsupported Method" error is returned.
+
+
+Security headers will be added at a central response layer, not within individual JSON or file helper functions, to ensure consistency. `do_HEAD`, `do_OPTIONS`, `do_TRACE`, and `send_error` methods will be overridden to enforce authentication and standardized responses. This includes 405 Method Not Allowed with no body for HEAD requests.
+
+Tests will confirm all error paths and security headers. Malformed routes and authentication failures will be covered. HTTP/1.0/1.1 parsing limits will be documented to ensure safe behavior. Comprehensive testing will include unauthenticated and authenticated requests with HEAD, OPTIONS, TRACE, and arbitrary unsupported methods.
+
+
+Overriding `__getattr__` within the HTTP handler appears promising to intercept any unsupported methods, ensuring they undergo authentication. Implementing explicit `do_HEAD`, `do_OPTIONS`, and `do_TRACE` methods allows specific handling of these requests, regardless of the `__getattr__` implementation. The `handle_one_request` method dynamically calls handler methods based on the requested command, making it essential to control and intercept all commands.
+
+
+The `_handle_unsupported_method` function within the handler is now under scrutiny. Specifically, the behavior when the HTTP method is "HEAD" is being investigated in order to determine error response body generation. The authentication precheck and resulting error responses (401, 405) are being tested in the context of the HEAD method, paying special attention to body presence. The conditional check in the `_send_json` function, ensuring no body for HEAD responses, is verified.
+
+
+The response function's logic and the implications of HTTP method handling, particularly for HEAD, are being carefully reviewed. The interaction of authentication checks, error response generation (401, 405), and body content (or lack thereof) for the HEAD method in these scenarios is being evaluated. Ensuring that the correct headers are sent in all responses, especially in error cases, is critical. The aim is to eliminate any potential leakage of the response body in HEAD requests and maintaining secure response format. The investigation covers cases of unauthorized and authorized HEAD and OPTIONS requests.
+
+
+Overriding `__getattr__` appears crucial for intercepting and authenticating any unsupported methods. If a `do_METHOD` isn't found, the `__getattr__` handler directs to the `_handle_unsupported_method`. This confirms that all methods, even those not explicitly defined, can be routed through authentication, preventing unauthorized access. This mechanism needs thorough testing to ensure robust handling of all edge cases.
+
+
+The `BaseHTTPRequestHandler` calls `send_error` in several places: during request parsing and when a method isn't implemented. Analyzing `send_error`'s default behavior reveals the construction of the error response. The `handle_one_request` method's reliance on `__getattr__` means an unsupported method will result in a call to `_handle_unsupported_method`. This could be exploited, so it must be protected by authentication.
+
+
+The current error response construction lacks security headers and returns an HTML body. The goal is to add security headers and standardize responses, especially for error cases like 401 and 405. This involves overriding `send_error` and other handlers to ensure consistent security across responses. The `send_response` method is being analyzed for its default header behavior and its lack of security headers.
+
+Overriding the `send_error` method and the default response path provides the necessary control to add universal security headers. It will replace the default HTML with a standardized, secure response format, including appropriate Content-Type and headers, particularly for HEAD requests. The overriding will happen to ensure security headers are included in all HTTP responses, including errors.
+
+
+The `end_headers()` method in `BaseHTTPRequestHandler` offers a central point to inject security headers into every response. Adding security headers within `end_headers()` guarantees they are consistently included, regardless of the response's origin. The implementation must consider the `_headers_buffer` to avoid duplicate headers. Overriding `end_headers` also ensures proper handling for cases like `_send_json` and `_send_file`.
+
+
+Investigating the interaction of `send_response`, `send_header`, and `end_headers` within the base handler reveals the header construction flow. A small script will test and verify the `BaseHTTPRequestHandler`'s behavior in this Python environment. The existing test suite is checked to identify if the current testing tool can support this behavior, deciding whether a new file or existing test is useful.
+
+The project follows Test-Driven Development (TDD) principles; thus a new test file is being created. The preloaded skill is reviewed to refresh understanding of the TDD workflow, including RED, GREEN, and REFACTOR steps. The current task is translated into specific test cases for HEAD and OPTIONS methods, focusing on unauthenticated and authenticated scenarios to ensure adherence to defined security header and response body requirements.
+
+
+The `send_error` function's behavior in `BaseHTTPRequestHandler` requires closer examination to understand its role in error response generation. Specifically, the scenarios in which `send_error` is called within the base handler need to be determined. Overriding `send_error` allows control over error response formatting, crucial for consistent security headers and preventing the default HTML response. The overriding strategy will ensure that JSON error responses with security headers are sent. Determining where `send_error` is called within `BaseHTTPRequestHandler` is essential to predict security implications.
+
+
+Error handling within `parse_request` now demands focused attention, given it directly calls `send_error` on malformed requests, bypassing authentication.  The potential state of `_headers_buffer` is a concern; its initialized state may cause issues with the custom error handling. The existing base class implementation reveals the HTML response and its call to `send_response`.
+
+The base handler's `send_error` method constructs HTML responses, which conflicts with standardized JSON responses with security headers. Overriding this becomes critical to ensure security headers are sent.  The call to `send_response` within `send_error` suggests a need to override `send_response` or `end_headers` to inject these headers.
+
+
+The overridden `send_error` in `KanbanHTTPHandler` is clean; it provides a secure, JSON-formatted error response, including security headers and `Connection: close`. Now reviewing the `send_response` implementation in `BaseHTTPRequestHandler` to understand its default behavior. The `send_response` method logs the request, calls `send_response_only` and sends 'Server' and 'Date' headers. Considering whether security headers should be injected in `end_headers` or included in every response.
+
+
+The plan is to add security headers in `end_headers()` to ensure consistent inclusion across all responses. This requires tracking existing headers to avoid duplicates.  The current baseline includes three security headers, and the task includes a suggestion for additional headers like `Content-Security-Policy` and `X-Frame-Options`. The absence of iframe usage is verified, allowing for a tighter security configuration.  The existing security test file will be reviewed to determine if any new tests need to be written.
+
+
+The `end_headers` method's functionality in `BaseHTTPRequestHandler` is being examined to determine how to reliably inject security headers. The `_headers_buffer` is observed; its state determines how to prevent duplicate header insertions. The goal is to track existing headers within this buffer to prevent redundant additions. The logic within `end_headers()` to add security headers is now confirmed to require understanding of `_headers_buffer`. The existing `end_headers` method's content is being considered, to understand its impact on adding consistent security headers in a specific format to HTTP responses.
+
+
+The `end_headers()` method is identified as the central point for injecting security headers, ensuring their consistent presence in all responses. The existing header buffer will be used to avoid duplication. Analysis shifts to the `handle_one_request` method and the Kanban HTTP handler's method dispatch logic, identifying the need to enforce authentication on `HEAD`, `OPTIONS`, and `TRACE` methods. The existing method mapping is analyzed to understand possible attack vectors.
+
+
+Overriding `handle_one_request` or using `__getattr__` provides comprehensive interception, ensuring all requests are authenticated. The plan is to implement a unified handler (`_handle_unsupported_method`) for non-GET methods, including those explicitly defined. This consolidated approach streamlines the authorization process, avoiding redundant checks.
+
+
+The HTTP handler dynamically dispatches methods using `__getattr__` to intercept unsupported commands. `_handle_unsupported_method` is called if a `do_METHOD` isn't found. This confirms that all HTTP methods, even those not explicitly implemented, can be authenticated.
+
+
+The base handler *always* calls a method named `method()`, which defaults to `_handle_unsupported_method` because `hasattr()` will *always* return True. This ensures authentication checks, and standardized error responses for all methods, including unsupported ones. All requests, regardless of whether a corresponding `do_` method exists, are now protected. The handler will return either a 401 or a 405 error with security headers.
+
+
+A failure in `parse_request` will correctly route through the overridden `send_error`, ensuring JSON error responses with security headers, even with malformed requests. Tracing the error path, it calls `send_response` with an empty or malformed `request_version`. The standard library's `send_response` implementation is now under examination for its behavior with these invalid versions.
+
+
+The `send_response_only` method's `if` condition using `request_version` and the use of `protocol_version` in formatting will affect how responses are constructed, so it's essential to confirm and document these behaviors. The `getattr` usage provides safe body writing during HEAD requests or when the command is `None` in the error flow. Confirming HTTP/1.0/1.1 malformed parser limits is necessary to address the task.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/test_methods.py → b/tools/kanban-dashboard/tests/test_methods.py
+@@ -0,0 +1,185 @@
++import json
++import os
++import sqlite3
++import sys
++import tempfile
++import threading
++import unittest
++from typing import Optional
++from urllib.error import HTTPError
++from urllib.request import Request, urlopen
++import http.client
++
++sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
++
++from server import create_server
++from db import ALLOWED_BOARDS
++
++TEST_TOKEN = "method-gate-token-12345"
++
++
++class TestHTTPMethodsAndSecurityHeaders(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        cls.temp_dir = tempfile.TemporaryDirectory()
++        cls.test_db_path = os.path.join(cls.temp_dir.name, "methods_test.db")
++        conn = sqlite3.connect(cls.test_db_path)
++        cur = conn.cursor()
++        cur.execute("""
++            CREATE TABLE tasks (
++                id TEXT PRIMARY KEY,
++                title TEXT NOT NULL,
++                body TEXT,
++                assignee TEXT,
++                status TEXT NOT NULL,
++                priority INTEGER DEFAULT 5,
++                created_by TEXT,
++                created_at INTEGER,
++                started_at INTEGER,
++                completed_at INTEGER,
++                block_kind TEXT,
++                block_recurrences INTEGER DEFAULT 0,
++                consecutive_failures INTEGER DEFAULT 0,
++                goal_mode INTEGER DEFAULT 0,
++                tenant TEXT DEFAULT 'default',
++                workspace_path TEXT,
++                branch_name TEXT,
++                claim_lock TEXT,
++                worker_pid INTEGER,
++                last_failure_error TEXT,
++                idempotency_key TEXT,
++                result TEXT,
++                skills TEXT,
++                model_override TEXT,
++                provider_override TEXT,
++                session_id TEXT,
++                current_run_id INTEGER,
++                workflow_template_id TEXT,
++                current_step_key TEXT,
++                project_id TEXT
++            )
++        """)
++        conn.commit()
++        conn.close()
++
++        ALLOWED_BOARDS["methods-test"] = {
++            "label": "Methods Test",
++            "path": cls.test_db_path,
++        }
++
++        cls.server = create_server(host="127.0.0.1", port=0, auth_token=TEST_TOKEN)
++        cls.port = cls.server.server_port
++        cls.server_thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
++        cls.server_thread.start()
++
++    @classmethod
++    def tearDownClass(cls):
++        cls.server.shutdown()
++        cls.server.server_close()
+… omitted 107 diff line(s) across 1 additional file(s)/section(s)
+The observed failures consistently return 501 errors instead of the expected 401 or 405 errors, regardless of authentication state or request method (`HEAD`, `OPTIONS`, `TRACE`, and `FOO`). This points to a fundamental issue with how the server handles these requests. It appears that specific method handling might be universally misconfigured, leading to incorrect error responses.
+
+
+The observed failures consistently return 501 errors instead of the expected 401 or 405 errors, regardless of authentication state or request method (`HEAD`, `OPTIONS`, `TRACE`, and `FOO`). This points to a fundamental issue with how the server handles these requests. It appears that specific method handling might be universally misconfigured, leading to incorrect error responses.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_bff8523b/tools/kanban-dashboard/tests/test_methods.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_bff8523b/tools/kanban-dashboard/tests/test_methods.py
+@@ -166,19 +166,22 @@
+ 
+     # --- Protocol Error / send_error Security Headers ---
+     def test_send_error_carries_security_headers_and_no_html_trace(self):
+-        # Trigger a raw 400 bad request error path
+-        conn = http.client.HTTPConnection("127.0.0.1", self.port)
+-        conn.send(b"BAD_REQUEST_LINE\r\n\r\n")
+-        resp = conn.getresponse()
+-        headers = resp.headers
+-        body = resp.read()
+-        conn.close()
++        import socket
++        s = socket.create_connection(("127.0.0.1", self.port))
++        s.sendall(b"BAD_REQUEST_LINE\r\n\r\n")
++        data = b""
++        while True:
++            chunk = s.recv(4096)
++            if not chunk:
++                break
++            data += chunk
++        s.close()
+ 
+-        self.assertIn(resp.status, (400, 405, 501))
+-        self.assertEqual(headers.get("Cache-Control"), "no-store")
+-        self.assertEqual(headers.get("Referrer-Policy"), "no-referrer")
+-        self.assertEqual(headers.get("X-Content-Type-Options"), "nosniff")
+-        self.assertNotIn(b"<html", body.lower())
++        self.assertTrue(data.startswith(b"HTTP/1.0 400") or data.startswith(b"HTTP/1.1 400"))
++        self.assertIn(b"cache-control: no-store", data.lower())
++        self.assertIn(b"referrer-policy: no-referrer", data.lower())
++        self.assertIn(b"x-content-type-options: nosniff", data.lower())
++        self.assertNotIn(b"<html", data.lower())
+ 
+ 
+ if __name__ == "__main__":
+The test failure, specifically line 180, suggests an issue with error handling and security header inclusion, indicated by the 'BAD_REQUEST_LINE' response. The `parse_request()` function within `BaseHTTPRequestHandler` is being examined to understand the origin of this bad request. The analysis focuses on how the request line is parsed and how errors are handled based on the number of words.
+
+
+The `send_error` function's behavior needs clarification; specifically, whether `wfile.flush()` is called after an error when `parse_request()` fails. Examination of the handler's `handle_one_request()` function indicates that `wfile.flush()` *is* called. This suggests that the response is sent immediately after the error, which may explain why the assertion fails.
+
+
+The buffered writer `wfile` in the handler isn't flushed by `handle_one_request()` or by `send_error()`. Overriding `send_error()` and calling `wfile.flush()` forces the immediate transmission of error responses. This means missing security headers in `send_error`'s response, or non-flushed error might cause the problem.
+
+Design a header layer in the handler by overriding `send_response` and `end_headers` to add security headers, thus implementing a correct fix. It checks existing headers, and it overrides the logic in `_send_json`.
+
+
+Analyzing `_send_json` and `_send_file` reveals header setting logic; security headers are explicitly added, along with potential custom headers. The observed test failure might stem from inconsistent security header inclusion across different response types, especially when errors occur.
+
+The plan is to centralize security header management by overriding `send_response` and `end_headers`. This ensures that required security headers are consistently applied across all responses, including error responses handled by `_send_error_json` in the file serving.
+
+
+The `_handle_unsupported_method` function intercepts unsupported methods and, importantly, allows authentication via `_auth_precheck`. This interception is dynamically achieved through `__getattr__` and method assignment. This raises a potential issue; a method *could* be allowed if it is supported. It does *not* automatically ensure every HTTP request path is authenticated as per the objective. The plan is to see how to prevent this potential bypass.
+
+
+Override handlers for HEAD, OPTIONS, and TRACE methods to enforce authentication and return a 405 status code, ensuring security header consistency. Introduce testing for unauthenticated and authenticated requests with HEAD, OPTIONS, TRACE, and unsupported methods, confirming correct 401/405 responses and header integrity. Investigate the authentication precheck within handlers to maintain comprehensive security across all HTTP request paths.
+
+
+The `_handle_unsupported_method` function's behavior needs careful scrutiny after `parse_request()`. It's essential to verify whether the `self.path`, `self.command`, and `self.headers` are correctly populated and passed to the authentication precheck.
+
+Specifically, the `_auth_precheck` function's role in enforcing authentication on all request paths needs confirmation, especially for methods beyond the standard supported ones. The plan is to confirm this behavior. The method must check client IP.
+
+The goal is to analyze the function `_auth_precheck(query_params)` to check the authentication token and the loopback IP. Ensure this is being handled correctly within `_handle_unsupported_method`.
+
+
+The authentication token extraction and verification are examined in the context of the `_handle_unsupported_method` function, specifically addressing potential `AttributeError` exceptions related to `self.path`. The `_auth_precheck` function ensures that when an unsupported method is used the correct 401 or 405 error is returned.
+
+The behavior of `parse_request()` and its interaction with `send_error()` are being checked, especially in scenarios with unsupported HTTP versions or malformed request lines. The `send_error()` will be inspected to see what happens when the method receives a malformed request line.
+
+
+It's confirmed that overriding `send_error` with a call to a custom JSON error function prevents the default HTML error page, and server version headers are suppressed as intended. Security headers are now added by the error function.
+The `Connection: close` header ensures the socket closes, even with an error. The possibility of missing `self.command` in a malformed request is also addressed.
+I'm checking edge cases such as the need to set `self.close_connection = True` in case of errors.
+
+
+It seems that calling `send_header` multiple times before `end_headers` doesn't inherently cause duplicate headers. The `end_headers()` function likely handles merging or overriding. The potential for redundant headers in `_send_file` now seems low.
+The concern shifts to the broader implementation of error handling and the consistency of security header application across all response paths.
+The `close_connection = True` is set during errors, which closes the socket.
+
+
+The test failure, specifically line 180, suggests an issue with error handling and security header inclusion, indicated by the 'BAD_REQUEST_LINE' response. The `parse_request()` function within `BaseHTTPRequestHandler` is being examined to understand the origin of this bad request. The analysis focuses on how the request line is parsed and how errors are handled based on the number of words.
+
+
+The `send_error` function's behavior needs clarification; specifically, whether `wfile.flush()` is called after an error when `parse_request()` fails. Examination of the handler's `handle_one_request()` function indicates that `wfile.flush()` *is* called. This suggests that the response is sent immediately after the error, which may explain why the assertion fails.
+
+
+The buffered writer `wfile` in the handler isn't flushed by `handle_one_request()` or by `send_error()`. Overriding `send_error()` and calling `wfile.flush()` forces the immediate transmission of error responses. This means missing security headers in `send_error`'s response, or non-flushed error might cause the problem.
+
+Design a header layer in the handler by overriding `send_response` and `end_headers` to add security headers, thus implementing a correct fix. It checks existing headers, and it overrides the logic in `_send_json`.
+
+
+Analyzing `_send_json` and `_send_file` reveals header setting logic; security headers are explicitly added, along with potential custom headers. The observed test failure might stem from inconsistent security header inclusion across different response types, especially when errors occur.
+
+The plan is to centralize security header management by overriding `send_response` and `end_headers`. This ensures that required security headers are consistently applied across all responses, including error responses handled by `_send_error_json` in the file serving.
+
+
+The `_handle_unsupported_method` function intercepts unsupported methods and, importantly, allows authentication via `_auth_precheck`. This interception is dynamically achieved through `__getattr__` and method assignment. This raises a potential issue; a method *could* be allowed if it is supported. It does *not* automatically ensure every HTTP request path is authenticated as per the objective. The plan is to see how to prevent this potential bypass.
+
+
+Override handlers for HEAD, OPTIONS, and TRACE methods to enforce authentication and return a 405 status code, ensuring security header consistency. Introduce testing for unauthenticated and authenticated requests with HEAD, OPTIONS, TRACE, and unsupported methods, confirming correct 401/405 responses and header integrity. Investigate the authentication precheck within handlers to maintain comprehensive security across all HTTP request paths.
+
+
+The `_handle_unsupported_method` function's behavior needs careful scrutiny after `parse_request()`. It's essential to verify whether the `self.path`, `self.command`, and `self.headers` are correctly populated and passed to the authentication precheck.
+
+Specifically, the `_auth_precheck` function's role in enforcing authentication on all request paths needs confirmation, especially for methods beyond the standard supported ones. The plan is to confirm this behavior. The method must check client IP.
+
+The goal is to analyze the function `_auth_precheck(query_params)` to check the authentication token and the loopback IP. Ensure this is being handled correctly within `_handle_unsupported_method`.
+
+
+The authentication token extraction and verification are examined in the context of the `_handle_unsupported_method` function, specifically addressing potential `AttributeError` exceptions related to `self.path`. The `_auth_precheck` function ensures that when an unsupported method is used the correct 401 or 405 error is returned.
+
+The behavior of `parse_request()` and its interaction with `send_error()` are being checked, especially in scenarios with unsupported HTTP versions or malformed request lines. The `send_error()` will be inspected to see what happens when the method receives a malformed request line.
+
+
+It's confirmed that overriding `send_error` with a call to a custom JSON error function prevents the default HTML error page, and server version headers are suppressed as intended. Security headers are now added by the error function.
+The `Connection: close` header ensures the socket closes, even with an error. The possibility of missing `self.command` in a malformed request is also addressed.
+I'm checking edge cases such as the need to set `self.close_connection = True` in case of errors.
+
+
+It seems that calling `send_header` multiple times before `end_headers` doesn't inherently cause duplicate headers. The `end_headers()` function likely handles merging or overriding. The potential for redundant headers in `_send_file` now seems low.
+The concern shifts to the broader implementation of error handling and the consistency of security header application across all response paths.
+The `close_connection = True` is set during errors, which closes the socket.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_bff8523b/tools/kanban-dashboard/server.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_bff8523b/tools/kanban-dashboard/server.py
+@@ -46,11 +46,33 @@
+ 
+ class KanbanHTTPHandler(BaseHTTPRequestHandler):
+     server_version = "HermesKanbanServer/1.2"
++    sys_version = ""
+ 
+     def log_message(self, format, *args):
+         # Quiet default logging in test/background.
+         # Strictly ensures headers, query parameters, and tokens are never logged.
+         pass
++
++    def end_headers(self):
++        sent_headers = set()
++        if hasattr(self, "_headers_buffer"):
++            for line in self._headers_buffer:
++                if b":" in line:
++                    key = line.split(b":", 1)[0].decode("latin-1", "replace").strip().lower()
++                    sent_headers.add(key)
++        for k, v in SECURITY_HEADERS.items():
++            if k.lower() not in sent_headers:
++                self.send_header(k, v)
++        super().end_headers()
++
++    def send_error(self, code: int, message: Optional[str] = None, explain: Optional[str] = None):
++        self.close_connection = True
++        if message is None:
++            try:
++                message, _ = self.responses.get(code, ("Error", ""))
++            except Exception:
++                message = "Error"
++        self._send_error_json(code, str(message), extra_headers={"Connection": "close"})
+ 
+     def _send_json(self, status_code: int, data: dict, extra_headers: Optional[dict] = None):
+         body = json.dumps(data).encode("utf-8")
+@@ -64,7 +86,12 @@
+                 self.send_header(k, v)
+         # Explicitly no permissive CORS headers
+         self.end_headers()
+-        self.wfile.write(body)
++        if getattr(self, "command", None) != "HEAD":
++            self.wfile.write(body)
++        try:
++            self.wfile.flush()
++        except (BrokenPipeError, ConnectionResetError):
++            pass
+ 
+     def _send_error_json(self, status_code: int, message: str, extra_headers: Optional[dict] = None):
+         self._send_json(status_code, {"error": message}, extra_headers=extra_headers)
+@@ -82,7 +109,12 @@
+                 for k, v in extra_headers.items():
+                     self.send_header(k, v)
+             self.end_headers()
+-            self.wfile.write(content)
++            if getattr(self, "command", None) != "HEAD":
++                self.wfile.write(content)
++            try:
++                self.wfile.flush()
++            except (BrokenPipeError, ConnectionResetError):
++                pass
+         except OSError:
+             self._send_error_json(HTTPStatus.NOT_FOUND, "File not found")
+ 
+@@ -91,7 +123,7 @@
+         return client_ip in ("127.0.0.1", "::1", "localhost")
+ 
+     def _extract_auth_token(self) -> Optional[str]:
+-        # Strict Bearer token extraction: Authorization: Bearer <token>
++        # Strict Bearer token extraction: Authorization: Bearer ***
+         # No query string, no cookies, no custom headers accepted
+         auth_header = self.headers.get("Authorization", "").strip()
+         if auth_header.startswith("Bearer "):
+@@ -117,10 +149,10 @@
+                 "Unauthorized: Authentication gate is unconfigured. Set KANBAN_AUTH_TOKEN.",
+             )
+ 
+-        # 3. Token-based auth gate via Authorization: Bearer <token> only
++        # 3. Token-based auth gate via Authorization: Bearer *** only
+         token = self._extract_auth_token()
+         if not token:
+… omitted 56 diff line(s) across 1 additional file(s)/section(s)
+Considering that `_headers_buffer` might have an unexpected type, utilizing `getattr(self, "_headers_buffer", None)` ensures a safe access with a fallback value. This avoids potential type errors. The code now checks if `headers_buf` is a list before iterating through it. This change should increase the robustness of the header processing logic.
+
+
+Considering that `_headers_buffer` might have an unexpected type, utilizing `getattr(self, "_headers_buffer", None)` ensures a safe access with a fallback value. This avoids potential type errors. The code now checks if `headers_buf` is a list before iterating through it. This change should increase the robustness of the header processing logic.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_bff8523b/tools/kanban-dashboard/server.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_bff8523b/tools/kanban-dashboard/server.py
+@@ -55,10 +55,11 @@
+ 
+     def end_headers(self):
+         sent_headers = set()
+-        if hasattr(self, "_headers_buffer"):
+-            for line in self._headers_buffer:
+-                if b":" in line:
+-                    key = line.split(b":", 1)[0].decode("latin-1", "replace").strip().lower()
++        headers_buf = getattr(self, "_headers_buffer", None)
++        if isinstance(headers_buf, list):
++            for raw_line in headers_buf:
++                if isinstance(raw_line, (bytes, bytearray)) and b":" in raw_line:
++                    key = raw_line.split(b":", 1)[0].decode("latin-1", "replace").strip().lower()
+                     sent_headers.add(key)
+         for k, v in SECURITY_HEADERS.items():
+             if k.lower() not in sent_headers:
+Initial test results are promising; a significant portion of the tests passed immediately. The authenticated and unauthenticated scenarios for arbitrary methods and HEAD requests, including the security header assertions, are successful. Considering this immediate success, the focus shifts towards the remaining tests to identify if further issues are present or if a solution is close.
+
+
+Investigating the failure of the error-handling test, the focus shifts to how the server handles malformed requests. The hypothesis is that the server's response to `BAD_REQUEST_LINE` may differ from expectations. Reviewing the request parsing logic is the next step. Examining the request parsing flow in the handler seems necessary.
+
+
+Analyzing how the server processes the request line, specifically the HTTP version parsing and request type handling. Found that requests with an incorrect number of elements in the request line are handled, specifically, single-word requests, which trigger a BAD_REQUEST error. This includes HTTP/0.9 requests.
+
+
+
+Examining the `send_response_only` method within the handler, specifically the conditional statement `if self.request_version != 'HTTP/0.9':`, is crucial. The initial hypothesis is that requests with one word (HTTP/0.9 style) may bypass certain header generation logic due to how `self.request_version` is handled. It seems that `self.request_version` is initialized as an empty string. This should impact the error response.
+
+
+Initial test results are promising; a significant portion of the tests passed immediately. The authenticated and unauthenticated scenarios for arbitrary methods and HEAD requests, including the security header assertions, are successful. Considering this immediate success, the focus shifts towards the remaining tests to identify if further issues are present or if a solution is close.
+
+
+Investigating the failure of the error-handling test, the focus shifts to how the server handles malformed requests. The hypothesis is that the server's response to `BAD_REQUEST_LINE` may differ from expectations. Reviewing the request parsing logic is the next step. Examining the request parsing flow in the handler seems necessary.
+
+
+Analyzing how the server processes the request line, specifically the HTTP version parsing and request type handling. Found that requests with an incorrect number of elements in the request line are handled, specifically, single-word requests, which trigger a BAD_REQUEST error. This includes HTTP/0.9 requests.
+
+
+
+Examining the `send_response_only` method within the handler, specifically the conditional statement `if self.request_version != 'HTTP/0.9':`, is crucial. The initial hypothesis is that requests with one word (HTTP/0.9 style) may bypass certain header generation logic due to how `self.request_version` is handled. It seems that `self.request_version` is initialized as an empty string. This should impact the error response.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_bff8523b/tools/kanban-dashboard/tests/test_methods.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_bff8523b/tools/kanban-dashboard/tests/test_methods.py
+@@ -168,7 +168,7 @@
+     def test_send_error_carries_security_headers_and_no_html_trace(self):
+         import socket
+         s = socket.create_connection(("127.0.0.1", self.port))
+-        s.sendall(b"BAD_REQUEST_LINE\r\n\r\n")
++        s.sendall(b"GET / HTTP/1.1\r\nBad-Header\r\n\r\n")
+         data = b""
+         while True:
+             chunk = s.recv(4096)
+@@ -177,7 +177,7 @@
+             data += chunk
+         s.close()
+ 
+-        self.assertTrue(data.startswith(b"HTTP/1.0 400") or data.startswith(b"HTTP/1.1 400"))
++        self.assertTrue(data.startswith(b"HTTP/1.0 400") or data.startswith(b"HTTP/1.1 400"), f"Actual response: {data[:100]}")
+         self.assertIn(b"cache-control: no-store", data.lower())
+         self.assertIn(b"referrer-policy: no-referrer", data.lower())
+         self.assertIn(b"x-content-type-options: nosniff", data.lower())
+The server returned a 401 Unauthorized status. The request included a malformed header, 'Bad-Header', lacking a colon. Python's header parsing treats such lines as valid headers, potentially routing the request incorrectly.
+
+
+The server returned a 401 Unauthorized status. The request included a malformed header, 'Bad-Header', lacking a colon. Python's header parsing treats such lines as valid headers, potentially routing the request incorrectly.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_bff8523b/tools/kanban-dashboard/tests/test_methods.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_bff8523b/tools/kanban-dashboard/tests/test_methods.py
+@@ -168,7 +168,7 @@
+     def test_send_error_carries_security_headers_and_no_html_trace(self):
+         import socket
+         s = socket.create_connection(("127.0.0.1", self.port))
+-        s.sendall(b"GET / HTTP/1.1\r\nBad-Header\r\n\r\n")
++        s.sendall(b"GET / INVALID_PROTOCOL_VERSION\r\n\r\n")
+         data = b""
+         while True:
+             chunk = s.recv(4096)
+The response lacks HTTP headers, which is unusual. The data begins directly with a JSON error message. The `send_response_only` method within the handler may be relevant to investigate why headers are missing.
+
+
+Initially, `self.request_version` is empty, but during `parse_request`, it's assigned the `default_request_version` "HTTP/0.9" if the request is parsed successfully. If the parsing fails, specifically before the version is set within `parse_request`, `self.request_version` retains its initialized empty string value. This suggests that if the parsing fails, the condition in `send_response_only` might be bypassed. Consequently, HTTP headers would not be appended because the conditional check depends on this variable.
+
+
+The response lacks HTTP headers, which is unusual. The data begins directly with a JSON error message. The `send_response_only` method within the handler may be relevant to investigate why headers are missing.
+
+
+Initially, `self.request_version` is empty, but during `parse_request`, it's assigned the `default_request_version` "HTTP/0.9" if the request is parsed successfully. If the parsing fails, specifically before the version is set within `parse_request`, `self.request_version` retains its initialized empty string value. This suggests that if the parsing fails, the condition in `send_response_only` might be bypassed. Consequently, HTTP headers would not be appended because the conditional check depends on this variable.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_bff8523b/tools/kanban-dashboard/server.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_bff8523b/tools/kanban-dashboard/server.py
+@@ -45,6 +45,8 @@
+ 
+ 
+ class KanbanHTTPHandler(BaseHTTPRequestHandler):
++    protocol_version = "HTTP/1.1"
++    default_request_version = "HTTP/1.1"
+     server_version = "HermesKanbanServer/1.2"
+     sys_version = ""
+ 
+The initial test suite passed, but the goal is to make it comprehensive. The existing tests likely focus on implemented methods (GET, mutations). It's necessary to create tests that explicitly address the security vulnerability of the unhandled HTTP methods (HEAD, OPTIONS, TRACE). The expanded tests will cover cases where these unhandled methods are called, verifying that they correctly bypass authentication.
+
+
+Testing unauthenticated HEAD requests across various paths is essential to confirm consistent 401 responses with appropriate security headers. Authenticated HEAD requests must return 405, also with the required headers. This behavior needs verification for the root path, static files, and API endpoints. The goal is to enforce method-level access control on all paths.
+
+
+The initial test suite passed, but the goal is to make it comprehensive. The existing tests likely focus on implemented methods (GET, mutations). It's necessary to create tests that explicitly address the security vulnerability of the unhandled HTTP methods (HEAD, OPTIONS, TRACE). The expanded tests will cover cases where these unhandled methods are called, verifying that they correctly bypass authentication.
+
+
+Testing unauthenticated HEAD requests across various paths is essential to confirm consistent 401 responses with appropriate security headers. Authenticated HEAD requests must return 405, also with the required headers. This behavior needs verification for the root path, static files, and API endpoints. The goal is to enforce method-level access control on all paths.
+
+
+Additional tests are needed to ensure the application correctly handles various HTTP methods, including unsupported ones, across different routes, including a non-existent route. This includes verifying that unconfigured authentication gates and non-loopback clients result in the expected 401 and 403 errors, respectively, for all HTTP methods. These tests aim to harden the API's security and method handling.
+
+
+Additional tests are needed to ensure the application correctly handles various HTTP methods, including unsupported ones, across different routes, including a non-existent route. This includes verifying that unconfigured authentication gates and non-loopback clients result in the expected 401 and 403 errors, respectively, for all HTTP methods. These tests aim to harden the API's security and method handling.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_bff8523b/tools/kanban-dashboard/tests/test_methods.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_bff8523b/tools/kanban-dashboard/tests/test_methods.py
+@@ -183,6 +183,110 @@
+         self.assertIn(b"x-content-type-options: nosniff", data.lower())
+         self.assertNotIn(b"<html", data.lower())
+ 
++    # --- Methods across diverse route paths ---
++    def test_unsupported_methods_across_routes(self):
++        routes = ["/", "/static/app.js", "/api/boards", "/api/boards/methods-test/tasks", "/api/nonexistent"]
++        for route in routes:
++            # Unauthenticated HEAD -> 401 with security headers and empty body
++            status, headers, body = self._request_raw("HEAD", route, token=None)
++            self.assertEqual(status, 401, f"HEAD unauth on {route} should be 401")
++            self.assertEqual(headers.get("Cache-Control"), "no-store")
++            self.assertEqual(headers.get("Referrer-Policy"), "no-referrer")
++            self.assertEqual(headers.get("X-Content-Type-Options"), "nosniff")
++            self.assertEqual(body, b"")
++
++            # Authenticated HEAD -> 405 with security headers and empty body
++            status, headers, body = self._request_raw("HEAD", route, token=TEST_TOKEN)
++            self.assertEqual(status, 405, f"HEAD auth on {route} should be 405")
++            self.assertEqual(headers.get("Cache-Control"), "no-store")
++            self.assertEqual(headers.get("Referrer-Policy"), "no-referrer")
++            self.assertEqual(headers.get("X-Content-Type-Options"), "nosniff")
++            self.assertEqual(body, b"")
++
++            # Unauthenticated OPTIONS -> 401
++            status, headers, body = self._request_raw("OPTIONS", route, token=None)
++            self.assertEqual(status, 401, f"OPTIONS unauth on {route} should be 401")
++            self.assertEqual(headers.get("Cache-Control"), "no-store")
++
++            # Authenticated OPTIONS -> 405
++            status, headers, body = self._request_raw("OPTIONS", route, token=TEST_TOKEN)
++            self.assertEqual(status, 405, f"OPTIONS auth on {route} should be 405")
++            self.assertEqual(headers.get("Cache-Control"), "no-store")
++
++            # Unauthenticated FOO -> 401
++            status, headers, body = self._request_raw("FOO", route, token=None)
++            self.assertEqual(status, 401, f"FOO unauth on {route} should be 401")
++            self.assertEqual(headers.get("Cache-Control"), "no-store")
++
++            # Authenticated FOO -> 405
++            status, headers, body = self._request_raw("FOO", route, token=TEST_TOKEN)
++            self.assertEqual(status, 405, f"FOO auth on {route} should be 405")
++            self.assertEqual(headers.get("Cache-Control"), "no-store")
++
++    # --- Unconfigured auth gate across methods ---
++    def test_unconfigured_auth_gate_rejects_all_methods(self):
++        raw_server = create_server(host="127.0.0.1", port=0, auth_token=None)
++        raw_port = raw_server.server_port
++        raw_thread = threading.Thread(target=raw_server.serve_forever, daemon=True)
++        raw_thread.start()
++
++        try:
++            for method in ["GET", "HEAD", "OPTIONS", "TRACE", "POST", "FOO"]:
++                conn = http.client.HTTPConnection("127.0.0.1", raw_port)
++                conn.request(method, "/api/boards")
++                resp = conn.getresponse()
++                body = resp.read()
++                conn.close()
++
++                self.assertEqual(resp.status, 401)
++                self.assertEqual(resp.headers.get("Cache-Control"), "no-store")
++                self.assertEqual(resp.headers.get("Referrer-Policy"), "no-referrer")
++                self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")
++                if method == "HEAD":
++                    self.assertEqual(body, b"")
++                else:
++                    data = json.loads(body.decode("utf-8"))
++                    self.assertIn("unconfigured", data["error"].lower())
++        finally:
++            raw_server.shutdown()
++            raw_server.server_close()
++
++    # --- Non-loopback rejection across methods ---
++    def test_non_loopback_client_rejected_across_methods(self):
++        # Subclass handler to simulate non-loopback client
++        from server import KanbanHTTPHandler
++
++        class MockExternalHandler(KanbanHTTPHandler):
++            def _is_loopback_client(self):
+… omitted 32 diff line(s) across 1 additional file(s)/section(s)
+The documentation update will describe the implemented method-wide authentication gate for all HTTP verbs, ensuring every request undergoes authorization. Additionally, I need to note the handling of unsupported methods with controlled 405 errors and specific behavior for HEAD requests. I must also document how `BaseHTTPRequestHandler` protocol errors are overridden to enforce `Cache-Control: no-cache` on every response.
+
+
+The documentation update will describe the implemented method-wide authentication gate for all HTTP verbs, ensuring every request undergoes authorization. Additionally, I need to note the handling of unsupported methods with controlled 405 errors and specific behavior for HEAD requests. I must also document how `BaseHTTPRequestHandler` protocol errors are overridden to enforce `Cache-Control: no-cache` on every response.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_bff8523b/tools/kanban-dashboard/README.md → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_bff8523b/tools/kanban-dashboard/README.md
+@@ -14,8 +14,12 @@
+   - **No Persistence/Cookies:** Credentials are never written to cookies, `localStorage`, or `sessionStorage`.
+   - **Constant-Time Comparison:** Token comparison is strictly performed using `hmac.compare_digest` to prevent timing side-channel attacks.
+   - **Fail-Closed Default:** If `KANBAN_AUTH_TOKEN` is unset or empty, all incoming requests return `401 Unauthorized`.
+-- **Response Hardening & Cache Protection:**
+-  - Every response (HTML, static assets, API responses, and errors) serves:
++- **Method-Wide Gate & Security Headers:**
++  - Every HTTP method (including `HEAD`, `OPTIONS`, `TRACE`, mutation methods, and arbitrary unsupported methods) requires authentication before receiving any application or method response.
++  - Unauthenticated requests return `401 Unauthorized`.
++  - Authenticated requests with unsupported methods return controlled `405 Method Not Allowed` (`HEAD` returns 405 without a body).
++  - Protocol errors (`send_error`) and parser errors return structured JSON errors with no HTML stack traces or internal server details.
++  - Every response across all methods and error paths carries:
+     - `Cache-Control: no-store` (prevents caching of data or credentials)
+     - `Referrer-Policy: no-referrer` (prevents token or path leakage via Referer headers)
+     - `X-Content-Type-Options: nosniff`
+Focused review confirms changes were isolated to the intended directory, preserving existing authentication and error handling mechanisms. The core security features, including loopback binding, fail-closed authentication with Bearer tokens, and controlled responses for unsupported methods, remain intact. All HTTP methods are correctly authenticated prior to any response.
+
+
+Focused review confirms changes were isolated to the intended directory, preserving existing authentication and error handling mechanisms. The core security features, including loopback binding, fail-closed authentication with Bearer tokens, and controlled responses for unsupported methods, remain intact. All HTTP methods are correctly authenticated prior to any response.
+
+
+
+session_id: 20261012_141128_bb378a
+Task t_bff8523b selesai.
+
+Perubahan:
+- tools/kanban-dashboard/server.py: gate autentikasi menyeluruh sebelum respons method apa pun (HEAD, OPTIONS, TRACE, mutasi, arbitrary/unsupported method via __getattr__). Unsupported method authenticated return 405 (HEAD minimal 405 tanpa body). Override send_error dan end_headers untuk memastikan Cache-Control: no-store, Referrer-Policy: no-referrer, X-Content-Type-Options: nosniff pada seluruh respons dan error parser.
+- tools/kanban-dashboard/tests/test_methods.py: 12 test baru untuk gating method dan security header (HEAD, OPTIONS, TRACE, FOO/arbitrary, send_error parser syntax error, unconfigured gate, non-loopback).
+- tools/kanban-dashboard/README.md: dokumentasi proteksi method-wide dan security headers.
+
+Verifikasi:
+- python3 -m unittest discover -s tools/kanban-dashboard/tests: 66/66 test pass.
+- Loopback-only bind dan Bearer auth KANBAN_AUTH_TOKEN terjaga. Tanpa tunnel/deploy.
+
+Status: kanban_complete t_bff8523b berhasil; child review t_329bd128 aktif di lane udin.

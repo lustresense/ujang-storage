@@ -1,0 +1,38 @@
+{
+  "hermes_argv": [
+    "/home/agentops/.local/bin/hermes"
+  ],
+  "hermes_has_gateway_mode": false,
+  "hermes_python": "/home/agentops/.hermes/hermes-agent/venv/bin/python",
+  "hermes_pythonpath": "",
+  "notify": {
+    "po_target": "telegram"
+  },
+  "remote": {
+    "ssh": [
+      "ssh",
+      "-i",
+      "~/.ssh/id_ed25519_ujang_wsl",
+      "-o",
+      "BatchMode=yes",
+      "-o",
+      "IdentitiesOnly=yes",
+      "-o",
+      "ConnectTimeout=8",
+      "-p",
+      "2222",
+      "user_06@10.252.173.211"
+    ],
+    "timeout_seconds": 120
+  },
+  "secret_patterns": [
+    ".env",
+    "id_rsa",
+    "id_ed25519",
+    ".ssh/",
+    "credentials",
+    ".netrc",
+    "auth.json",
+    "secrets"
+  ]
+}

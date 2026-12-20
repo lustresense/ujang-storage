@@ -1,0 +1,103 @@
+---
+name: daily-assistant
+description: Use for personal agenda management via Notion-backed tasks, morning/evening briefings, pending check-in, and Telegram Topic routing.
+trigger: User discusses personal tasks, schedule, deadlines, progress, priorities, check-in, reminder, reschedule in DM or Daily Assistant Topic.
+tools: [terminal, write_file, read_file, patch, search_files, cronjob, delegate_task]
+---
+
+# Daily Assistant
+
+Personal daily manager cross-session using Notion as single source of truth and Telegram Topics for organized interaction.
+
+## Architecture
+
+- **Source of truth**: Notion Task Management DB (`29d27120-1743-814c-a5f7-ded3f4b62612`) + Stacks (`29d27120-1743-81bf-858c-000bfd8deb6e`)
+- **Interaction**: Telegram group `-1004421355449` (supergroup, forum enabled) with three topics:
+  - `Daily Assistant` (`thread_id: 5`) — two-way task interaction, check-in, reschedule (user ↔ Ujang)
+  - `Daily Briefing` (`thread_id: 6`) — one-way notifications: morning agenda, evening review
+  - `Task Reminders` (`thread_id: 7`) — deferred
+- **Scheduler**: No cron currently enabled. Single engine `render_briefing.py` via `da_run.py` invoked by `~/.hermes/scripts/da-{morning,evening}.sh` (no-agent jobs will use `deliver=local` to avoid duplicate delivery).
+- **Cross-session**: Pending check-in stored locally in JSON at `~/.hermes/state/daily-assistant/pending-checkin.json` (not in Notion). List/resolve-context before acting on check-in replies in any session; filter by owner user ID `931592129`, no mutations by other users. Re-query actual Notion for task IDs on resume.
+- **Separation**: Personal tasks only; engineering/Kanban/delegation/coding excluded via intent detection
+
+## Notion Schema & Adapter
+
+See `references/notion-schema.md` for property IDs, Stack mapping, and API patterns.
+
+Key properties:
+- `Name` (title)
+- `Status` (status): To-do / In progress / Done
+- `Priority` (select): 1. High / 2. Medium / 3. Low
+- `Day to-do` (select): Senin–Minggu
+- `Place` (multi_select): Flexible / On-site
+- `Timeline` (date, `E%7DXp`): work schedule (positional sixth date in task-create syntax)
+- `Deadline` (date, `w%5DGj`): hard deadline
+- `Stacks` (relation, `QklW`): Stack page ID
+
+## Daily Planning & Evening Review
+
+See `references/planning-review.md` for deterministic algorithms.
+
+**Morning (07:00 WIB)** — fresh Notion query, Topic 6 (Daily Briefing):
+1. Today's agenda: tasks where `Day to-do` = today OR `Timeline.start` = today OR `Deadline` = today
+2. Top 3: deterministic sort by Priority (High→Low), then Deadline (earliest), then Timeline (earliest), then creation time
+3. Due/overdue: `Deadline` < today OR (`Timeline.end` < today AND Status ≠ Done)
+
+**Evening (20:00 WIB)** — fresh Notion query, Topic 5 (Daily Assistant):
+1. Berstatus Done (agenda hari ini): Status = Done AND agenda filter. Bukan bukti waktu selesai; jangan sebut Completed Today.
+2. In Progress: Status = In progress
+3. To-do: Status = To-do AND (Day to-do = today OR Timeline.start = today OR Deadline = today)
+4. Check-in question sent (interactive Topic 5)
+
+**Timeline vs Deadline**: `Timeline` (date property `E%7DXp`) is the work plan schedule — positional sixth date in canonical `task-create` syntax. `Deadline` (date property `w%5DGj`) is the hard deadline. They are distinct; do not conflate.
+
+## Reminder & Reschedule Rules
+
+See `references/reminder-reschedule.md`.
+
+- Reminders: deferred (Task Reminders Topic not active yet)
+- Reschedule: manual only via Daily Assistant Topic; no auto-reschedule
+- No auto-complete, no stale fallback, no auto-update of Notion
+
+## Telegram Topic Routing
+
+See `references/topic-routing.md`.
+
+- Topic binding via Hermes `telegram.group_topics` config
+- `require_mention` bypass for Daily Assistant Topic via `free_response_topics`
+- Setup in DM; group = one-way notification target
+- Only Owner (ID 931592129) can modify Notion via bot
+
+## Pending Check-In
+
+See `references/pending-checkin.md`.
+
+- Stored locally at `~/.hermes/state/daily-assistant/pending-checkin.json` (atomic, locked, file-locked)
+- CLI: `python3 -m pending_checkin {create,list,resolve-context,resolve,expire}`
+- `resolve-context` before acting on check-in replies in any session; filter by owner user ID 931592129
+- Ambiguous pending or status reply => ask clarification; no fabricated progress
+- 48h expired retained with status `expired`, never auto-change task status
+- Cross-session actual Telegram still **BELUM DIUJI**, subprocess persistence tested only
+- NO stored task titles/text — only IDs and metadata
+- Ledger ambiguous => manual verification, no automatic forced resend
+
+## Files
+
+- `~/.hermes/scripts/da-morning.sh` — morning briefing wrapper (`da_run.py morning`)
+- `~/.hermes/scripts/da-evening.sh` — evening review wrapper (`da_run.py evening`)
+- `scripts/pending_checkin.py` — pending state CLI (atomic, file-locked JSON)
+- `scripts/da_run.py` — single authoritative entrypoint (morning/evening, ledger, Bot API delivery, pending hook)
+- `scripts/render_briefing.py` — single engine: read-only Notion query + deterministic rendering
+- `references/notion-schema.md` — property IDs, Stack mapping, API patterns
+- `references/planning-review.md` — deterministic algorithms
+- `references/reminder-reschedule.md` — rules
+- `references/topic-routing.md` — Hermes config, thread IDs
+- `references/pending-checkin.md` — storage format, resume logic, CLI reference
+
+## Compatibility
+
+`notion-telegram-tasks`, `notion-task-automation`, `notion-database-operations`, `daily-assistant-cron` marked as compatibility shims; all reference main `daily-assistant` for active workflow. `task-create.sh` (canonical at `~/.hermes/scripts/task-create.sh`) backward compatible with `--dry-run` new canonical task-create; old duplicate shim removed.
+
+## Config
+
+Config patch is staged ONLY; new-session auto-load/inbound pending owner restart permission. SOUL unchanged, generic Notion unchanged, parsing-optimize unchanged.

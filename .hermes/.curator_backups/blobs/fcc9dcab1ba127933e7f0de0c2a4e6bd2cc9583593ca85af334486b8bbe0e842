@@ -1,0 +1,94 @@
+# Production Backup Execution, Filter Rules, and Scheduler Design
+
+## 1. Owner Decision on Encryption
+Owner explicitly authorized running Duplicacy without password encryption (`-e`), accepting that repository security depends on Google Drive account security, OAuth token protection, and device-level credentials.
+
+## 2. Duplicacy Filter Pitfalls (Nested Directories)
+
+### Pitfall with Wildcards:
+Duplicacy wildcard filters (`-pattern`) match against the full relative path from repository root.
+- `-node_modules/*` only matches `node_modules/` at the repository root.
+- It fails to exclude nested `node_modules` like `projects/khatmine-astrojs/.../node_modules/` or Rust `target/` directories.
+
+### Validated Regex Pattern for Any Depth:
+Use regex syntax with `e:` prefix:
+```text
+# Exclude build targets, dependencies, and rebuildable caches at any depth
+e:(^|.*/)node_modules/.*
+e:(^|.*/)target/.*
+e:(^|.*/)\.next/.*
+e:(^|.*/)\.astro/.*
+e:(^|.*/)dist/.*
+e:(^|.*/)build/.*
+e:(^|.*/)\.cache/.*
+e:(^|.*/)\.venv/.*
+e:(^|.*/)\.vercel/.*
+```
+
+### Verification Command:
+Always test filters before running live backup:
+```bash
+duplicacy -d -log backup -enum-only
+```
+Check log for: `DEBUG PATTERN_EXCLUDE <path> is excluded by pattern e:...`.
+
+## 3. Production Workload Metrics
+
+### VM 111 (`vm111-prod`, Revision 1 & 2)
+- **Staging Directory:** `/home/agentops/vm111_backup` (317 MB total).
+- **SQLite Online Backup:** `hermes_state.sqlite` (260 MB) + `9router_data.sqlite` (44 MB) generated via Python SQLite Online Backup API with zero locks and verified via `PRAGMA integrity_check: ok`.
+- **Backup Execution (1 Thread):**
+  - Revision 1: 881 files, 320.5 MB uncompressed, 68 new chunks uploaded (142 MB compressed), 4m 29s.
+  - Revision 2: Incremental delta, verified revision increment in automated runner.
+- **Cross-Verification (Isolated Restore):**
+  - Downloaded 303.5 MB in 2m 49s (Peak RSS: 202 MB).
+  - Both SQLite snapshots verified with `PRAGMA integrity_check: ok`.
+  - SHA256 matches original staging byte-for-byte.
+
+### WSL PC (`wsl-projects`, Revision 1 Baseline)
+- **Scope:** Complete `/home/user_06/projects` (10,419 files, 8.52 GB / 7.93 GiB uncompressed).
+- **Upload Stats:** 1,597 file chunks, 5 metadata chunks, total runtime ~1h 45m (1 thread).
+- **Includes:** Source code, `.git` histories, uncommitted worktrees, assets, and large ZIP archives (canoPi 5.37 GB, Sketchbook 999 MB, Khatmine 245 MB).
+### Restore Verification (Revision 1, 2026-10-25)
+- Remote revision is present and source backup runner exited 0: 10,419 files, 8,124 MB; one run took 1:00:13; peak RSS 412,688 KB; `.duplicacy/cache` measured 2.5 MB.
+- **Only a five-file sample restore completed and SHA256 matched**: `v9.0.0 -GPT SolxClaude.md` (`82417c9fda15be4340afd8bb7064ea5cd61889e87f54224bbe322219981c4d4e`), `.backup-scripts/backup_wsl_prod.sh` (`b4f2640db79f9bdecba6752a2700836ee19253dce20c944bd6c3a2f242e1d322`), canoPi `package.json` (`e050f0adaa84cd6ac2fafd0b4996b0e39082308130f51656d5fa6285ba22e875`), khatmine `package.json` (`2d49cc6191d11810325ae0b657806c0cf52c32a652ad20c05a9f7b09aba4ece9`), and `khatmine-nextjs.zip` (245 MB; `b0d848af3e7329475d1cf84aa278b222fd485e5c53b40b6e615b7bd64758bf59`).
+- Full restore was attempted but slow and terminated at Owner's explicit instruction to skip it. **Do not claim full restore or all-file verification passed.** Two largest ZIPs are 5.38 GB canoPi archive and 999 MB Sketchbook archive; these were not yet restored/hashed against source.
+- Source inventory included 4 Git repos (3 clean, 1 dirty with 3 modified + 1 untracked file). Remote snapshot metadata confirms `.git` data included; full restore verification remains outstanding.
+
+## 4. Deterministic Scheduler Architecture (Zero LLM)
+
+### VM 111 (Systemd User Timer - Every 60 Minutes)
+- **Service:** `/home/agentops/.config/systemd/user/duplicacy-vm111.service`
+- **Timer:** `/home/agentops/.config/systemd/user/duplicacy-vm111.timer`
+  - Configured with `OnCalendar=*:00`, `Persistent=true`, `RandomizedDelaySec=60`.
+- **Runner Script:** `/home/agentops/scripts/backup_vm111_prod.sh`
+- **Guards:** `flock` on `/home/agentops/scratch/backup_vm111.lock`, preflight check verifying config existence and token path presence, automated SQLite online backup with integrity checks, bounded retry loop (3 attempts), and automated remote revision increment verification.
+
+### WSL PC (Windows Task Scheduler - Every 5 Hours)
+- **Task Name:** `DuplicacyWSLBackup` (Windows Task Scheduler)
+- **Frequency:** Every 5 hours (300 minutes).
+- **Execution Target:** `wsl.exe -u user_06 -- /home/user_06/scripts/backup_wsl_prod.sh`
+- **Runner Script on WSL:** `/home/user_06/scripts/backup_wsl_prod.sh`
+- **Guards:** `flock` on `/home/user_06/scratch/backup_wsl.lock`, preflight check requiring `/home/user_06/projects` to have >= 3 directories (prevents backing up empty/unmounted paths).
+
+## 5. WSL Distro Migration Audit & Turnkey Runbook
+- **Disk Space Constraint:** Host Windows `C:` has only 14.6 GB free (94.2% full), while `D:` has 1.66 TB free (17% used). VHDX size is ~41.15 GB (`ext4.vhdx`).
+- **Command Support:** Windows 11 Build 26200 + WSL v3.0.3.0 natively supports `wsl --manage Ubuntu --move D:\WSL\Ubuntu`.
+- **Blocker:** Moving the active root VHDX or running `wsl --shutdown` from inside the WSL SSH session kills the SSH server and drops the session mid-operation. Must be executed from Windows host directly.
+- **Turnkey PowerShell Execution (Run on Windows Host as Administrator):**
+  ```powershell
+  # 1. Terminate all WSL instances
+  wsl.exe --shutdown
+
+  # 2. Stage verified rollback copy on D:
+  New-Item -ItemType Directory -Force -Path "D:\WSL\Backup"
+  Copy-Item "C:\Users\USER 06\AppData\Local\wsl\{12031473-9914-4b78-839b-395c535caa8a}\ext4.vhdx" "D:\WSL\Backup\ext4.vhdx.bak"
+
+  # 3. Native move distro to D:
+  New-Item -ItemType Directory -Force -Path "D:\WSL\Ubuntu"
+  wsl.exe --manage Ubuntu --move "D:\WSL\Ubuntu"
+
+  # 4. Verify & compact
+  wsl.exe -l -v
+  wsl.exe --manage Ubuntu --compact
+  ```

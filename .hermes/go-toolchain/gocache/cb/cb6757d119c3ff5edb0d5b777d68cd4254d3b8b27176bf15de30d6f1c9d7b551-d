@@ -1,0 +1,8 @@
+./auth.go
+./client.go
+./format.go
+./media.go
+./poller.go
+./progress.go
+./types.go
+./telegram_test.go

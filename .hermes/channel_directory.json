@@ -1,0 +1,313 @@
+{
+  "updated_at": "2026-12-19T21:43:29.225094",
+  "platforms": {
+    "telegram": [
+      {
+        "id": "-1004325835124:1",
+        "name": "Projects / topic 1",
+        "type": "group",
+        "thread_id": "1"
+      },
+      {
+        "id": "-1004325835124:2",
+        "name": "Projects / topic 2",
+        "type": "group",
+        "thread_id": "2"
+      },
+      {
+        "id": "-1004421355449:6",
+        "name": "Ujang Daily / Daily Briefing",
+        "type": "group",
+        "thread_id": "6"
+      },
+      {
+        "id": "-1004421355449:5",
+        "name": "Ujang Daily / Daily Assistant",
+        "type": "group",
+        "thread_id": "5"
+      },
+      {
+        "id": "-1004325835124:8",
+        "name": "Projects / topic 8",
+        "type": "group",
+        "thread_id": "8"
+      },
+      {
+        "id": "-1004421355449:7",
+        "name": "Reminder / Task Reminders",
+        "type": "group",
+        "thread_id": "7"
+      },
+      {
+        "id": "931592129:20966",
+        "name": "Farchan Deano / topic 20966",
+        "type": "dm",
+        "thread_id": "20966"
+      },
+      {
+        "id": "931592129:20660",
+        "name": "Farchan Deano / topic 20660",
+        "type": "dm",
+        "thread_id": "20660"
+      },
+      {
+        "id": "-1004325835124:3865",
+        "name": "Projects / topic 3865",
+        "type": "group",
+        "thread_id": "3865"
+      },
+      {
+        "id": "-1004325835124:1874",
+        "name": "Projects / topic 1874",
+        "type": "group",
+        "thread_id": "1874"
+      },
+      {
+        "id": "-1004325835124:5",
+        "name": "Projects / topic 5",
+        "type": "group",
+        "thread_id": "5"
+      },
+      {
+        "id": "-1004421355449:1",
+        "name": "Ujang Daily / topic 1",
+        "type": "group",
+        "thread_id": "1"
+      },
+      {
+        "id": "931592129:20409",
+        "name": "Farchan Deano / topic 20409",
+        "type": "dm",
+        "thread_id": "20409"
+      },
+      {
+        "id": "931592129:20069",
+        "name": "Farchan Deano / topic 20069",
+        "type": "dm",
+        "thread_id": "20069"
+      },
+      {
+        "id": "931592129:20231",
+        "name": "Farchan Deano / topic 20231",
+        "type": "dm",
+        "thread_id": "20231"
+      },
+      {
+        "id": "931592129:16939",
+        "name": "Farchan Deano / topic 16939",
+        "type": "dm",
+        "thread_id": "16939"
+      },
+      {
+        "id": "931592129:13542",
+        "name": "Farchan Deano / topic 13542",
+        "type": "dm",
+        "thread_id": "13542"
+      },
+      {
+        "id": "931592129:13872",
+        "name": "Farchan Deano / topic 13872",
+        "type": "dm",
+        "thread_id": "13872"
+      },
+      {
+        "id": "931592129:15833",
+        "name": "Farchan Deano / topic 15833",
+        "type": "dm",
+        "thread_id": "15833"
+      },
+      {
+        "id": "931592129:18822",
+        "name": "Farchan Deano / topic 18822",
+        "type": "dm",
+        "thread_id": "18822"
+      },
+      {
+        "id": "931592129:18080",
+        "name": "Farchan Deano / topic 18080",
+        "type": "dm",
+        "thread_id": "18080"
+      },
+      {
+        "id": "931592129:18184",
+        "name": "Farchan Deano / topic 18184",
+        "type": "dm",
+        "thread_id": "18184"
+      },
+      {
+        "id": "931592129:17634",
+        "name": "Farchan Deano / topic 17634",
+        "type": "dm",
+        "thread_id": "17634"
+      },
+      {
+        "id": "931592129:10888",
+        "name": "Farchan Deano / topic 10888",
+        "type": "dm",
+        "thread_id": "10888"
+      },
+      {
+        "id": "931592129:16300",
+        "name": "Farchan Deano / topic 16300",
+        "type": "dm",
+        "thread_id": "16300"
+      },
+      {
+        "id": "931592129:16911",
+        "name": "Farchan Deano / topic 16911",
+        "type": "dm",
+        "thread_id": "16911"
+      },
+      {
+        "id": "931592129:16283",
+        "name": "Farchan Deano / topic 16283",
+        "type": "dm",
+        "thread_id": "16283"
+      },
+      {
+        "id": "931592129:16287",
+        "name": "Farchan Deano / topic 16287",
+        "type": "dm",
+        "thread_id": "16287"
+      },
+      {
+        "id": "931592129:15527",
+        "name": "Farchan Deano / topic 15527",
+        "type": "dm",
+        "thread_id": "15527"
+      },
+      {
+        "id": "-5327996327",
+        "name": "Projects",
+        "type": "group",
+        "thread_id": null
+      },
+      {
+        "id": "931592129:15329",
+        "name": "Farchan Deano / topic 15329",
+        "type": "dm",
+        "thread_id": "15329"
+      },
+      {
+        "id": "931592129:15519",
+        "name": "Farchan Deano / topic 15519",
+        "type": "dm",
+        "thread_id": "15519"
+      },
+      {
+        "id": "931592129:15496",
+        "name": "Farchan Deano / topic 15496",
+        "type": "dm",
+        "thread_id": "15496"
+      },
+      {
+        "id": "931592129:15229",
+        "name": "Farchan Deano / topic 15229",
+        "type": "dm",
+        "thread_id": "15229"
+      },
+      {
+        "id": "931592129:14151",
+        "name": "Farchan Deano / topic 14151",
+        "type": "dm",
+        "thread_id": "14151"
+      },
+      {
+        "id": "931592129:7083",
+        "name": "Farchan Deano / topic 7083",
+        "type": "dm",
+        "thread_id": "7083"
+      },
+      {
+        "id": "931592129:14434",
+        "name": "Farchan Deano / topic 14434",
+        "type": "dm",
+        "thread_id": "14434"
+      },
+      {
+        "id": "931592129:14111",
+        "name": "Farchan Deano / topic 14111",
+        "type": "dm",
+        "thread_id": "14111"
+      },
+      {
+        "id": "931592129:5650",
+        "name": "Farchan Deano / topic 5650",
+        "type": "dm",
+        "thread_id": "5650"
+      },
+      {
+        "id": "931592129:13077",
+        "name": "Farchan Deano / topic 13077",
+        "type": "dm",
+        "thread_id": "13077"
+      },
+      {
+        "id": "931592129:7924",
+        "name": "Farchan Deano / topic 7924",
+        "type": "dm",
+        "thread_id": "7924"
+      },
+      {
+        "id": "931592129:10387",
+        "name": "Farchan Deano / topic 10387",
+        "type": "dm",
+        "thread_id": "10387"
+      },
+      {
+        "id": "931592129:8784",
+        "name": "Farchan Deano / topic 8784",
+        "type": "dm",
+        "thread_id": "8784"
+      },
+      {
+        "id": "931592129:9040",
+        "name": "Farchan Deano / topic 9040",
+        "type": "dm",
+        "thread_id": "9040"
+      },
+      {
+        "id": "931592129:7239",
+        "name": "Farchan Deano / topic 7239",
+        "type": "dm",
+        "thread_id": "7239"
+      },
+      {
+        "id": "931592129:8453",
+        "name": "Farchan Deano / topic 8453",
+        "type": "dm",
+        "thread_id": "8453"
+      },
+      {
+        "id": "931592129:5672",
+        "name": "Farchan Deano / topic 5672",
+        "type": "dm",
+        "thread_id": "5672"
+      },
+      {
+        "id": "931592129:7697",
+        "name": "Farchan Deano / topic 7697",
+        "type": "dm",
+        "thread_id": "7697"
+      },
+      {
+        "id": "931592129:6098",
+        "name": "Farchan Deano / topic 6098",
+        "type": "dm",
+        "thread_id": "6098"
+      },
+      {
+        "id": "931592129:5677",
+        "name": "Farchan Deano / topic 5677",
+        "type": "dm",
+        "thread_id": "5677"
+      },
+      {
+        "id": "931592129",
+        "name": "Farchan Deano",
+        "type": "dm",
+        "thread_id": null
+      }
+    ]
+  }
+}

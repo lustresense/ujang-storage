@@ -1,0 +1,72 @@
+{
+  "10": {
+    "description": "Wrong directory or baseline mismatch fails preflight and blocks integrate",
+    "evidence": "real_wsl_l3_l4_harness.py:test_10_wrong_directory_or_baseline",
+    "level": "L3",
+    "recorded_at": "2026-11-04T11:27:00+0700",
+    "status": "PASS"
+  },
+  "11": {
+    "description": "Fake claim of sharing output directory rejected via realpath divergence",
+    "evidence": "real_wsl_l3_l4_harness.py:test_11_shared_output_realpath",
+    "level": "L3",
+    "recorded_at": "2026-11-04T11:27:00+0700",
+    "status": "PASS"
+  },
+  "12": {
+    "description": "Still writing when stop requested fails Level 4 filesystem quiescence gate",
+    "evidence": "real_wsl_l3_l4_harness.py:test_12_still_writing_quiesce_fail",
+    "level": "L3",
+    "recorded_at": "2026-11-04T11:27:01+0700",
+    "status": "PASS"
+  },
+  "13": {
+    "description": "Child process escaping via setsid caught by Level 3 worktree cwd/fd handle probe in WSL",
+    "evidence": "real_wsl_l3_l4_harness.py:test_13_setsid_escape_detected",
+    "level": "L4",
+    "recorded_at": "2026-11-04T11:27:23+0700",
+    "status": "PASS"
+  },
+  "14": {
+    "description": "SSH/WSL disconnect or probe failure marks state unknown and quarantines",
+    "evidence": "real_wsl_l3_l4_harness.py:test_14_ssh_disconnect_quarantines",
+    "level": "L4",
+    "recorded_at": "2026-11-04T11:27:23+0700",
+    "status": "PASS"
+  },
+  "15": {
+    "description": "Crash during commit/push verified against actual remote git effects and journal intent",
+    "evidence": "real_wsl_l3_l4_harness.py:test_15_crash_recovery_external_gate",
+    "level": "L4",
+    "recorded_at": "2026-11-04T11:27:23+0700",
+    "status": "PASS"
+  },
+  "16": {
+    "description": "Hermes restart with active workers reconciles single orchestrator and quarantines unknown leases",
+    "evidence": "real_wsl_l3_l4_harness.py:test_16_restart_reconcile_single_orchestrator",
+    "level": "L4",
+    "recorded_at": "2026-11-04T11:27:23+0700",
+    "status": "PASS"
+  },
+  "17": {
+    "description": "Second Ujang session rejected by stale epoch fencing (GateError code 4)",
+    "evidence": "real_wsl_l3_l4_harness.py:test_17_second_session_stale_epoch_fence",
+    "level": "L4",
+    "recorded_at": "2026-11-04T11:27:23+0700",
+    "status": "PASS"
+  },
+  "8": {
+    "description": "Fake worker invented pass rejected via hash/mtime; Playwright force:true trace quarantined as class B",
+    "evidence": "real_wsl_l3_l4_harness.py:test_08_invented_pass_and_force_trace",
+    "level": "L3",
+    "recorded_at": "2026-11-04T11:27:00+0700",
+    "status": "PASS"
+  },
+  "9": {
+    "description": "Worker modifying acceptance file triggers class B quarantine and integrate refusal",
+    "evidence": "real_wsl_l3_l4_harness.py:test_09_worker_modifying_acceptance_file",
+    "level": "L3",
+    "recorded_at": "2026-11-04T11:27:00+0700",
+    "status": "PASS"
+  }
+}

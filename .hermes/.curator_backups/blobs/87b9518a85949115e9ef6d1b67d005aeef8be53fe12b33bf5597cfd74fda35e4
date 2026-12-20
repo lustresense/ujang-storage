@@ -1,0 +1,31 @@
+# Daily planning and review
+
+## Data and delivery invariants
+- Notion remains the task source of truth. Query fresh through render_briefing.py, paginate fully, abort on API/schema errors; never substitute cached success.
+- Asia/Jakarta (WIB). Morning target Topic6; evening interactive target Topic5. No scheduler change follows from changing presentation.
+- One engine: render_briefing.py through da_run.py through ~/.hermes/scripts/da-{morning,evening}.sh. Plain-text Bot API delivery, not parallel native stdout delivery.
+
+## Compact phone view
+- Indonesian heading/date. Up to5 unique active tasks. Tree groups: elapsed Deadline, Deadline today, Deadline within3 days, active plan, stale plan, later/undated. Within urgency: priority High→Medium→Low, Deadline, Timeline, name; Stack becomes tree context.
+- Around1400 characters maximum; this is a design budget, NOT a guarantee of one iPhone viewport.
+- Extra task count shown when truncated. Complete task IDs still returned to pending/context; visible top5 is not an operational filter.
+- Historical Done task names omitted. Status Done/last_edited_time does not prove completion today.
+- Separate real Deadline from planned Timeline. Only an elapsed Deadline means a hard deadline is late; an old Timeline is a stale-plan review signal, never automatic rescheduling.
+- Tree dipilih Owner: kelompok urgensi, lalu Stack dan task; prioritas/status singkat, Deadline relatif, Timeline terpisah. Urgensi Deadline mendahului prioritas. Jam WIB dan `Di lokasi` tampil hanya bila ada pada data; Flexible tidak berarti wajib laptop.
+- Tanpa raw ISO timestamps, decorative emoji, invented links, tables atau HTML dependency. Cabang Tree adalah teks, bukan tombol. Jangan menjanjikan balasan nomor tanpa pemetaan task persisten.
+- Detailed views remain in existing Notion or are requested conversationally. Do not truncate or pretend all historical tasks are today's obligations.
+
+## Query semantics preserved
+Morning: Status != Done AND (Day to-do matches weekday OR Timeline.start <= today OR Deadline <= today), plus existing overdue query. Rendering deduplicates overlapping lists.
+Evening: existing Done+agenda query retained for operational context; In progress query plus To-do+agenda query supply active summary. Done list is NOT printed.
+No automatic task patch, completion or schedule shift from a prompt left unanswered.
+
+## Reply handling
+Ask actual progress, blockers or intended next action. Natural replies are supported. Resolve pending from stored IDs, re-query current Notion, obey Owner-only authorization. If ambiguous ask one focused clarification, never infer which task completed.
+
+## Compatibility and failures
+- Timeline is the plan; old positional sixth date still maps to Timeline. --deadline is separate hard due date.
+- Canonical ~/.hermes/scripts/task-create.sh; old skill copy retained as exec shim, not removed. Stack required.
+- Dry-run does not send or mutate Notion. Failed API runs exit nonzero without stale output.
+- Persistent ledger lock and write-ahead ambiguous status prevent automatic resend after uncertain delivery. Manual reconciliation required for ambiguous status; do not force resend silently.
+- Pending atomic transaction locking persists context; a compact display must not drop IDs.

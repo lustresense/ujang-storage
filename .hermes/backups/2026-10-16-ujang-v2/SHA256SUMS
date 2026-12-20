@@ -1,0 +1,14 @@
+70d284e918fc2cc8d58ff59a831ef2b0b3d9a5008bdce678deb76915a112c3a2  /home/agentops/.hermes/backups/2026-10-16-ujang-v2/root/active_profile
+8060e609dd199671ecb25014d879e7884e0e0d0ab78961a40908b4c9305f434c  /home/agentops/.hermes/backups/2026-10-16-ujang-v2/root/channel_directory.json
+e10adcbc45e1f2b7e011e5428a7b501ddad25c66bea3e1ab8ffd461eedaa5053  /home/agentops/.hermes/backups/2026-10-16-ujang-v2/root/config.yaml
+d83f41b97facf555152823ad51703d79054aa8a1def31a7f8889157eecdca4ca  /home/agentops/.hermes/backups/2026-10-16-ujang-v2/root/gateway_state.json
+d3511cae4624bafe0c7cfa643017a1ed5d5674d0ff99235f94722af5aa1aa778  /home/agentops/.hermes/backups/2026-10-16-ujang-v2/root/MEMORY.md.orig
+1b1c0db5bcaeecf1a3506c20801edaa495767d61aee58124f92ca90955f77c50  /home/agentops/.hermes/backups/2026-10-16-ujang-v2/root/SOUL.md
+7d421abd092ba7b32ae4674641034b12bbc833a36170da98f48d3e00a3d3d07a  /home/agentops/.hermes/backups/2026-10-16-ujang-v2/root/USER.md.orig
+9d0e2a4e8e3c361e89e20df4d86365281fe24c7392cdf7f6be6b4411ec8ca4b2  /home/agentops/.hermes/backups/2026-10-16-ujang-v2/units/hermes-gateway-paorchestrator.service
+8b24e6ae0dc20ef6aed97c6c6e78d12fb9b462b373da8c5038ee1f10d1d6bea6  /home/agentops/.hermes/backups/2026-10-16-ujang-v2/units/hermes-gateway-researcher-a.service
+0aaa98f1754d14c14f63bc8bcc737408d1f6b7058842288d00df433396979c5e  /home/agentops/.hermes/backups/2026-10-16-ujang-v2/units/hermes-gateway.service
+60f9d6fc5305f43dccd2c8f9760fdf0eedf390a2953f42f12116864af8d3f9e0  /home/agentops/.hermes/backups/2026-10-16-ujang-v2/profile-configs/paorchestrator-config.yaml
+41db0063b0c513041cd910f2fb364a81393f893a15de13a9144dcca4d42afc3c  /home/agentops/.hermes/backups/2026-10-16-ujang-v2/profile-configs/researcher-a-config.yaml
+4f7e5b54c68b9921a5d60b782dade96e04ad11fbe75303a4b14414fa8af78bb8  /home/agentops/.hermes/backups/2026-10-16-ujang-v2/research-controller-data.tar.gz
+f7fcd0fe075b63259dbed55efd47f3ddea67e36feb1909583e3dbcc0abaea4ab  /home/agentops/.hermes/backups/2026-10-16-ujang-v2/root-sessions-requestdumps.tar.gz

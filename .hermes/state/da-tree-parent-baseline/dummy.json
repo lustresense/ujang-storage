@@ -1,0 +1,10 @@
+[
+ {"id":"demo-1","name":"Laprak Comvis Bab 2","status":"In progress","priority":"1. High","stack":"Computer Vision","deadline":"2026-10-27","timeline_start":"2026-10-26","place":"On Site"},
+ {"id":"demo-2","name":"Revisi proposal","status":"To-do","priority":"2. Medium","stack":"Final Task","deadline":"2026-10-29T09:00:00+07:00","timeline_start":"2026-10-29","place":"Flexible"},
+ {"id":"demo-3","name":"Modul fine-tuning","status":"In progress","priority":"1. High","stack":"MPP Gen AI","deadline":"2026-10-30","timeline_start":"2026-10-28","timeline_end":"2026-10-30","place":"Flexible"},
+ {"id":"demo-4","name":"Review dataset","status":"To-do","priority":"2. Medium","stack":"Research","deadline":"","timeline_start":"2026-10-28","timeline_end":"2026-10-31","place":"Flexible"},
+ {"id":"demo-5","name":"Setup server","status":"To-do","priority":"3. Low","stack":"Personal","deadline":"","timeline_start":"2026-09-17","place":"Flexible"},
+ {"id":"demo-6","name":"Rapikan portofolio","status":"To-do","priority":"3. Low","stack":"Personal","deadline":"","timeline_start":"","place":""},
+ {"id":"demo-7","name":"Presentasi bulan depan","status":"To-do","priority":"2. Medium","stack":"Kuliah","deadline":"2026-11-04","timeline_start":"2026-11-03","place":"On Site"},
+ {"id":"demo-done","name":"DONE HISTORIS JANGAN TAMPIL","status":"Done","priority":"1. High","stack":"Computer Vision","deadline":"2026-09-01","timeline_start":"2026-09-01","place":""}
+]

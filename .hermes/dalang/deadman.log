@@ -1,0 +1,7 @@
+Sent to telegram home channel (chat_id: 931592129)
+deadman send gagal: TimeoutExpired(['/home/agentops/.local/bin/hermes', 'send', '--to', 'telegram', '🛑 Dead-man dalang: tick tidak jalan 12 menit. Kemungkinan gateway/penjadwal harness mati. Cek penjadwal dan gateway.'], 59.99996934196679): 🛑 Dead-man dalang: tick tidak jalan 12 menit. Kemungkinan gateway/penjadwal harness mati. Cek penjadwal dan gateway.
+deadman send gagal: TimeoutExpired(['/home/agentops/.local/bin/hermes', 'send', '--to', 'telegram', '🛑 Dead-man dalang: tick tidak jalan 73 menit. Kemungkinan gateway/penjadwal harness mati. Cek penjadwal dan gateway.'], 59.999941654037684): 🛑 Dead-man dalang: tick tidak jalan 73 menit. Kemungkinan gateway/penjadwal harness mati. Cek penjadwal dan gateway.
+deadman send gagal: TimeoutExpired(['/home/agentops/.local/bin/hermes', 'send', '--to', 'telegram', '🛑 Dead-man dalang: tick tidak jalan 138 menit. Kemungkinan gateway/penjadwal harness mati. Cek penjadwal dan gateway.'], 59.999965900031384): 🛑 Dead-man dalang: tick tidak jalan 138 menit. Kemungkinan gateway/penjadwal harness mati. Cek penjadwal dan gateway.
+Sent to telegram home channel (chat_id: 931592129)
+hermes send: Telegram send failed: httpx.ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1016)
+Sent to telegram home channel (chat_id: 931592129)

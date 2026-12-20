@@ -1,0 +1,17 @@
+Agenda · Selasa, 27 Okt 2026
+
+4 belum selesai · 0 sedang dikerjakan
+
+Prioritas
+• modul 6-8
+  MPP Gen AI · Rencana 29 Sep
+• skrip 4 tulis tangan
+  Computer Vision · Rencana 26 Sep
+• bersih2 server
+  Final Task · Rencana 11 Sep
+• setup hermes di vps gcp
+  Fovene · Rencana 17 Sep
+
+4 task memakai rencana lama; perlu ditinjau, bukan otomatis dijadwal ulang.
+
+Detail lengkap tetap di Notion; balas "detail" bila perlu.

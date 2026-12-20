@@ -1,0 +1,518 @@
+//line /home/agentops/.hermes/agy-tg/internal/streamcli/session.go:1:1
+package streamcli; import _cover_atomic_ "sync/atomic"
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os/exec"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"agy-tg/internal/redact"
+)
+
+const (
+	maxStreamLineBytes = 8 * 1024 * 1024 // 8 MiB max NDJSON line
+	maxStderrBytes     = 64 * 1024       // 64 KiB bounded stderr tail
+)
+
+// TurnEventKind identifies terminal and streaming events for a single turn.
+type TurnEventKind int
+
+const (
+	TurnProgress TurnEventKind = iota
+	TurnDelta
+	TurnDone
+	TurnStopped
+	TurnError
+)
+
+// TurnEvent is delivered on TurnHandle channels.
+type TurnEvent struct {
+	Kind           TurnEventKind
+	Text           string
+	Response       string
+	ConversationID string
+	Err            string
+}
+
+// TurnHandle gives callers dedicated progress and terminal channels for one turn.
+type TurnHandle struct {
+	Progress <-chan TurnEvent
+	Done     <-chan TurnEvent
+}
+
+type turnState struct {
+	progress  chan TurnEvent
+	done      chan TurnEvent
+	accumText strings.Builder
+	seenSteps map[int]string
+	closed    bool
+}
+
+// Session manages a persistent, warm, non-ACP `agy --input-format stream-json
+// --output-format stream-json` child process for a single Telegram topic.
+type Session struct {
+	PID int
+
+	cmd   *exec.Cmd
+	stdin io.WriteCloser
+
+	writeMu sync.Mutex
+
+	mu            sync.Mutex
+	convID        string
+	model         string
+	resumeID      string
+	alive         bool
+	stoppedByUser bool
+	lastUsed      time.Time
+	active        *turnState
+	queue         []*turnState
+	onConvID      func(string)
+
+	stderrMu  sync.Mutex
+	stderrBuf []byte
+
+	killed atomic.Bool
+	doneCh chan struct{}
+}
+
+// Start spawns a persistent non-ACP `agy` stream-json process.
+// Note: `agy --input-format stream-json` emits its `init` event after receiving
+// the first user message, so Start returns immediately once the child is spawned.
+func Start(agyBinary, workDir, model, resumeID string, onConvID func(string)) (*Session, error) {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__8[0], 13) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__8[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__8[2], 8) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__8[3], 1);
+	args := Args(model, resumeID)
+	cmd := exec.Command(agyBinary, args...)
+	if workDir != "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__8[11], 1);
+		cmd.Dir = workDir
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__8[4], 1);configureCmdProc(cmd)
+	cmd.WaitDelay = 3 * time.Second
+
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__8[5], 1);stdin, err := cmd.StdinPipe()
+	if err != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__8[12], 1);
+		return nil, fmt.Errorf("streamcli stdin pipe: %w", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__8[6], 1);stdout, err := cmd.StdoutPipe()
+	if err != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__8[13], 1);
+		_ = stdin.Close()
+		return nil, fmt.Errorf("streamcli stdout pipe: %w", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__8[7], 1);stderr, err := cmd.StderrPipe()
+	if err != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__8[14], 1);
+		_ = stdin.Close()
+		return nil, fmt.Errorf("streamcli stderr pipe: %w", err)
+	}
+
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__8[8], 1);if err := cmd.Start(); err != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__8[15], 1);
+		_ = stdin.Close()
+		return nil, fmt.Errorf("start agy stream-json: %w", err)
+	}
+
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__8[9], 1);s := &Session{
+		PID:      cmd.Process.Pid,
+		cmd:      cmd,
+		stdin:    stdin,
+		convID:   strings.TrimSpace(resumeID),
+		model:    strings.TrimSpace(model),
+		resumeID: strings.TrimSpace(resumeID),
+		alive:    true,
+		lastUsed: time.Now(),
+		onConvID: onConvID,
+		doneCh:   make(chan struct{}),
+	}
+
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__8[10], 1);go s.readStderr(stderr)
+	go s.readStdoutAndWait(stdout)
+	return s, nil
+}
+
+// ID returns the currently known AGY conversation UUID (may be updated once `init` arrives).
+func (s *Session) ID() string {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__9[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__9[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__9[2], 9) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__9[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.convID
+}
+
+// Model returns the model flag this process was spawned with.
+func (s *Session) Model() string {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__10[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__10[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__10[2], 10) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__10[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.model
+}
+
+// IsAlive reports whether the child process is still running.
+func (s *Session) IsAlive() bool {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__11[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__11[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__11[2], 11) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__11[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.alive
+}
+
+// HasActiveTurn reports whether any turn is currently running or queued.
+func (s *Session) HasActiveTurn() bool {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__12[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__12[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__12[2], 12) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__12[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.active != nil || len(s.queue) > 0
+}
+
+// IdleDuration returns time elapsed since the last activity on this session.
+func (s *Session) IdleDuration() time.Duration {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__13[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__13[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__13[2], 13) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__13[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return time.Since(s.lastUsed)
+}
+
+// TouchActivity refreshes the session's last-activity timestamp.
+func (s *Session) TouchActivity() {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__14[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__14[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__14[2], 14) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__14[3], 1);
+	s.mu.Lock()
+	s.lastUsed = time.Now()
+	s.mu.Unlock()
+}
+
+// ErrTail returns a redacted short tail (last 180 runes) of stderr for diagnostics.
+func (s *Session) ErrTail() string {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__15[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__15[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__15[2], 15) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__15[3], 1);
+	s.stderrMu.Lock()
+	raw := string(s.stderrBuf)
+	s.stderrMu.Unlock()
+	return redact.CleanTailSingleLine(raw, 180)
+}
+
+// DoneCh returns a channel closed once the child process exits and all readers drain.
+func (s *Session) DoneCh() <-chan struct{} {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__16[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__16[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__16[2], 16) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__16[3], 1);
+	return s.doneCh
+}
+
+type streamInputMessage struct {
+	Event   string                 `json:"event"`
+	Message streamInputUserMessage `json:"message"`
+}
+
+type streamInputUserMessage struct {
+	Content string `json:"content"`
+}
+
+// SendPrompt writes a user NDJSON event to the persistent `agy` stdin.
+// If another turn is already running, the new turn automatically queues in FIFO order
+// (matching native `--input-format stream-json` behavior) and `queued` is returned as true.
+func (s *Session) SendPrompt(prompt string) (handle TurnHandle, queued bool, err error) {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__17[0], 14) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__17[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__17[2], 17) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__17[3], 1);
+	payload, err := json.Marshal(streamInputMessage{
+		Event: "user",
+		Message: streamInputUserMessage{
+			Content: prompt,
+		},
+	})
+	if err != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__17[12], 1);
+		return TurnHandle{}, false, fmt.Errorf("marshal prompt: %w", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__17[4], 1);payload = append(payload, '\n')
+
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__17[5], 1);ts := &turnState{
+		progress:  make(chan TurnEvent, 64),
+		done:      make(chan TurnEvent, 1),
+		seenSteps: make(map[int]string),
+	}
+
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__17[6], 1);s.writeMu.Lock()
+	defer s.writeMu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__17[7], 1);s.mu.Lock()
+	if !s.alive {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__17[13], 1);
+		s.mu.Unlock()
+		return TurnHandle{}, false, errors.New("stream AGY sudah berhenti")
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__17[8], 1);wasBusy := s.active != nil
+	if s.active == nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__17[14], 1);
+		s.active = ts
+	} else{ _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__17[15], 1);{
+		s.queue = append(s.queue, ts)
+	}}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__17[9], 1);s.lastUsed = time.Now()
+	s.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__17[10], 1);if _, werr := s.stdin.Write(payload); werr != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__17[16], 1);
+		s.removeTurnOnWriteErr(ts)
+		return TurnHandle{}, false, fmt.Errorf("tulis prompt ke AGY gagal: %w", werr)
+	}
+
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__17[11], 1);return TurnHandle{
+		Progress: ts.progress,
+		Done:     ts.done,
+	}, wasBusy, nil
+}
+
+func (s *Session) removeTurnOnWriteErr(target *turnState) {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__18[0], 9) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__18[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__18[2], 18) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__18[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.active == target {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__18[5], 1);
+		if len(s.queue) > 0 {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__18[6], 1);
+			s.active = s.queue[0]
+			s.queue = s.queue[1:]
+		} else{ _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__18[7], 1);{
+			s.active = nil
+		}}
+	} else{ _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__18[8], 1);{
+		for i, q := range s.queue {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__18[9], 1);
+			if q == target {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__18[10], 1);
+				s.queue = append(s.queue[:i], s.queue[i+1:]...)
+				break
+			}
+		}
+	}}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__18[4], 1);if !target.closed {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__18[11], 1);
+		target.closed = true
+		close(target.progress)
+		close(target.done)
+	}
+}
+
+// StopByUser terminates the child process group cleanly due to `/agy stop`.
+func (s *Session) StopByUser() {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__19[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__19[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__19[2], 19) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__19[3], 1);
+	s.mu.Lock()
+	s.stoppedByUser = true
+	s.mu.Unlock()
+	s.Kill()
+}
+
+// Kill forcefully kills the entire process group / tree of the `agy` child process.
+func (s *Session) Kill() {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__20[0], 3) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__20[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__20[2], 20) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__20[3], 1);
+	if !s.killed.CompareAndSwap(false, true) {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__20[5], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__20[4], 1);_ = s.stdin.Close()
+	killProcessTree(s.cmd, s.PID)
+}
+
+// WaitUntilDead waits up to timeout for the process to exit after Kill.
+func (s *Session) WaitUntilDead(ctx context.Context) {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__21[0], 3) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__21[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__21[2], 21) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__21[3], 1);
+	select {
+	case <-s.doneCh:_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__21[4], 1);
+	case <-ctx.Done():_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__21[5], 1);
+	}
+}
+
+func (s *Session) readStderr(r io.Reader) {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__22[0], 7) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__22[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__22[2], 22) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__22[3], 1);
+	buf := make([]byte, 4096)
+	for {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__22[4], 1);
+		n, err := r.Read(buf)
+		if n > 0 {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__22[6], 1);
+			s.stderrMu.Lock()
+			s.stderrBuf = append(s.stderrBuf, buf[:n]...)
+			if len(s.stderrBuf) > maxStderrBytes {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__22[8], 1);
+				s.stderrBuf = append([]byte(nil), s.stderrBuf[len(s.stderrBuf)-maxStderrBytes:]...)
+			}
+			_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__22[7], 1);s.stderrMu.Unlock()
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__22[5], 1);if err != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__22[9], 1);
+			return
+		}
+	}
+}
+
+func readLineBounded(r *bufio.Reader, maxBytes int) ([]byte, bool, error) {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__23[0], 14) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__23[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__23[2], 23) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__23[3], 1);
+	var out []byte
+	exceeded := false
+	for {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__23[4], 1);
+		frag, err := r.ReadSlice('\n')
+		if !exceeded {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__23[9], 1);
+			if len(out)+len(frag) <= maxBytes {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__23[10], 1);
+				out = append(out, frag...)
+			} else{ _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__23[11], 1);{
+				exceeded = true
+				out = nil
+			}}
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__23[5], 1);if err == nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__23[12], 1);
+			return bytes.TrimRight(out, "\r\n"), exceeded, nil
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__23[6], 1);if errors.Is(err, bufio.ErrBufferFull) {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__23[13], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__23[7], 1);if errors.Is(err, io.EOF) {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__23[14], 1);
+			if len(out) > 0 || exceeded {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__23[16], 1);
+				return bytes.TrimRight(out, "\r\n"), exceeded, nil
+			}
+			_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__23[15], 1);return nil, false, io.EOF
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__23[8], 1);return nil, exceeded, err
+	}
+}
+
+func (s *Session) readStdoutAndWait(stdout io.Reader) {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__24[0], 10) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__24[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__24[2], 24) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__24[3], 1);
+	defer close(s.doneCh)
+
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__24[4], 1);reader := bufio.NewReaderSize(stdout, 64*1024)
+	for {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__24[6], 1);
+		rawLine, exceeded, err := readLineBounded(reader, maxStreamLineBytes)
+		if exceeded {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__24[9], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__24[7], 1);if len(rawLine) > 0 {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__24[10], 1);
+			if ev, ok := ParseLine(string(rawLine)); ok {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__24[11], 1);
+				s.handleEvent(ev)
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__24[8], 1);if err != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__24[12], 1);
+			break
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__24[5], 1);_ = s.cmd.Wait()
+	s.finishAllPendingOnExit()
+}
+
+func (s *Session) updateConvIDLocked(cid string) (func(string), bool) {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__25[0], 3) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__25[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__25[2], 25) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__25[3], 1);
+	cid = strings.TrimSpace(cid)
+	if cid == "" || cid == s.convID {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__25[5], 1);
+		return nil, false
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__25[4], 1);s.convID = cid
+	return s.onConvID, true
+}
+
+func (s *Session) handleEvent(ev ParsedEvent) {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__26[0], 35) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__26[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__26[2], 26) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[3], 1);
+	switch ev.Kind {
+	case EventInit:_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[4], 1);
+		s.mu.Lock()
+		s.lastUsed = time.Now()
+		cb, changed := s.updateConvIDLocked(ev.ConversationID)
+		s.mu.Unlock()
+		if changed && cb != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[12], 1);
+			cb(ev.ConversationID)
+		}
+
+	case EventProgress:_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[5], 1);
+		s.mu.Lock()
+		s.lastUsed = time.Now()
+		cb, changed := s.updateConvIDLocked(ev.ConversationID)
+		ts := s.active
+		var send bool
+		if ts != nil && !ts.closed {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[13], 1);
+			if ev.StepIndex >= 0 {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[14], 1);
+				if prev, exists := ts.seenSteps[ev.StepIndex]; !exists || prev != ev.State {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[15], 1);
+					ts.seenSteps[ev.StepIndex] = ev.State
+					send = true
+				}
+			} else{ _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[16], 1);{
+				send = true
+			}}
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[6], 1);if send {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[17], 1);
+			select {
+			case ts.progress <- TurnEvent{Kind: TurnProgress, Text: ev.Text}:_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[18], 1);
+			default:_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[19], 1);
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[7], 1);s.mu.Unlock()
+		if changed && cb != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[20], 1);
+			cb(ev.ConversationID)
+		}
+
+	case EventDelta:_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[8], 1);
+		s.mu.Lock()
+		s.lastUsed = time.Now()
+		cb, changed := s.updateConvIDLocked(ev.ConversationID)
+		ts := s.active
+		if ts != nil && !ts.closed {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[21], 1);
+			ts.accumText.WriteString(ev.DeltaText)
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[9], 1);s.mu.Unlock()
+		if changed && cb != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[22], 1);
+			cb(ev.ConversationID)
+		}
+
+	case EventResult:_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[10], 1);
+		s.mu.Lock()
+		s.lastUsed = time.Now()
+		cb, changed := s.updateConvIDLocked(ev.ConversationID)
+		cid := s.convID
+		ts := s.active
+		if ts != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[23], 1);
+			if len(s.queue) > 0 {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[25], 1);
+				s.active = s.queue[0]
+				s.queue = s.queue[1:]
+			} else{ _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[26], 1);{
+				s.active = nil
+			}}
+			_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[24], 1);if !ts.closed {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[27], 1);
+				ts.closed = true
+				close(ts.progress)
+				if ev.Status == "ERROR" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[29], 1);
+					errMsg := redact.RedactSensitive(ev.Error)
+					if errMsg == "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[31], 1);
+						errMsg = "AGY mengembalikan error."
+					}
+					_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[30], 1);ts.done <- TurnEvent{
+						Kind:           TurnError,
+						ConversationID: cid,
+						Err:            errMsg,
+					}
+				} else{ _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[32], 1);if ev.Status == "CANCELED" || ev.Status == "CANCELLED" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[33], 1);
+					ts.done <- TurnEvent{
+						Kind:           TurnStopped,
+						ConversationID: cid,
+					}
+				} else{ _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[34], 1);{
+					resp := ev.Response
+					if strings.TrimSpace(resp) == "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[36], 1);
+						resp = ts.accumText.String()
+					}
+					_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[35], 1);ts.done <- TurnEvent{
+						Kind:           TurnDone,
+						ConversationID: cid,
+						Response:       resp,
+					}
+				}}}
+				_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[28], 1);close(ts.done)
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[11], 1);s.mu.Unlock()
+		if changed && cb != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__26[37], 1);
+			cb(ev.ConversationID)
+		}
+	}
+}
+
+func (s *Session) finishAllPendingOnExit() {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__27[0], 14) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__27[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__27[2], 27) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__27[3], 1);
+	s.mu.Lock()
+	s.alive = false
+	stopped := s.stoppedByUser
+	cid := s.convID
+	var pending []*turnState
+	if s.active != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__27[7], 1);
+		pending = append(pending, s.active)
+		s.active = nil
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__27[4], 1);if len(s.queue) > 0 {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__27[8], 1);
+		pending = append(pending, s.queue...)
+		s.queue = nil
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__27[5], 1);for _, ts := range pending {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__27[9], 1);
+		if ts.closed {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__27[12], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__27[10], 1);ts.closed = true
+		close(ts.progress)
+		if stopped {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__27[13], 1);
+			ts.done <- TurnEvent{Kind: TurnStopped, ConversationID: cid}
+		} else{ _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__27[14], 1);{
+			tail := s.ErrTail()
+			msg := "Stream AGY terputus."
+			if tail != "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__27[16], 1);
+				msg = fmt.Sprintf("AGY berhenti (%s).", tail)
+			}
+			_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__27[15], 1);ts.done <- TurnEvent{Kind: TurnError, ConversationID: cid, Err: msg}
+		}}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__27[11], 1);close(ts.done)
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__27[6], 1);s.mu.Unlock()
+}
+
+var _ = _cover_atomic_.LoadUint32

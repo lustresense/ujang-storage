@@ -1,0 +1,21 @@
+{
+  "status": "IN_PROGRESS_NOT_ACTIVATED",
+  "verified_by_parent": {
+    "base_suite": {"command": "python3 -m unittest -v test_da_run test_pending_checkin", "tests": 25, "result": "PASS"},
+    "pending_stress": {"runs": 5, "tests_per_run": 12, "result": "PASS"},
+    "live_wrapper_dry_run": {"morning_exit": 0, "evening_exit": 0, "no_delivery": true},
+    "notion_test_page_id": "40527120-1743-81e4-bcd8-fd039598d5ef",
+    "notion_test_readback": {"Timeline": "2026-10-26", "Deadline": "2026-10-27", "Stack_count": 1, "result": "PASS"},
+    "telegram_test": {"chat_id": "-1004421355449", "thread_id": 6, "topic_name": "Daily Briefing", "message_id": 11, "result": "PASS"},
+    "gateway_config_live": "UNCHANGED",
+    "gateway_candidate": "/tmp/da-gateway-validation-9y67q3bw/config.yaml",
+    "owner_allowlist": "931592129 only",
+    "timezone": "WIB",
+    "daily_assistant_cron_jobs": 0,
+    "existing_enabled_cron_id": "384928c3854e",
+    "restore_revision_35": {"directory": "/home/agentops/scratch/hermes", "matched": ["config.yaml", "SOUL.md", "cron/jobs.json", "scripts/task-create.sh", "skills/productivity/daily-assistant/scripts/pending_checkin.py", "state/daily-assistant/pending-checkin.json"], "SKILL.md": "changed after revision snapshot, final restore pending"}
+  },
+  "remaining": ["recovery regression tests", "final artifact revision and restore", "Owner approval for gateway restart", "real inbound Owner Topic5 no-mention and cross-session resume", "cron activation only after gates"],
+  "corrections": ["Bearer *** was tool-output redaction, not a literal source bug", "Duplicacy uses .duplicacy/preferences; missing .duplicacy/config was not evidence of missing remote backup"],
+  "contained_incidents": ["Rollback backup directories were mistakenly chmod600; fixed to0700, failed1900 backup rerun", "Synthetic pending record from first worker was found in production state and marked cancelled; retained, no active pending"]
+}

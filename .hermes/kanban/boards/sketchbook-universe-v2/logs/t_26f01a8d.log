@@ -1,0 +1,590 @@
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+I need to inspect the repo. Let me find package.json, routing files.I need to inspect the repo. Let me find package.json, routing files.
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -28,6 +28,7 @@
+   const [controller, setController] = useState<FlowController | null>(null);
+   const [providerMode, setProviderMode] = useState<"mock" | "partner">(env.predictionMode);
+   const [onboarding, setOnboarding] = useState<"camera" | "tutorial" | "levels">("camera");
++  const [routeNotice, setRouteNotice] = useState<string | null>(null);
+   const surfaceRef = useRef<DrawingSurface | null>(null);
+   const snapshot = useFlowSnapshot(controller);
+ 
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -50,6 +50,10 @@
+       window.scrollTo(0, 0);
+     }
+     const provider = createPredictionProvider(level);
++    if (typeof window !== "undefined") {
++      window.history.pushState(null, "", `/level${level.stage}`);
++      setRouteNotice(null);
++    }
+     setProviderMode(env.predictionMode === "partner" && env.predictionEndpoint ? "partner" : "mock");
+     // TEST HOOKS ONLY (NEXT_PUBLIC_TEST_HOOKS=1): expose mock controls for E2E.
+     if (env.testHooksEnabled && provider instanceof MockPredictionProvider) {
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -79,9 +79,11 @@
+   const navigateTo = useCallback(
+     (route: string) => {
+       if (typeof window !== "undefined") {
+-        window.history.pushState(null, "", route);
++        const normalizedRoute = route.includes("/levels") ? "/levels" : route;
++        window.history.pushState(null, "", normalizedRoute);
+         window.scrollTo(0, 0);
+       }
++      setRouteNotice(null);
+       if (route.includes("/onboarding/card")) {
+         setOnboarding("tutorial");
+       } else if (route.includes("/levels")) {
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -102,15 +102,28 @@
+     function syncRoute() {
+       if (typeof window === "undefined") return;
+       const path = window.location.pathname;
+-      if (path.includes("/onboarding/card")) {
++      const levelMatch = /^\/level(\d+)$/.exec(path);
++      if (levelMatch) {
++        const stage = Number(levelMatch[1]);
++        const level = LEVELS.find((item) => item.stage === stage);
++        if (!level || stage > 1) {
++          window.history.replaceState(null, "", "/levels");
++          setOnboarding("levels");
++          setRouteNotice("Bab 2 masih terkunci! Selesaikan Bab 1 dulu ya.");
++          return;
++        }
++        setRouteNotice(null);
++        setOnboarding("levels");
++        if (controller?.snapshot().levelId !== level.levelId) enterLevel(level);
++      } else if (path === "/onboarding/card") {
+         setOnboarding("tutorial");
+-      } else if (path.includes("/levels")) {
+-        setOnboarding("levels");
+-      } else if (path.includes("/canvas")) {
+-        setOnboarding("levels");
+-        if (!controller && LEVELS[0]) {
+-          enterLevel(LEVELS[0]);
+-        }
++      } else if (path === "/levels") {
++        setRouteNotice(null);
++        setOnboarding("levels");
++        if (controller?.snapshot().levelId) controller.exitToLevelEntry();
++      } else if (path === "/canvas") {
++        setOnboarding("levels");
++        if (!controller?.snapshot().levelId && LEVELS[0]) enterLevel(LEVELS[0]);
+       } else {
+         setOnboarding("camera");
+         if (path === "/" || path === "") {
+FlowController has no snapshot() method. Check what's exposed. Earlier state-machine:
+ snapshot getter? Let's read top of state-machine.FlowController has no snapshot() method. Check what's exposed. Earlier state-machine: snapshot getter? Let's read top of state-machine.
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -114,16 +114,16 @@
+         }
+         setRouteNotice(null);
+         setOnboarding("levels");
+-        if (controller?.snapshot().levelId !== level.levelId) enterLevel(level);
++        if (controller?.getSnapshot().levelId !== level.levelId) enterLevel(level);
+       } else if (path === "/onboarding/card") {
+         setOnboarding("tutorial");
+       } else if (path === "/levels") {
+         setRouteNotice(null);
+         setOnboarding("levels");
+-        if (controller?.snapshot().levelId) controller.exitToLevelEntry();
++        if (controller?.getSnapshot().levelId) controller.exitToLevelEntry();
+       } else if (path === "/canvas") {
+         setOnboarding("levels");
+-        if (!controller?.snapshot().levelId && LEVELS[0]) enterLevel(LEVELS[0]);
++        if (!controller?.getSnapshot().levelId && LEVELS[0]) enterLevel(LEVELS[0]);
+       } else {
+         setOnboarding("camera");
+         if (path === "/" || path === "") {
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -50,7 +50,7 @@
+       window.scrollTo(0, 0);
+     }
+     const provider = createPredictionProvider(level);
+-    if (typeof window !== "undefined") {
++    if (typeof window !== "undefined" && window.location.pathname !== `/level${level.stage}`) {
+       window.history.pushState(null, "", `/level${level.stage}`);
+       setRouteNotice(null);
+     }
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -192,7 +192,10 @@
+               feedback={controller?.feedback ?? null}
+               surfaceOut={surfaceRef}
+               onSubmit={() => void handleSubmitDrawing()}
+-              onExit={() => controller?.exitToLevelEntry()}
++              onExit={() => {
++                controller?.exitToLevelEntry();
++                if (typeof window !== "undefined") window.history.pushState(null, "", "/levels");
++              }}
+             />
+           )}
+ 
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -277,7 +277,10 @@
+                   type="button"
+                   className="btn btn-primary"
+                   data-testid="btn-back-to-levels"
+-                  onClick={() => controller.exitToLevelEntry()}
++                  onClick={() => {
++                    controller.exitToLevelEntry();
++                    window.history.pushState(null, "", "/levels");
++                  }}
+                 >
+                   Pilih Level
+                 </button>
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -164,6 +164,12 @@
+               onStart={() => navigateTo("/levels")}
+               onSkip={() => navigateTo("/levels")}
+             />
++          )}
++
++          {routeNotice && onboarding === "levels" && (
++            <div className="momo-bubble route-guard-notice" role="alert" data-testid="route-guard-notice">
++              {routeNotice}
++            </div>
+           )}
+ 
+           {/* LEVEL ENTRY */}
+  ┊ review diff
+a/src/app/route-guard.ts → b/src/app/route-guard.ts
+@@ -0,0 +1,28 @@
++import { LEVELS, type LevelDefinition } from "@/src/domain/levels";
++
++export type AppRouteResolution =
++  | { kind: "level"; level: LevelDefinition }
++  | { kind: "levels"; notice: string | null }
++  | { kind: "tutorial" }
++  | { kind: "canvas" }
++  | { kind: "camera" };
++
++const LOCKED_LEVEL_NOTICE = "Bab 2 masih terkunci! Selesaikan Bab 1 dulu ya.";
++
++/** Resolves direct paths before rendering; locked and unknown levels never enter a canvas. */
++export function resolveAppRoute(path: string): AppRouteResolution {
++  const levelMatch = /^\/level(\d+)$/.exec(path);
++  if (levelMatch) {
++    const stage = Number(levelMatch[1]);
++    const level = LEVELS.find((item) => item.stage === stage);
++    if (!level || stage > 1) return { kind: "levels", notice: LOCKED_LEVEL_NOTICE };
++    return { kind: "level", level };
++  }
++  if (path === "/levels") return { kind: "levels", notice: null };
++  if (path === "/onboarding/card") return { kind: "tutorial" };
++  if (path === "/canvas") return { kind: "canvas" };
++  return { kind: "camera" };
++}
++
++export { LOCKED_LEVEL_NOTICE };
++???
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/route-guard.ts → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/route-guard.ts
+@@ -24,5 +24,4 @@
+   return { kind: "camera" };
+ }
+ 
+-export { LOCKED_LEVEL_NOTICE };
+-???+export { LOCKED_LEVEL_NOTICE };
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -18,6 +18,7 @@
+ import { DrawingScreen } from "@/src/components/drawing/DrawingScreen";
+ import { GlobalCamera } from "@/src/components/camera/GlobalCamera";
+ import { LevelRibbonBookmark } from "@/src/components/level/LevelRibbonBookmark";
++import { resolveAppRoute } from "./route-guard";
+ 
+ /**
+  * TASK 01/03 & UI OVERHAUL — Application shell (client-only).
+@@ -115,32 +116,30 @@
+   useEffect(() => {
+     function syncRoute() {
+       if (typeof window === "undefined") return;
+-      const path = window.location.pathname;
+-      const levelMatch = /^\/level(\d+)$/.exec(path);
+-      if (levelMatch) {
+-        const stage = Number(levelMatch[1]);
+-        const level = LEVELS.find((item) => item.stage === stage);
+-        if (!level || !isLevelUnlocked(stage)) {
++      const route = resolveAppRoute(window.location.pathname);
++      if (route.kind === "level") {
++        if (route.level.stage > 1) {
+           window.history.replaceState(null, "", "/levels");
+           setOnboarding("levels");
+-          setRouteNotice("Bab ini masih terkunci! Selesaikan Bab 1 terlebih dahulu.");
+           return;
+         }
+         setRouteNotice(null);
+         setOnboarding("levels");
+-        if (controller?.getSnapshot().levelId !== level.levelId) enterLevel(level);
+-      } else if (path === "/onboarding/card") {
++        if (controller?.getSnapshot().levelId !== route.level.levelId) enterLevel(route.level);
++      } else if (route.kind === "levels") {
++        if (route.notice) window.history.replaceState(null, "", "/levels");
++        setRouteNotice(route.notice);
++        setOnboarding("levels");
++        if (controller?.getSnapshot().levelId) controller.exitToLevelEntry();
++      } else if (route.kind === "tutorial") {
+         setOnboarding("tutorial");
+-      } else if (path === "/levels") {
++      } else if (route.kind === "canvas") {
+         setRouteNotice(null);
+-        setOnboarding("levels");
+-        if (controller?.getSnapshot().levelId) controller.exitToLevelEntry();
+-      } else if (path === "/canvas") {
+         setOnboarding("levels");
+         if (!controller?.getSnapshot().levelId && LEVELS[0]) enterLevel(LEVELS[0]);
+       } else {
+         setOnboarding("camera");
+-        if (path === "/" || path === "") {
++        if (window.location.pathname === "/" || window.location.pathname === "") {
+           window.history.replaceState(null, "", "/onboarding/cam");
+         }
+       }
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/route-guard.ts → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/route-guard.ts
+@@ -10,7 +10,7 @@
+ const LOCKED_LEVEL_NOTICE = "Bab 2 masih terkunci! Selesaikan Bab 1 dulu ya.";
+ 
+ /** Resolves direct paths before rendering; locked and unknown levels never enter a canvas. */
+-export function resolveAppRoute(path: string): AppRouteResolution {
++export function resolveAppRoute(path: string, isLevelUnlocked: (stage: number) => boolean = (stage) => stage <= 1): AppRouteResolution {
+   const levelMatch = /^\/level(\d+)$/.exec(path);
+   if (levelMatch) {
+     const stage = Number(levelMatch[1]);
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/route-guard.ts → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/route-guard.ts
+@@ -15,7 +15,7 @@
+   if (levelMatch) {
+     const stage = Number(levelMatch[1]);
+     const level = LEVELS.find((item) => item.stage === stage);
+-    if (!level || stage > 1) return { kind: "levels", notice: LOCKED_LEVEL_NOTICE };
++    if (!level || !isLevelUnlocked(stage)) return { kind: "levels", notice: LOCKED_LEVEL_NOTICE };
+     return { kind: "level", level };
+   }
+   if (path === "/levels") return { kind: "levels", notice: null };
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -116,13 +116,8 @@
+   useEffect(() => {
+     function syncRoute() {
+       if (typeof window === "undefined") return;
+-      const route = resolveAppRoute(window.location.pathname);
++      const route = resolveAppRoute(window.location.pathname, isLevelUnlocked);
+       if (route.kind === "level") {
+-        if (route.level.stage > 1) {
+-          window.history.replaceState(null, "", "/levels");
+-          setOnboarding("levels");
+-          return;
+-        }
+         setRouteNotice(null);
+         setOnboarding("levels");
+         if (controller?.getSnapshot().levelId !== route.level.levelId) enterLevel(route.level);
+  ┊ review diff
+a/app/level1/page.tsx → b/app/level1/page.tsx
+@@ -0,0 +1,7 @@
++import { SketchbookApp } from "@/src/app/SketchbookApp";
++
++export default function Level1Page() {
++  return <SketchbookApp />;
++}
++}
++.
+  ┊ review diff
+a/app/level1/page.tsx → b/app/level1/page.tsx
+@@ -3,5 +3,3 @@
+ export default function Level1Page() {
+   return <SketchbookApp />;
+ }
+-}
+-.
+  ┊ review diff
+a/tests/app/route-guard.test.ts → b/tests/app/route-guard.test.ts
+@@ -0,0 +1,24 @@
++import { describe, expect, it } from "vitest";
++import { LEVELS } from "@/src/domain/levels";
++import { LOCKED_LEVEL_NOTICE, resolveAppRoute } from "@/src/app/route-guard";
++
++describe("resolveAppRoute", () => {
++  it("opens Bab 1 for a direct /level1 load", () => {
++    expect(resolveAppRoute("/level1")).toEqual({ kind: "level", level: LEVELS[0] });
++  });
++
++  it.each(["/level2", "/level3"])("rejects locked direct route %s", (path) => {
++    expect(resolveAppRoute(path)).toEqual({ kind: "levels", notice: LOCKED_LEVEL_NOTICE });
++  });
++
++  it("allows level 2 only after level 1 completion", () => {
++    expect(resolveAppRoute("/level2", (stage) => stage === 1 || stage === 2)).toEqual({
++      kind: "level",
++      level: LEVELS[1],
++    });
++  });
++
++  it("maps the chapter menu route", () => {
++    expect(resolveAppRoute("/levels")).toEqual({ kind: "levels", notice: null });
++  });
++});
+  ┊ review diff
+a/app/level2/page.tsx → b/app/level2/page.tsx
+@@ -1,5 +1,5 @@
+ import { SketchbookApp } from "@/src/app/SketchbookApp";
+ 
+-export default function RoutePage() {
++export default function Level2Page() {
+   return <SketchbookApp />;
+ }
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -65,7 +65,9 @@
+     }
+     if (typeof window !== "undefined") {
+       window.scrollTo(0, 0);
+-      window.history.pushState(null, "", `/level${level.stage}`);
++      if (window.location.pathname !== `/level${level.stage}`) {
++        window.history.pushState(null, "", `/level${level.stage}`);
++      }
+       setRouteNotice(null);
+     }
+     const provider = createPredictionProvider(level);
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -18,7 +18,7 @@
+ import { DrawingScreen } from "@/src/components/drawing/DrawingScreen";
+ import { GlobalCamera } from "@/src/components/camera/GlobalCamera";
+ import { LevelRibbonBookmark } from "@/src/components/level/LevelRibbonBookmark";
+-import { resolveAppRoute } from "./route-guard";
++import { LOCKED_LEVEL_NOTICE, resolveAppRoute } from "./route-guard";
+ 
+ /**
+  * TASK 01/03 & UI OVERHAUL — Application shell (client-only).
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -124,8 +124,13 @@
+         setOnboarding("levels");
+         if (controller?.getSnapshot().levelId !== route.level.levelId) enterLevel(route.level);
+       } else if (route.kind === "levels") {
+-        if (route.notice) window.history.replaceState(null, "", "/levels");
+-        setRouteNotice(route.notice);
++        if (route.notice) {
++          window.history.replaceState(null, "", "/levels");
++          setRouteNotice(LOCKED_LEVEL_NOTICE);
++          setOnboarding("levels");
++          return;
++        }
++        setRouteNotice(null);
+         setOnboarding("levels");
+         if (controller?.getSnapshot().levelId) controller.exitToLevelEntry();
+       } else if (route.kind === "tutorial") {
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -30,6 +30,7 @@
+   const [providerMode, setProviderMode] = useState<"mock" | "partner">(env.predictionMode);
+   const [onboarding, setOnboarding] = useState<"camera" | "tutorial" | "levels">("camera");
+   const [routeNotice, setRouteNotice] = useState<string | null>(null);
++  const pendingRouteNotice = useRef<string | null>(null);
+   const surfaceRef = useRef<DrawingSurface | null>(null);
+   const snapshot = useFlowSnapshot(controller);
+ 
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -61,7 +61,8 @@
+     if (typeof window !== "undefined" && !isLevelUnlocked(level.stage)) {
+       window.history.replaceState(null, "", "/levels");
+       setOnboarding("levels");
+-      setRouteNotice("Bab ini masih terkunci! Selesaikan Bab 1 terlebih dahulu.");
++      setRouteNotice(LOCKED_LEVEL_NOTICE);
++      pendingRouteNotice.current = LOCKED_LEVEL_NOTICE;
+       return;
+     }
+     if (typeof window !== "undefined") {
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -128,6 +128,7 @@
+       } else if (route.kind === "levels") {
+         if (route.notice) {
+           window.history.replaceState(null, "", "/levels");
++          pendingRouteNotice.current = LOCKED_LEVEL_NOTICE;
+           setRouteNotice(LOCKED_LEVEL_NOTICE);
+           setOnboarding("levels");
+           return;
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -154,6 +154,14 @@
+     window.addEventListener("popstate", syncRoute);
+     return () => window.removeEventListener("popstate", syncRoute);
+   }, [controller, enterLevel, isLevelUnlocked]);
++
++  useEffect(() => {
++    if (!snapshot) return;
++    const notice = pendingRouteNotice.current;
++    if (!notice) return;
++    pendingRouteNotice.current = null;
++    setRouteNotice(notice);
++  }, [snapshot]);
+ 
+   const level = useMemo(
+     () => (snapshot?.levelId ? getLevel(snapshot.levelId) ?? null : null),
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -133,7 +133,12 @@
+           setOnboarding("levels");
+           return;
+         }
+-        setRouteNotice(null);
++        if (pendingRouteNotice.current) {
++          setRouteNotice(pendingRouteNotice.current);
++          pendingRouteNotice.current = null;
++        } else {
++          setRouteNotice(null);
++        }
+         setOnboarding("levels");
+         if (controller?.getSnapshot().levelId) controller.exitToLevelEntry();
+       } else if (route.kind === "tutorial") {
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -30,7 +30,6 @@
+   const [providerMode, setProviderMode] = useState<"mock" | "partner">(env.predictionMode);
+   const [onboarding, setOnboarding] = useState<"camera" | "tutorial" | "levels">("camera");
+   const [routeNotice, setRouteNotice] = useState<string | null>(null);
+-  const pendingRouteNotice = useRef<string | null>(null);
+   const surfaceRef = useRef<DrawingSurface | null>(null);
+   const snapshot = useFlowSnapshot(controller);
+ 
+@@ -62,7 +61,6 @@
+       window.history.replaceState(null, "", "/levels");
+       setOnboarding("levels");
+       setRouteNotice(LOCKED_LEVEL_NOTICE);
+-      pendingRouteNotice.current = LOCKED_LEVEL_NOTICE;
+       return;
+     }
+     if (typeof window !== "undefined") {
+@@ -128,17 +126,11 @@
+       } else if (route.kind === "levels") {
+         if (route.notice) {
+           window.history.replaceState(null, "", "/levels");
+-          pendingRouteNotice.current = LOCKED_LEVEL_NOTICE;
+           setRouteNotice(LOCKED_LEVEL_NOTICE);
+           setOnboarding("levels");
+           return;
+         }
+-        if (pendingRouteNotice.current) {
+-          setRouteNotice(pendingRouteNotice.current);
+-          pendingRouteNotice.current = null;
+-        } else {
+-          setRouteNotice(null);
+-        }
++        setRouteNotice(null);
+         setOnboarding("levels");
+         if (controller?.getSnapshot().levelId) controller.exitToLevelEntry();
+       } else if (route.kind === "tutorial") {
+@@ -160,13 +152,6 @@
+     return () => window.removeEventListener("popstate", syncRoute);
+   }, [controller, enterLevel, isLevelUnlocked]);
+ 
+-  useEffect(() => {
+-    if (!snapshot) return;
+-    const notice = pendingRouteNotice.current;
+-    if (!notice) return;
+-    pendingRouteNotice.current = null;
+-    setRouteNotice(notice);
+-  }, [snapshot]);
+ 
+   const level = useMemo(
+     () => (snapshot?.levelId ? getLevel(snapshot.levelId) ?? null : null),
+@@ -211,11 +196,6 @@
+             />
+           )}
+ 
+-          {routeNotice && onboarding === "levels" && (
+-            <div className="momo-bubble route-guard-notice" role="alert" data-testid="route-guard-notice">
+-              {routeNotice}
+-            </div>
+-          )}
+ 
+           {/* LEVEL ENTRY */}
+           {onboarding === "levels" && ((!snapshot || phase === "level-entry") || entryHold) && (
+@@ -343,7 +323,11 @@
+         </>
+       )}
+ 
+-      {routeNotice && <MomoBubble moment="level-entry" message={routeNotice} />}
++      {routeNotice && (
++        <div role="alert" data-testid="route-guard-notice">
++          <MomoBubble moment="level-entry" message={routeNotice} />
++        </div>
++      )}
+ 
+       {/*
+         SINGLE PERSISTENT GLOBAL CAMERA — mounted exactly once at the shell root
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -122,7 +122,10 @@
+       if (route.kind === "level") {
+         setRouteNotice(null);
+         setOnboarding("levels");
+-        if (controller?.getSnapshot().levelId !== route.level.levelId) enterLevel(route.level);
++        const currentSnapshot = controller?.getSnapshot();
++        if (currentSnapshot?.levelId !== route.level.levelId || currentSnapshot.phase === "level-entry") {
++          enterLevel(route.level);
++        }
+       } else if (route.kind === "levels") {
+         if (route.notice) {
+           window.history.replaceState(null, "", "/levels");
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -30,6 +30,7 @@
+   const [providerMode, setProviderMode] = useState<"mock" | "partner">(env.predictionMode);
+   const [onboarding, setOnboarding] = useState<"camera" | "tutorial" | "levels">("camera");
+   const [routeNotice, setRouteNotice] = useState<string | null>(null);
++  const routeGuardActive = useRef(false);
+   const surfaceRef = useRef<DrawingSurface | null>(null);
+   const snapshot = useFlowSnapshot(controller);
+ 
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -59,6 +59,7 @@
+ 
+   const enterLevel = useCallback((level: LevelDefinition) => {
+     if (typeof window !== "undefined" && !isLevelUnlocked(level.stage)) {
++      routeGuardActive.current = true;
+       window.history.replaceState(null, "", "/levels");
+       setOnboarding("levels");
+       setRouteNotice(LOCKED_LEVEL_NOTICE);
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/app/SketchbookApp.tsx
+@@ -130,12 +130,17 @@
+         }
+       } else if (route.kind === "levels") {
+         if (route.notice) {
++          routeGuardActive.current = true;
+           window.history.replaceState(null, "", "/levels");
+           setRouteNotice(LOCKED_LEVEL_NOTICE);
+           setOnboarding("levels");
+           return;
+         }
+-        setRouteNotice(null);
++        if (routeGuardActive.current) {
++          routeGuardActive.current = false;
++        } else {
++          setRouteNotice(null);
++        }
+         setOnboarding("levels");
+         if (controller?.getSnapshot().levelId) controller.exitToLevelEntry();
+       } else if (route.kind === "tutorial") {
+
+session_id: 20261013_111446_f027e6
+Task `t_26f01a8d` sudah berstatus `done` di Kanban.
+
+Routing `/level1`–`/level3` dan guard level terkunci terverifikasi di browser: `/level1` membuka kanvas; `/level2` diarahkan ke `/levels`, tanpa kanvas, dengan pesan Momo. `npm run typecheck`, 95 tes, dan `npm run build` lulus.
+
+Perubahan ada di `implementation/src/app/SketchbookApp.tsx`, `implementation/src/app/route-guard.ts`, route pages Bab 1–2, dan `implementation/tests/app/route-guard.test.ts`.

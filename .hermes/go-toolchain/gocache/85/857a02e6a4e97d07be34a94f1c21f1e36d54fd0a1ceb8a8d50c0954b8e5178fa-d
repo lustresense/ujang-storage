@@ -1,0 +1,712 @@
+//line /home/agentops/.hermes/agy-tg/internal/acp/session.go:1:1
+package acp; import _cover_atomic_ "sync/atomic"
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"os/exec"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+)
+
+const maxStdoutLineBytes = 8 * 1024 * 1024
+
+// TurnMsgKind identifies lifecycle events emitted for an active prompt turn.
+type TurnMsgKind int
+
+const (
+	TurnProgress TurnMsgKind = iota + 1
+	TurnDone
+	TurnSteered
+	TurnStopped
+	TurnError
+)
+
+// TurnMsg is streamed from AcpSession to the waiting turn handler.
+type TurnMsg struct {
+	Kind       TurnMsgKind
+	ItemKind   string
+	State      string
+	Name       string
+	Detail     string
+	Text       string
+	Response   string
+	StopReason string
+	Err        string
+}
+
+// TurnHandle separates best-effort progress updates from the guaranteed
+// terminal turn outcome so Done/Error/Steered/Stopped can never be dropped.
+type TurnHandle struct {
+	Progress <-chan TurnMsg
+	Done     <-chan TurnMsg
+}
+
+type rpcResult struct {
+	result map[string]any
+	err    string
+}
+
+type activeTurn struct {
+	rpcID       uint64
+	turnSeq     uint64
+	progressCh  chan TurnMsg
+	doneCh      chan TurnMsg
+	finished    bool
+	response    strings.Builder
+	toolCallIDs map[string]struct{}
+	preDeltas   []string
+	preProgress []TurnMsg
+	preToolIDs  []string
+}
+
+func (t *activeTurn) finish(msg TurnMsg) {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__13[0], 3) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__13[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__13[2], 13) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__13[3], 1);
+	if t.finished {_cover_atomic_.AddUint32(&goCover_1d1478f36963__13[5], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__13[4], 1);t.finished = true
+	t.doneCh <- msg
+	close(t.doneCh)
+	close(t.progressCh)
+}
+
+// Session manages one persistent `agy acp --stdio` child process per topic.
+type Session struct {
+	PID       int
+	SessionID string
+	Model     string
+
+	cmd     *exec.Cmd
+	homeDir string
+
+	mu             sync.Mutex
+	stdin          io.WriteCloser
+	nextID         uint64
+	alive          bool
+	stoppedByUser  bool
+	lastActivity   time.Time
+	active         *activeTurn
+	supersededIDs  map[uint64]struct{}
+	retiredToolIDs map[string]struct{}
+	rpcWaiters     map[uint64]chan rpcResult
+
+	errMu  sync.Mutex
+	errBuf string
+
+	waitOnce sync.Once
+	waitDone chan struct{}
+}
+
+// SpawnAndOpen starts a persistent `agy acp --stdio` process and performs
+// `initialize`, `session/new` or `session/resume`, and optional `session/set_model`.
+// Canceling ctx aborts the spawn/init handshake immediately and kills the child process group.
+func SpawnAndOpen(ctx context.Context, agyBin, homeDir, model, conversationID string) (*Session, error) {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__14[0], 20) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__14[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__14[2], 14) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__14[3], 1);
+	if ctx == nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[15], 1);
+		ctx = context.Background()
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[4], 1);if err := ctx.Err(); err != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[16], 1);
+		return nil, err
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[5], 1);if homeDir == "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[17], 1);
+		homeDir = "/home/agentops"
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[6], 1);cmd := exec.Command(agyBin, Args()...)
+	cmd.Dir = homeDir
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[7], 1);stdin, err := cmd.StdinPipe()
+	if err != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[18], 1);
+		return nil, fmt.Errorf("AGY stdin pipe: %w", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[8], 1);stdout, err := cmd.StdoutPipe()
+	if err != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[19], 1);
+		return nil, fmt.Errorf("AGY stdout pipe: %w", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[9], 1);stderr, err := cmd.StderrPipe()
+	if err != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[20], 1);
+		return nil, fmt.Errorf("AGY stderr pipe: %w", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[10], 1);if err := cmd.Start(); err != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[21], 1);
+		return nil, fmt.Errorf("AGY gagal dijalankan: %w", err)
+	}
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[11], 1);s := &Session{
+		PID:            cmd.Process.Pid,
+		Model:          model,
+		cmd:            cmd,
+		homeDir:        homeDir,
+		stdin:          stdin,
+		nextID:         1,
+		alive:          true,
+		lastActivity:   time.Now(),
+		supersededIDs:  make(map[uint64]struct{}),
+		retiredToolIDs: make(map[string]struct{}),
+		rpcWaiters:     make(map[uint64]chan rpcResult),
+		waitDone:       make(chan struct{}),
+	}
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[12], 1);go s.drainStderr(stderr)
+	go s.readStdout(stdout)
+	go s.watchExit()
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[13], 1);if err := s.initSession(ctx, model, conversationID); err != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[22], 1);
+		s.Kill()
+		return nil, err
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__14[14], 1);return s, nil
+}
+
+func (s *Session) watchExit() {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__15[0], 2) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__15[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__15[2], 15) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__15[3], 1);
+	s.waitOnce.Do(func() {_cover_atomic_.AddUint32(&goCover_1d1478f36963__15[4], 1);
+		_ = s.cmd.Wait()
+		close(s.waitDone)
+	})
+}
+
+func (s *Session) appendErrBuf(chunk string) {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__16[0], 5) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__16[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__16[2], 16) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__16[3], 1);
+	if chunk == "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__16[6], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__16[4], 1);s.errMu.Lock()
+	if len(s.errBuf) > 8192 {_cover_atomic_.AddUint32(&goCover_1d1478f36963__16[7], 1);
+		s.errBuf = s.errBuf[len(s.errBuf)-4096:]
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__16[5], 1);s.errBuf += chunk
+	s.errMu.Unlock()
+}
+
+func (s *Session) drainStderr(r io.Reader) {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__17[0], 7) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__17[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__17[2], 17) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__17[3], 1);
+	br := bufio.NewReaderSize(r, 64*1024)
+	for {_cover_atomic_.AddUint32(&goCover_1d1478f36963__17[4], 1);
+		raw, exceeded, err := readLineCapped(br, 64*1024)
+		if exceeded {_cover_atomic_.AddUint32(&goCover_1d1478f36963__17[6], 1);
+			s.appendErrBuf("[stderr line truncated]\n")
+		} else{ _cover_atomic_.AddUint32(&goCover_1d1478f36963__17[7], 1);if len(raw) > 0 {_cover_atomic_.AddUint32(&goCover_1d1478f36963__17[8], 1);
+			s.appendErrBuf(string(raw))
+		}}
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__17[5], 1);if err != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__17[9], 1);
+			return
+		}
+	}
+}
+
+func readLineCapped(br *bufio.Reader, maxBytes int) ([]byte, bool, error) {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__18[0], 10) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__18[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__18[2], 18) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__18[3], 1);
+	var buf bytes.Buffer
+	exceeded := false
+	for {_cover_atomic_.AddUint32(&goCover_1d1478f36963__18[4], 1);
+		frag, err := br.ReadSlice('\n')
+		if !exceeded {_cover_atomic_.AddUint32(&goCover_1d1478f36963__18[6], 1);
+			if buf.Len()+len(frag) > maxBytes {_cover_atomic_.AddUint32(&goCover_1d1478f36963__18[7], 1);
+				exceeded = true
+				buf.Reset()
+			} else{ _cover_atomic_.AddUint32(&goCover_1d1478f36963__18[8], 1);if len(frag) > 0 {_cover_atomic_.AddUint32(&goCover_1d1478f36963__18[9], 1);
+				buf.Write(frag)
+			}}
+		}
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__18[5], 1);if err != bufio.ErrBufferFull {_cover_atomic_.AddUint32(&goCover_1d1478f36963__18[10], 1);
+			if exceeded {_cover_atomic_.AddUint32(&goCover_1d1478f36963__18[12], 1);
+				return nil, true, err
+			}
+			_cover_atomic_.AddUint32(&goCover_1d1478f36963__18[11], 1);return buf.Bytes(), false, err
+		}
+	}
+}
+
+// ID returns the negotiated ACP session identifier safely under mutex protection.
+func (s *Session) ID() string {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__19[0], 1) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__19[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__19[2], 19) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__19[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.SessionID
+}
+
+func (s *Session) retireToolIDLocked(tid string) {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__20[0], 5) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__20[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__20[2], 20) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__20[3], 1);
+	if tid == "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__20[6], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__20[4], 1);if len(s.retiredToolIDs) > 512 {_cover_atomic_.AddUint32(&goCover_1d1478f36963__20[7], 1);
+		s.retiredToolIDs = make(map[string]struct{})
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__20[5], 1);s.retiredToolIDs[tid] = struct{}{}
+}
+
+func (s *Session) readStdout(r io.Reader) {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__21[0], 19) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__21[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__21[2], 21) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__21[3], 1);
+	br := bufio.NewReaderSize(r, 64*1024)
+	for {_cover_atomic_.AddUint32(&goCover_1d1478f36963__21[8], 1);
+		raw, exceeded, err := readLineCapped(br, maxStdoutLineBytes)
+		if exceeded {_cover_atomic_.AddUint32(&goCover_1d1478f36963__21[10], 1);
+			log.Printf("acp stdout line exceeded %d bytes; discarded (pid=%d sid=%s)", maxStdoutLineBytes, s.PID, s.ID())
+		} else{ _cover_atomic_.AddUint32(&goCover_1d1478f36963__21[11], 1);if len(raw) > 0 {_cover_atomic_.AddUint32(&goCover_1d1478f36963__21[12], 1);
+			if parsed, ok := ParseLine(string(raw)); ok {_cover_atomic_.AddUint32(&goCover_1d1478f36963__21[13], 1);
+				s.handleParsed(parsed)
+			}
+		}}
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__21[9], 1);if err != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__21[14], 1);
+			break
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__21[4], 1);s.mu.Lock()
+	s.alive = false
+	if s.stdin != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__21[15], 1);
+		_ = s.stdin.Close()
+		s.stdin = nil
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__21[5], 1);for id, wch := range s.rpcWaiters {_cover_atomic_.AddUint32(&goCover_1d1478f36963__21[16], 1);
+		delete(s.rpcWaiters, id)
+		select {
+		case wch <- rpcResult{err: "Koneksi AGY terputus."}:_cover_atomic_.AddUint32(&goCover_1d1478f36963__21[17], 1);
+		default:_cover_atomic_.AddUint32(&goCover_1d1478f36963__21[18], 1);
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__21[6], 1);if s.active != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__21[19], 1);
+		turn := s.active
+		s.active = nil
+		if s.stoppedByUser {_cover_atomic_.AddUint32(&goCover_1d1478f36963__21[20], 1);
+			turn.finish(TurnMsg{Kind: TurnStopped})
+		} else{ _cover_atomic_.AddUint32(&goCover_1d1478f36963__21[21], 1);{
+			turn.finish(TurnMsg{Kind: TurnError, Err: "Koneksi AGY terputus."})
+		}}
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__21[7], 1);s.mu.Unlock()
+}
+
+func (s *Session) replyUnsupported(rawID json.RawMessage, method string) {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__22[0], 5) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__22[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__22[2], 22) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__22[3], 1);
+	log.Printf("acp server request unsupported: method=%s pid=%d sid=%s", method, s.PID, s.ID())
+	payload, err := json.Marshal(map[string]any{
+		"jsonrpc": "2.0",
+		"id":      rawID,
+		"error": map[string]any{
+			"code":    -32601,
+			"message": "Client method not supported",
+		},
+	})
+	if err != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__22[6], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__22[4], 1);payload = append(payload, '\n')
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.alive || s.stdin == nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__22[7], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__22[5], 1);_, _ = s.stdin.Write(payload)
+}
+
+func (s *Session) handleParsed(parsed ParsedLine) {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__23[0], 59) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__23[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__23[2], 23) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__23[3], 1);
+	if parsed.Kind == EventServerRequest {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[6], 1);
+		rawID := append(json.RawMessage(nil), parsed.RawID...)
+		go s.replyUnsupported(rawID, parsed.Method)
+		return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[4], 1);s.mu.Lock()
+	defer s.mu.Unlock()
+	s.lastActivity = time.Now()
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[5], 1);switch parsed.Kind {
+	case EventRPCResponse:_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[7], 1);
+		if wch, ok := s.rpcWaiters[parsed.RPCID]; ok {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[12], 1);
+			delete(s.rpcWaiters, parsed.RPCID)
+			select {
+			case wch <- rpcResult{result: parsed.RPCResult, err: parsed.RPCError}:_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[14], 1);
+			default:_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[15], 1);
+			}
+			_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[13], 1);return
+		}
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[8], 1);if _, superseded := s.supersededIDs[parsed.RPCID]; superseded {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[16], 1);
+			delete(s.supersededIDs, parsed.RPCID)
+			// All notifications emitted before the superseded turn completed belong
+			// to the old turn; discard buffered pre-barrier chunks/progress and retire their toolCallIds.
+			_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[17], 1);if len(s.supersededIDs) == 0 && s.active != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[19], 1);
+				for _, tid := range s.active.preToolIDs {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[21], 1);
+					s.retireToolIDLocked(tid)
+				}
+				_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[20], 1);s.active.preDeltas = nil
+				s.active.preProgress = nil
+				s.active.preToolIDs = nil
+			}
+			_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[18], 1);return
+		}
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[9], 1);if s.active != nil && s.active.rpcID == parsed.RPCID {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[22], 1);
+			turn := s.active
+			s.active = nil
+			// Clear any stale superseded IDs <= this completed turn so lost RPC responses
+			// can never keep preProgress buffering wedged on future turns.
+			_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[23], 1);for sid := range s.supersededIDs {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[28], 1);
+				if sid <= parsed.RPCID {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[29], 1);
+					delete(s.supersededIDs, sid)
+				}
+			}
+			// Fallback if an out-of-order RPC server replied to the new turn before closing the superseded one.
+			_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[24], 1);if len(turn.preProgress) > 0 {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[30], 1);
+				for _, pm := range turn.preProgress {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[32], 1);
+					select {
+					case turn.progressCh <- pm:_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[33], 1);
+					default:_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[34], 1);
+					}
+				}
+				_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[31], 1);turn.preProgress = nil
+			}
+			_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[25], 1);turn.preToolIDs = nil
+			if len(turn.preDeltas) > 0 {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[35], 1);
+				var combined strings.Builder
+				for _, d := range turn.preDeltas {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[37], 1);
+					combined.WriteString(d)
+				}
+				_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[36], 1);combined.WriteString(turn.response.String())
+				turn.response.Reset()
+				turn.response.WriteString(combined.String())
+				turn.preDeltas = nil
+			}
+
+			_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[26], 1);stopReason, _ := parsed.RPCResult["stopReason"].(string)
+			var msg TurnMsg
+			switch {
+			case s.stoppedByUser:_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[38], 1);
+				msg = TurnMsg{Kind: TurnStopped, StopReason: stopReason}
+			case parsed.RPCError != "":_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[39], 1);
+				msg = TurnMsg{Kind: TurnError, StopReason: stopReason, Err: "AGY gagal: " + RedactSensitive(parsed.RPCError)}
+			case stopReason == "cancelled":_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[40], 1);
+				msg = TurnMsg{Kind: TurnError, StopReason: stopReason, Err: "AGY dihentikan."}
+			default:_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[41], 1);
+				msg = TurnMsg{Kind: TurnDone, StopReason: stopReason, Response: turn.response.String()}
+			}
+			_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[27], 1);turn.finish(msg)
+		}
+
+	case EventProgress:_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[10], 1);
+		if s.active != nil && !s.active.finished {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[42], 1);
+			if parsed.ToolCallID != "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[47], 1);
+				if _, retired := s.retiredToolIDs[parsed.ToolCallID]; retired {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[48], 1);
+					return
+				}
+			}
+			_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[43], 1);tmsg := TurnMsg{
+				Kind:     TurnProgress,
+				ItemKind: parsed.ItemKind,
+				State:    parsed.State,
+				Name:     parsed.Name,
+				Detail:   parsed.Detail,
+				Text:     parsed.Text,
+			}
+			_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[44], 1);if len(s.supersededIDs) > 0 {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[49], 1);
+				if parsed.ToolCallID != "" && len(s.active.preToolIDs) < 256 {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[52], 1);
+					s.active.preToolIDs = append(s.active.preToolIDs, parsed.ToolCallID)
+				}
+				_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[50], 1);if len(s.active.preProgress) < 64 {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[53], 1);
+					s.active.preProgress = append(s.active.preProgress, tmsg)
+				}
+				_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[51], 1);return
+			}
+			_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[45], 1);if parsed.ToolCallID != "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[54], 1);
+				if s.active.toolCallIDs == nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[56], 1);
+					s.active.toolCallIDs = make(map[string]struct{})
+				}
+				_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[55], 1);s.active.toolCallIDs[parsed.ToolCallID] = struct{}{}
+			}
+			_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[46], 1);select {
+			case s.active.progressCh <- tmsg:_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[57], 1);
+			default:_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[58], 1);
+			}
+		}
+
+	case EventDelta:_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[11], 1);
+		// Accumulate full response directly; never flood progressCh with deltas.
+		if s.active != nil && !s.active.finished {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[59], 1);
+			if len(s.supersededIDs) > 0 {_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[61], 1);
+				s.active.preDeltas = append(s.active.preDeltas, parsed.DeltaText)
+				return
+			}
+			_cover_atomic_.AddUint32(&goCover_1d1478f36963__23[60], 1);s.active.response.WriteString(parsed.DeltaText)
+		}
+	}
+}
+
+func (s *Session) rpc(ctx context.Context, method string, params map[string]any, timeout time.Duration) (map[string]any, error) {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__24[0], 18) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__24[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__24[2], 24) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__24[3], 1);
+	if ctx == nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__24[11], 1);
+		ctx = context.Background()
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__24[4], 1);if err := ctx.Err(); err != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__24[12], 1);
+		return nil, err
+	}
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__24[5], 1);s.mu.Lock()
+	if !s.alive || s.stdin == nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__24[13], 1);
+		s.mu.Unlock()
+		return nil, errors.New("Stream AGY tidak aktif.")
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__24[6], 1);id := s.nextID
+	s.nextID++
+	wch := make(chan rpcResult, 1)
+	s.rpcWaiters[id] = wch
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__24[7], 1);payload, err := json.Marshal(map[string]any{
+		"jsonrpc": "2.0",
+		"id":      id,
+		"method":  method,
+		"params":  params,
+	})
+	if err != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__24[14], 1);
+		delete(s.rpcWaiters, id)
+		s.mu.Unlock()
+		return nil, err
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__24[8], 1);payload = append(payload, '\n')
+	if _, err := s.stdin.Write(payload); err != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__24[15], 1);
+		delete(s.rpcWaiters, id)
+		s.alive = false
+		_ = s.stdin.Close()
+		s.stdin = nil
+		s.mu.Unlock()
+		return nil, fmt.Errorf("Gagal menulis ke ACP (%s): %w", method, err)
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__24[9], 1);s.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__24[10], 1);timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case res := <-wch:_cover_atomic_.AddUint32(&goCover_1d1478f36963__24[16], 1);
+		if res.err != "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__24[20], 1);
+			return nil, errors.New(res.err)
+		}
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__24[17], 1);return res.result, nil
+	case <-ctx.Done():_cover_atomic_.AddUint32(&goCover_1d1478f36963__24[18], 1);
+		s.mu.Lock()
+		delete(s.rpcWaiters, id)
+		s.mu.Unlock()
+		return nil, ctx.Err()
+	case <-timer.C:_cover_atomic_.AddUint32(&goCover_1d1478f36963__24[19], 1);
+		s.mu.Lock()
+		delete(s.rpcWaiters, id)
+		s.mu.Unlock()
+		return nil, fmt.Errorf("Timeout ACP %s.", method)
+	}
+}
+
+func (s *Session) initSession(ctx context.Context, model, conversationID string) error {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__25[0], 24) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__25[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__25[2], 25) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__25[3], 1);
+	if _, err := s.rpc(ctx, "initialize", map[string]any{
+		"protocolVersion":    1,
+		"clientCapabilities": map[string]any{},
+	}, 20*time.Second); err != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[11], 1);
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[13], 1);
+			return err
+		}
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[12], 1);return errors.New(RedactSensitive(err.Error()))
+	}
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[4], 1);var res map[string]any
+	var err error
+	if conversationID != "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[14], 1);
+		res, err = s.rpc(ctx, "session/resume", map[string]any{
+			"sessionId":  conversationID,
+			"cwd":        s.homeDir,
+			"mcpServers": []any{},
+		}, 20*time.Second)
+	} else{ _cover_atomic_.AddUint32(&goCover_1d1478f36963__25[15], 1);{
+		res, err = s.rpc(ctx, "session/new", map[string]any{
+			"cwd":        s.homeDir,
+			"mcpServers": []any{},
+		}, 20*time.Second)
+	}}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[5], 1);if err != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[16], 1);
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[19], 1);
+			return err
+		}
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[17], 1);if conversationID != "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[20], 1);
+			return fmt.Errorf("Gagal resume sesi %s (%s). Ketik /agy new untuk buat sesi baru.", conversationID, RedactSensitive(err.Error()))
+		}
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[18], 1);return errors.New(RedactSensitive(err.Error()))
+	}
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[6], 1);sid, _ := res["sessionId"].(string)
+	if sid == "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[21], 1);
+		sid = conversationID
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[7], 1);if sid == "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[22], 1);
+		return errors.New("Output ACP tidak memiliki sessionId.")
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[8], 1);s.mu.Lock()
+	s.SessionID = sid
+	s.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[9], 1);if model != "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[23], 1);
+		if _, err := s.rpc(ctx, "session/set_model", map[string]any{
+			"sessionId": sid,
+			"modelId":   model,
+		}, 15*time.Second); err != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[24], 1);
+			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[26], 1);
+				return err
+			}
+			_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[25], 1);return fmt.Errorf("Gagal menyetel model %s (%s). Gunakan /agy model default atau /agy model list.", model, RedactSensitive(err.Error()))
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__25[10], 1);return nil
+}
+
+// IsAlive reports whether the ACP process and stdio stream are still running.
+func (s *Session) IsAlive() bool {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__26[0], 5) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__26[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__26[2], 26) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__26[3], 1);
+	s.mu.Lock()
+	alive := s.alive
+	s.mu.Unlock()
+	if !alive {_cover_atomic_.AddUint32(&goCover_1d1478f36963__26[5], 1);
+		return false
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__26[4], 1);select {
+	case <-s.waitDone:_cover_atomic_.AddUint32(&goCover_1d1478f36963__26[6], 1);
+		return false
+	default:_cover_atomic_.AddUint32(&goCover_1d1478f36963__26[7], 1);
+		return true
+	}
+}
+
+// HasActiveTurn reports whether a prompt turn is currently in flight.
+func (s *Session) HasActiveTurn() bool {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__27[0], 1) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__27[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__27[2], 27) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__27[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.active != nil
+}
+
+// IdleDuration returns how long the session has had no activity.
+func (s *Session) IdleDuration() time.Duration {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__28[0], 3) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__28[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__28[2], 28) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__28[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.lastActivity.IsZero() {_cover_atomic_.AddUint32(&goCover_1d1478f36963__28[5], 1);
+		return 0
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__28[4], 1);return time.Since(s.lastActivity)
+}
+
+// TouchActivity refreshes lastActivity when a warm session is acquired for a turn.
+func (s *Session) TouchActivity() {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__29[0], 1) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__29[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__29[2], 29) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__29[3], 1);
+	s.mu.Lock()
+	s.lastActivity = time.Now()
+	s.mu.Unlock()
+}
+
+// StartOrSteerPrompt sends `session/prompt`. If a turn is already active,
+// the previous turn is cleanly marked superseded and notified with TurnSteered.
+func (s *Session) StartOrSteerPrompt(prompt string, turnSeq uint64) (TurnHandle, bool, error) {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__30[0], 13) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__30[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__30[2], 30) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__30[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__30[4], 1);if !s.alive || s.stdin == nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__30[10], 1);
+		return TurnHandle{}, false, errors.New("Stream AGY sudah berakhir.")
+	}
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__30[5], 1);rpcID := s.nextID
+	s.nextID++
+	payload, err := json.Marshal(map[string]any{
+		"jsonrpc": "2.0",
+		"id":      rpcID,
+		"method":  "session/prompt",
+		"params": map[string]any{
+			"sessionId": s.SessionID,
+			"prompt":    []map[string]string{{"type": "text", "text": prompt}},
+		},
+	})
+	if err != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__30[11], 1);
+		return TurnHandle{}, false, err
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__30[6], 1);payload = append(payload, '\n')
+	if _, err := s.stdin.Write(payload); err != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__30[12], 1);
+		s.alive = false
+		_ = s.stdin.Close()
+		s.stdin = nil
+		return TurnHandle{}, false, errors.New("Gagal mengirim prompt ke stream AGY.")
+	}
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__30[7], 1);steered := false
+	if s.active != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__30[13], 1);
+		old := s.active
+		for tid := range old.toolCallIDs {_cover_atomic_.AddUint32(&goCover_1d1478f36963__30[15], 1);
+			s.retireToolIDLocked(tid)
+		}
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__30[14], 1);s.supersededIDs[old.rpcID] = struct{}{}
+		old.finish(TurnMsg{Kind: TurnSteered})
+		steered = true
+	}
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__30[8], 1);progressCh := make(chan TurnMsg, 256)
+	doneCh := make(chan TurnMsg, 1)
+	s.active = &activeTurn{
+		rpcID:       rpcID,
+		turnSeq:     turnSeq,
+		progressCh:  progressCh,
+		doneCh:      doneCh,
+		toolCallIDs: make(map[string]struct{}),
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__30[9], 1);s.lastActivity = time.Now()
+	return TurnHandle{Progress: progressCh, Done: doneCh}, steered, nil
+}
+
+// StopByUser marks the session as explicitly cancelled by `/agy stop`,
+// sends `session/cancel`, and terminates the process group without emitting
+// a spurious "Koneksi AGY terputus" error to the active turn.
+func (s *Session) StopByUser() {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__31[0], 1) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__31[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__31[2], 31) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__31[3], 1);
+	s.mu.Lock()
+	s.stoppedByUser = true
+	s.mu.Unlock()
+	s.CancelBestEffort()
+	s.Kill()
+}
+
+// CancelBestEffort sends `session/cancel` as an ACP JSON-RPC notification without blocking.
+func (s *Session) CancelBestEffort() {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__32[0], 4) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__32[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__32[2], 32) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__32[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.alive || s.stdin == nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__32[5], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__32[4], 1);payload, err := json.Marshal(map[string]any{
+		"jsonrpc": "2.0",
+		"method":  "session/cancel",
+		"params":  map[string]any{"sessionId": s.SessionID},
+	})
+	if err == nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__32[6], 1);
+		_, _ = s.stdin.Write(append(payload, '\n'))
+	}
+}
+
+// Kill terminates the entire AGY process group and waits briefly for cleanup.
+func (s *Session) Kill() {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__33[0], 8) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__33[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__33[2], 33) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__33[3], 1);
+	s.mu.Lock()
+	s.alive = false
+	if s.stdin != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__33[7], 1);
+		_ = s.stdin.Close()
+		s.stdin = nil
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__33[4], 1);s.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__33[5], 1);if s.PID > 0 {_cover_atomic_.AddUint32(&goCover_1d1478f36963__33[8], 1);
+		_ = syscall.Kill(-s.PID, syscall.SIGKILL)
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__33[6], 1);select {
+	case <-s.waitDone:_cover_atomic_.AddUint32(&goCover_1d1478f36963__33[9], 1);
+	case <-time.After(2 * time.Second):_cover_atomic_.AddUint32(&goCover_1d1478f36963__33[10], 1);
+	}
+}
+
+// ErrTail returns the redacted tail (last 160 runes) of stderr for error diagnostics.
+func (s *Session) ErrTail() string {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__34[0], 5) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__34[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__34[2], 34) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__34[3], 1);
+	s.errMu.Lock()
+	defer s.errMu.Unlock()
+	t := strings.TrimSpace(s.errBuf)
+	if t == "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__34[6], 1);
+		return ""
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__34[4], 1);runes := []rune(t)
+	if len(runes) > 160 {_cover_atomic_.AddUint32(&goCover_1d1478f36963__34[7], 1);
+		t = string(runes[len(runes)-160:])
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__34[5], 1);return RedactSensitive(t)
+}
+
+var _ = _cover_atomic_.LoadUint32

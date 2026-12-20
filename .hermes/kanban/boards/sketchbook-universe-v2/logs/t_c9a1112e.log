@@ -1,0 +1,150 @@
+  ┊ review diff
+a//tmp/capture_direct_levels.mjs → b//tmp/capture_direct_levels.mjs
+@@ -0,0 +1,11 @@
++import { chromium } from "playwright-core";
++const browser = await chromium.launch({ executablePath: "/home/agentops/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome", args: ["--no-sandbox"] });
++for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
++  const page = await browser.newPage({ viewport });
++  await page.goto("http://localhost:3000/levels");
++  await page.waitForTimeout(1200);
++  console.log(JSON.stringify({ viewport, text: await page.locator("body").innerText(), ribbons: await page.locator(".ribbon-slot").count() }));
++  await page.screenshot({ path: `/tmp/t_c9a1112e-${viewport.width}.png` });
++  await page.close();
++}
++await browser.close();
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/level-ribbon-bookmark.css → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/level-ribbon-bookmark.css
+@@ -5,18 +5,28 @@
+    Levels 2 & 3: Rolled-up papercraft scroll cylinder with suspended padlock.
+    ========================================================================= */
+ 
+-/* Screen Level Entry Open Stage — Ribbons Hang Flush at Top (Y = 0) */
+-#screen-level-entry {
+-  position: relative;
++/* /levels owns the viewport; neutralize legacy author-shell spacing. */
++#screen-level-entry,
++.onboarding-app #screens #screen-level-entry {
++  position: relative;
++  display: block;
+   width: 100%;
++  min-height: 100vh;
+   margin: 0;
+-  padding-top: 24px !important;
+-  padding-bottom: 60px !important;
+-  display: flex;
+-  flex-direction: column;
+-  align-items: center;
+-  box-sizing: border-box;
+-}
++  padding: 0 !important;
++  box-sizing: border-box;
++}
++
++.onboarding-app #screens {
++  min-height: 100vh;
++}
++
++.level-ribbon-page {
++  min-height: 100vh;
++  box-sizing: border-box;
++}
++
++.level-ribbon-shelf { perspective: 900px; }
+ 
+ /* Eliminate obsolete hero header spacing */
+ .level-entry-hero {
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/level/LevelRibbonBookmark.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/level/LevelRibbonBookmark.tsx
+@@ -177,7 +177,7 @@
+           <linearGradient id="gGrey" x1="0" y1="0" x2=".55" y2="1"><stop offset="0" stopColor="#d6d0c6"/><stop offset=".55" stopColor="#b3ada2"/><stop offset="1" stopColor="#918b80"/></linearGradient>
+         </defs>
+       </svg>
+-      <div ref={shelfRef} className="ribbon-shelf ribbon-rack level-list level-ribbons-container" role="group" aria-label="Daftar level" data-testid="level-list">
++      <div ref={shelfRef} className="ribbon-shelf ribbon-rack level-list level-ribbons-container level-ribbon-shelf" role="group" aria-label="Daftar level" data-testid="level-list">
+         {levels.map((level, index) => {
+           const locked = index !== 0;
+           const { width, height } = typeof window === "undefined" ? { width: WIDTH, height: HEIGHT } : dimensions();
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+Height still only 820 total, shelf520. Why doesn't `min-height:100vh` on `#screen-level-entry` yield
+ at least viewport577? It does (820>577). Content inside `.level-ribbon-page` = 6
+4 margin + 520 + heading... `.level-ribbon-page` `min-height:100vh` = 577 but content
+ is 756 so it should be 756 + top = 21+756=777. But computed 820-86=734? Wait 820.
+4375 - 85.875 = 734.5625. Page height 756 > that! Child overflows parent? entry content
+ = h1 hidden (0?) + page (756) = 756, so85.875+756=841.875 bottom, top=21.4375, height
+ should be 820.44 exactly = 756 + ? 85.875-21.4375=64.4375 (h1 margin?? hidden h1 has height
+ 43 earlier? no, with display block, h1 has default margins? hidden class sets clip
+ but height 43? Earlier h1 rect 43h).64.4 = h1 (43) + margins? so page top = 64.43
+75 below entry top.
+
+Why h1 43px? `.visually-hidden` likely uses width/height 1? But earlier h1 rect 3
+37x43. So hidden h1 still occupies 43px +21px margin = 64. Why entry y=21? Because
+ main #screens has margin/padding 21.4? `#screens` computed padding 0 earlier but maybe
+ `.app-header` height? entry y=21.4375 means main content begins below21px — maybe #
+screen-level-entry `border-top`? no. h1 offset21? main y=21.4375 earlier (in the script
+ with manual style), but first console showed main y=0, h1 y=45. Now main y=21.4375
+ — weird, main y changes? maybe CSS animation? Actually main rect y=21 now because
+ browser window scrolled? No, main y should0. getBoundingClientRect includes scroll?
+ y21.4 means main has margin-top 21.4? Hmm.
+
+Root issue: visual viewport in this browser seems weird: innerHeight 577. But task
+ requires screenshots desktop/mobile at /levels. The screenshot itself shows ribbons clipped by
+ viewport, but scrolling reveals heading? Vision says heading visible, ribbons clipped bottom
+ (that's inherent: 520+ content doesn't fit 577 viewport; page needs scroll). Prototype
+ has body overflow hidden on desktop (fit) but on shorter screens would clip. Screenshot at 1
+280x800 typical would fit (shelf 64+520+64+128=776 <800). Our viewport is 577 so clipped
+. Use proper Playwright screenshots with 1280x800 and 390x844 as task asks.
+
+Let's write a proper capture script inside implementation/scripts using local playwright-core,
+ run with cwd=implementation (script in /tmp failed module resolution because /tmp has
+ no node_modules). Put script in implementation/scripts/_capture_ribbon.mjs. Then
+ kill dev server? Use port 3100.Height still only 820 total, shelf520. Why doesn't `min-height:100vh` on `#screen-level-entry` yield at least viewport577? It does (820>577). Content inside `.level-ribbon-page` = 64 margin + 520 + heading... `.level-ribbon-page` `min-height:100vh` = 577 but content is 756 so it should be 756 + top = 21+756=777. But computed 820-86=734? Wait 820.4375 - 85.875 = 734.5625. Page height 756 > that! Child overflows parent? entry content = h1 hidden (0?) + page (756) = 756, so85.875+756=841.875 bottom, top=21.4375, height should be 820.44 exactly = 756 + ? 85.875-21.4375=64.4375 (h1 margin?? hidden h1 has height 43 earlier? no, with display block, h1 has default margins? hidden class sets clip but height 43? Earlier h1 rect 43h).64.4 = h1 (43) + margins? so page top = 64.4375 below entry top.
+
+Why h1 43px? `.visually-hidden` likely uses width/height 1? But earlier h1 rect 337x43. So hidden h1 still occupies 43px +21px margin = 64. Why entry y=21? Because main #screens has margin/padding 21.4? `#screens` computed padding 0 earlier but maybe `.app-header` height? entry y=21.4375 means main content begins below21px — maybe #screen-level-entry `border-top`? no. h1 offset21? main y=21.4375 earlier (in the script with manual style), but first console showed main y=0, h1 y=45. Now main y=21.4375 — weird, main y changes? maybe CSS animation? Actually main rect y=21 now because browser window scrolled? No, main y should0. getBoundingClientRect includes scroll? y21.4 means main has margin-top 21.4? Hmm.
+
+Root issue: visual viewport in this browser seems weird: innerHeight 577. But task requires screenshots desktop/mobile at /levels. The screenshot itself shows ribbons clipped by viewport, but scrolling reveals heading? Vision says heading visible, ribbons clipped bottom (that's inherent: 520+ content doesn't fit 577 viewport; page needs scroll). Prototype has body overflow hidden on desktop (fit) but on shorter screens would clip. Screenshot at 1280x800 typical would fit (shelf 64+520+64+128=776 <800). Our viewport is 577 so clipped. Use proper Playwright screenshots with 1280x800 and 390x844 as task asks.
+
+Let's write a proper capture script inside implementation/scripts using local playwright-core, run with cwd=implementation (script in /tmp failed module resolution because /tmp has no node_modules). Put script in implementation/scripts/_capture_ribbon.mjs. Then kill dev server? Use port 3100.
+  ┊ review diff
+a/scripts/_capture_ribbons_t_c9a1112e.mjs → b/scripts/_capture_ribbons_t_c9a1112e.mjs
+@@ -0,0 +1,30 @@
++import { chromium } from "playwright-core";
++import path from "node:path";
++import fs from "node:fs";
++
++const CHROME = "/home/agentops/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome";
++const BASE = process.env.BASE ?? "http://localhost:3100";
++const OUT = process.env.OUT ?? "/srv/sketchbook/Sketchbook-Universe-v2/.ops/results/t_c9a1112e/screenshots";
++fs.mkdirSync(OUT, { recursive: true });
++
++const browser = await chromium.launch({
++  executablePath: CHROME,
++  args: ["--no-sandbox", "--disable-setuid-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
++});
++
++for (const vp of [{ name: "desktop-1280x800", width: 1280, height: 800 }, { name: "mobile-390x844", width: 390, height: 844 }]) {
++  const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
++  await page.goto(`${BASE}/levels`, { waitUntil: "networkidle" });
++  await page.locator('[data-testid="level-card-1"]').waitFor({ state: "visible", timeout: 10000 });
++  await page.waitForTimeout(800);
++  const file = path.join(OUT, `levels-${vp.name}.png`);
++  await page.screenshot({ path: file, fullPage: false });
++  const metrics = await page.evaluate(() => {
++    const r = (s) => document.querySelector(s)?.getBoundingClientRect().toJSON();
++    return { entry: r("#screen-level-entry"), shelf: r(".ribbon-shelf"), heading: r(".ribbon-heading"), scrollH: document.documentElement.scrollHeight, inner: [innerWidth, innerHeight] };
++  });
++  console.log(vp.name, JSON.stringify(metrics));
++  await page.close();
++}
++await browser.close();
++console.log("saved ->", OUT);
+  ⟳ compacting context…
+
+session_id: 20261013_130343_5e0e8d
+Task `t_c9a1112e` sudah berstatus `done`. Port UI pita dan fix viewport terverifikasi: typecheck, 101 tes, build, dan `git diff --check` lulus.
+
+Screenshot /levels:
+- Desktop: `/srv/sketchbook/Sketchbook-Universe-v2/.ops/results/t_c9a1112e/screenshots/levels-desktop-1280x800.png`
+- Mobile: `/srv/sketchbook/Sketchbook-Universe-v2/.ops/results/t_c9a1112e/screenshots/levels-mobile-390x844.png`
+
+Catatan verifikasi sudah ditambahkan ke kartu. `kanban_complete` ditolak karena task sudah terminal; status tetap `done`.

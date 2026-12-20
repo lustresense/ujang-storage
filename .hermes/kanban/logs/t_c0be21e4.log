@@ -1,0 +1,1181 @@
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+Examining the current workspace, the task focuses on incorporating review feedback related to authentication. The core actions involve implementing Origin/CSRF token validation across various pre-authentication and authentication flows, including negative tests. It will also involve verifying the security and integrity of the authentication store.
+
+
+Examining the current workspace, the task focuses on incorporating review feedback related to authentication. The core actions involve implementing Origin/CSRF token validation across various pre-authentication and authentication flows, including negative tests. It will also involve verifying the security and integrity of the authentication store.
+
+
+Review findings from a previous task require implementation in the current worktree. The task involves securing pre-authentication endpoints and validating the integrity of the authentication store. This involves adding checks for origin and CSRF tokens, including negative test cases, and ensuring authentication data's ownership, mode, schema, version, and format.
+
+
+Initial focus is on integrating code from the parent implementation task (`t_fe655b5d`) into the current workspace (`t_c0be21e4`). The question of where to commit changes arises, given both task contexts. The code integration strategy is now between copying the relevant code (e.g., `tools/kanban-dashboard`) or syncing them, which is a key decision to avoid inconsistencies. Also, need to confirm the instructions from the review card (`t_70856399`) and its dependency on the completion of the current task.
+
+
+Review findings from a previous task require implementation in the current worktree. The task involves securing pre-authentication endpoints and validating the integrity of the authentication store. This involves adding checks for origin and CSRF tokens, including negative test cases, and ensuring authentication data's ownership, mode, schema, version, and format.
+
+
+Initial focus is on integrating code from the parent implementation task (`t_fe655b5d`) into the current workspace (`t_c0be21e4`). The question of where to commit changes arises, given both task contexts. The code integration strategy is now between copying the relevant code (e.g., `tools/kanban-dashboard`) or syncing them, which is a key decision to avoid inconsistencies. Also, need to confirm the instructions from the review card (`t_70856399`) and its dependency on the completion of the current task.
+
+
+Baseline tests confirm the system's core functionality. Reviewing the findings reveals a critical unverified rollout gate. The system's loopback binding, combined with the potential for reverse proxy misuse, creates a vulnerability that necessitates disabling public first-run setup until external access controls and validation are implemented.
+
+
+Explicit policy mandates non-deployment; public exposure is forbidden until validation. CSRF checks are optional and must be enforced on setup, login and logout by requiring same-origin and a valid token, failing closed when absent.
+
+Authentication store integrity is not enforced; strict validation of schema, ownership, mode, and cryptographic parameters is needed before deriving credentials. Unbounded brute-force throttle state poses a risk; a cleanup mechanism or cap is required to manage state.
+
+
+Baseline tests confirm the system's core functionality. Reviewing the findings reveals a critical unverified rollout gate. The system's loopback binding, combined with the potential for reverse proxy misuse, creates a vulnerability that necessitates disabling public first-run setup until external access controls and validation are implemented.
+
+
+Explicit policy mandates non-deployment; public exposure is forbidden until validation. CSRF checks are optional and must be enforced on setup, login and logout by requiring same-origin and a valid token, failing closed when absent.
+
+Authentication store integrity is not enforced; strict validation of schema, ownership, mode, and cryptographic parameters is needed before deriving credentials. Unbounded brute-force throttle state poses a risk; a cleanup mechanism or cap is required to manage state.
+
+
+The application already attempts to send CSRF tokens on setup, login, and logout. The CSRF check appears optional, as the `validate_origin()` function accepts missing origins and the API endpoints only validate the token if a session and token are both present. This indicates a potential vulnerability.
+
+
+`validate_origin` needs to be corrected to reject missing `Origin` headers for state-changing requests because browsers *always* send this header for `POST` requests.  Changing the logic to `return False` when the `Origin` header is absent is required. This closes the potential vulnerability regarding CSRF protections. Negative integration tests must be written to verify this new behavior and ensure failing as expected when the `Origin` header is missing.
+
+
+Analyzing the `validate_origin` function's logic, it checks the `Origin` header's structure and compares it against the `Host` header if present. The function permits loopback addresses and allows the origin if they match. The existing logic lacks a crucial check for the *absence* of the `Origin` header.
+
+The `validate_origin` method must be revised to reject missing origin headers to prevent CSRF vulnerabilities. The logic now must return `False` if no `Origin` header is included, ensuring that requests without an explicit origin are blocked. The change is being implemented to address a security flaw, strengthening the application's CSRF protections.
+
+
+Analyzing the code, if the `Origin` header is absent, the server currently returns a 403 Forbidden error, which is correct. This addresses the initial concern about `validate_origin` allowing missing origins. The existing CSRF token validation on setup, login, and logout still requires review.
+
+
+The `GET /api/auth/status` endpoint provides the CSRF token. It creates a pre-authenticated session if one doesn't exist, setting a session cookie and including the CSRF token in the response's JSON body. This pre-authenticated session is then used for subsequent state-changing requests, along with the CSRF token in the `X-CSRF-Token` header.
+
+
+Analyzing code snippets, the CSRF token check is bypassed if either the session or the `X-CSRF-Token` header is missing. This vulnerability impacts setup, login, and logout functionalities. The application requires robust validation across all state-changing requests, which includes the setup, login and logout API endpoints.
+
+Implementing a fail-closed approach, any missing session or `X-CSRF-Token` header, or an invalid token, must result in a 403 Forbidden error. Ensuring a valid `Origin` header further enhances security. The current code needs modification across these endpoints to address the bypass vulnerabilities.
+
+
+A single CSRF check can be implemented at the beginning of the `_handle_auth_post` method. This check will determine both origin validity and the presence and validity of the CSRF token. The method will retrieve the session and the CSRF token from the headers for validation.
+
+The `setup` process correctly establishes a session and provides a CSRF token through a `GET` request. The login functionality also relies on an existing session and CSRF token for validation, as observed with `setup`.
+
+
+The application already attempts to send CSRF tokens on setup, login, and logout. The CSRF check appears optional, as the `validate_origin()` function accepts missing origins and the API endpoints only validate the token if a session and token are both present. This indicates a potential vulnerability.
+
+
+`validate_origin` needs to be corrected to reject missing `Origin` headers for state-changing requests because browsers *always* send this header for `POST` requests.  Changing the logic to `return False` when the `Origin` header is absent is required. This closes the potential vulnerability regarding CSRF protections. Negative integration tests must be written to verify this new behavior and ensure failing as expected when the `Origin` header is missing.
+
+
+Analyzing the `validate_origin` function's logic, it checks the `Origin` header's structure and compares it against the `Host` header if present. The function permits loopback addresses and allows the origin if they match. The existing logic lacks a crucial check for the *absence* of the `Origin` header.
+
+The `validate_origin` method must be revised to reject missing origin headers to prevent CSRF vulnerabilities. The logic now must return `False` if no `Origin` header is included, ensuring that requests without an explicit origin are blocked. The change is being implemented to address a security flaw, strengthening the application's CSRF protections.
+
+
+Analyzing the code, if the `Origin` header is absent, the server currently returns a 403 Forbidden error, which is correct. This addresses the initial concern about `validate_origin` allowing missing origins. The existing CSRF token validation on setup, login, and logout still requires review.
+
+
+The `GET /api/auth/status` endpoint provides the CSRF token. It creates a pre-authenticated session if one doesn't exist, setting a session cookie and including the CSRF token in the response's JSON body. This pre-authenticated session is then used for subsequent state-changing requests, along with the CSRF token in the `X-CSRF-Token` header.
+
+
+Analyzing code snippets, the CSRF token check is bypassed if either the session or the `X-CSRF-Token` header is missing. This vulnerability impacts setup, login, and logout functionalities. The application requires robust validation across all state-changing requests, which includes the setup, login and logout API endpoints.
+
+Implementing a fail-closed approach, any missing session or `X-CSRF-Token` header, or an invalid token, must result in a 403 Forbidden error. Ensuring a valid `Origin` header further enhances security. The current code needs modification across these endpoints to address the bypass vulnerabilities.
+
+
+A single CSRF check can be implemented at the beginning of the `_handle_auth_post` method. This check will determine both origin validity and the presence and validity of the CSRF token. The method will retrieve the session and the CSRF token from the headers for validation.
+
+The `setup` process correctly establishes a session and provides a CSRF token through a `GET` request. The login functionality also relies on an existing session and CSRF token for validation, as observed with `setup`.
+
+
+The CSRF token was retrieved in a prior request, but the subsequent request function didn't utilize the `Set-Cookie` header received. The server returned `Set-Cookie` in the `extra_headers` during a status check, yet the function did not forward the cookie in the subsequent authentication POST request. This oversight likely caused the authentication failure.
+
+
+The CSRF token was retrieved in a prior request, but the subsequent request function didn't utilize the `Set-Cookie` header received. The server returned `Set-Cookie` in the `extra_headers` during a status check, yet the function did not forward the cookie in the subsequent authentication POST request. This oversight likely caused the authentication failure.
+
+
+Previous tests likely bypassed CSRF protection because the server only enforced it when both session and X-CSRF were present, which was not the case in those tests. Further investigation revealed that the origin validation function was returning true when there was no origin header. This indicates a potential vulnerability. It's important to understand the behavior of `validate_origin` with a missing `origin_header`.
+
+
+The auth store integrity check appears inadequate because it validates only the JSON structure and KDF name, omitting crucial cryptographic checks on parameters, encoding, and length. This incomplete validation creates the risk of accepting malformed or tampered authentication data. The missing verification of ownership, file mode, and version further compounds these integrity concerns.
+
+
+Verification is needed to ensure the local store isn't tampered with, preventing excessive resource usage or exceptions during password verification. Schema validation, strict parameter bounds for key derivation, and tests for corrupt or insecure stores must be added. The file's ownership and mode require validation on POSIX systems: confirming the owner and permissions prevent group or world accessibility for the authentication store, reducing vulnerability.
+
+
+File mode and ownership must be validated using `stat`, and failing if the file isn't a regular file. Now, verifying the JSON structure and each field is needed.
+
+The store's version, KDF, and parameters must be checked. Crucially, the key derivation function parameters must have strict bounds to prevent denial-of-service attacks. The `n` parameter for scrypt must be a power of 2 to ensure secure key derivation.
+
+
+Now focusing on implementing strict parameter validation for the key derivation function to mitigate potential attacks. Parameter `n` will require validation to ensure it is a power of 2 within defined bounds. Other parameters like `r`, `p`, `maxmem`, and `dklen` also require verification against specified minimum and maximum values.
+
+Next, the "salt" and "hash" fields within the authentication store must be carefully examined. "Salt" must be checked for proper hex encoding and correct length (32 hex characters). The "hash" field also needs hex validation and length verification based on the `dklen` parameter. The presence and type of "created_at" also require validation.
+
+Finally, the password derivation must be performed within a robust error handling block. This approach provides a safety net against exceptions caused by invalid parameters or data, thus ensuring the integrity of the password verification process.
+
+
+A comprehensive test suite must be created that checks for all forms of authentication store corruption or insecurity. These tests will cover scenarios like invalid JSON, incorrect file permissions and ownership, unsupported versions and KDFs, and out-of-bounds key derivation parameters. Any detected corruption will trigger a controlled error response. An infinite, unbounded brute force throttle state represents a denial of service risk.
+
+
+The `LoginRateLimiter` class potentially suffers from unbounded memory growth due to stale entries in its internal dictionaries. An attacker can exploit this. To mitigate, a `max_entries` limit and pruning logic are required.
+
+Pruning should involve filtering failure timestamps, removing keys with no recent failures and expired lockouts, and evicting oldest keys if `max_entries` is exceeded after pruning. The prune function must be invoked periodically or on key events to prevent stale data.
+
+
+Previous tests likely bypassed CSRF protection because the server only enforced it when both session and X-CSRF were present, which was not the case in those tests. Further investigation revealed that the origin validation function was returning true when there was no origin header. This indicates a potential vulnerability. It's important to understand the behavior of `validate_origin` with a missing `origin_header`.
+
+
+The auth store integrity check appears inadequate because it validates only the JSON structure and KDF name, omitting crucial cryptographic checks on parameters, encoding, and length. This incomplete validation creates the risk of accepting malformed or tampered authentication data. The missing verification of ownership, file mode, and version further compounds these integrity concerns.
+
+
+Verification is needed to ensure the local store isn't tampered with, preventing excessive resource usage or exceptions during password verification. Schema validation, strict parameter bounds for key derivation, and tests for corrupt or insecure stores must be added. The file's ownership and mode require validation on POSIX systems: confirming the owner and permissions prevent group or world accessibility for the authentication store, reducing vulnerability.
+
+
+File mode and ownership must be validated using `stat`, and failing if the file isn't a regular file. Now, verifying the JSON structure and each field is needed.
+
+The store's version, KDF, and parameters must be checked. Crucially, the key derivation function parameters must have strict bounds to prevent denial-of-service attacks. The `n` parameter for scrypt must be a power of 2 to ensure secure key derivation.
+
+
+Now focusing on implementing strict parameter validation for the key derivation function to mitigate potential attacks. Parameter `n` will require validation to ensure it is a power of 2 within defined bounds. Other parameters like `r`, `p`, `maxmem`, and `dklen` also require verification against specified minimum and maximum values.
+
+Next, the "salt" and "hash" fields within the authentication store must be carefully examined. "Salt" must be checked for proper hex encoding and correct length (32 hex characters). The "hash" field also needs hex validation and length verification based on the `dklen` parameter. The presence and type of "created_at" also require validation.
+
+Finally, the password derivation must be performed within a robust error handling block. This approach provides a safety net against exceptions caused by invalid parameters or data, thus ensuring the integrity of the password verification process.
+
+
+A comprehensive test suite must be created that checks for all forms of authentication store corruption or insecurity. These tests will cover scenarios like invalid JSON, incorrect file permissions and ownership, unsupported versions and KDFs, and out-of-bounds key derivation parameters. Any detected corruption will trigger a controlled error response. An infinite, unbounded brute force throttle state represents a denial of service risk.
+
+
+The `LoginRateLimiter` class potentially suffers from unbounded memory growth due to stale entries in its internal dictionaries. An attacker can exploit this. To mitigate, a `max_entries` limit and pruning logic are required.
+
+Pruning should involve filtering failure timestamps, removing keys with no recent failures and expired lockouts, and evicting oldest keys if `max_entries` is exceeded after pruning. The prune function must be invoked periodically or on key events to prevent stale data.
+
+
+Initial focus is on the `auth.py` file, specifically the `_read_store()` method within the `AuthStore` class. This suggests a security-related change, likely involving file access and permissions checks to enhance the integrity of the authentication data. The aim is to ensure only authorized processes can access and modify the authentication store.
+
+
+The code first verifies the existence and type of the authentication store file. Next, it performs OS-specific permission and ownership checks to ensure the file is secure. Finally, the code attempts to parse the file content as JSON, raising an error if parsing fails or the root element isn't a dictionary, indicating potential corruption.
+
+
+The code validates the structure of the authentication data, ensuring required keys are present, and the version is supported. It checks the Key Derivation Function (KDF) is the expected type and then validates the KDF parameters. Specifically, it ensures the parameters are integers and that all the expected parameters are provided.
+
+Further analysis is needed to determine the specific bounds enforced on the KDF parameters. It's likely these bounds are to prevent denial-of-service or weak password derivations, requiring review of the bound constraints next.
+
+
+The code now explicitly enforces bounds on KDF parameters: `n`, `r`, `p`, `maxmem`, and `dklen`. These limits likely aim to control resource consumption and mitigate potential attacks. The checks on `n` confirm it's a power of 2 within a specific range, possibly for cryptographic algorithm constraints.
+
+Further, the code validates the 'salt' and 'hash' values. The salt must be a valid hex string of a certain length, and the hash must be a hex string whose length matches the expected derived key length (`dklen`). This validation ensures the integrity and format of the stored authentication data.
+
+
+The `verify_password` function reads and processes the authentication data, retrieving salt, stored hash, and KDF parameters for key derivation. An attempt is made to derive the key using `scrypt`, and any failure during derivation is raised as a `CorruptStoreError`. The derived key is then compared to the stored hash using `hmac.compare_digest`.
+
+The `LoginRateLimiter` class implements rate-limiting. It stores login failure counts per-IP address and provides parameters for controlling the maximum failures, lockout time, maximum entries, and a time-to-live for failures. The current state suggests potential unbounded growth of this rate-limiting data structure, which needs further examination.
+
+
+The `_prune_locked` method manages the `LoginRateLimiter`'s internal data structures. It removes expired failure records and lockouts based on configured TTLs and time thresholds. Moreover, it enforces a maximum entry limit on these structures to prevent unbounded growth.
+
+
+The `check_allowed` method determines if a request is rate-limited, taking into account current time and any active lockouts. The `record_failure` method updates the failure counters, and applies lockouts if the maximum number of failures is reached within the TTL. The method also prunes expired entries.
+
+The `record_success` method removes the failure record associated with a key upon a successful login, resetting its rate-limiting state. The `_prune_locked` method now includes logic to evict the oldest entries to manage the size of the rate-limiting structures when the maximum entry limit is reached.
+
+
+The rate limiter uses TTLs, maximum entry limits, and explicit pruning to control the growth of failure and lockout records, preventing unbounded memory usage. The data structures are also thread-safe, protecting against concurrent access issues.
+
+Now, analyzing the `validate_origin` function. It seems to validate the `Origin` header to prevent CSRF. The function will now explicitly require an `Origin` header and ensure it is present, properly formed, and trusted.
+
+
+The `validate_origin` function now performs netloc comparisons, checking the `Host` header against the expected origin to prevent Cross-Site Request Forgery (CSRF) attacks. It handles cases where the host and port match exactly, along with default port equivalence for HTTP/HTTPS. Loopback addresses are also explicitly allowed when the `Host` header matches. If no origin header is provided, the function returns False, likely to deny the request.
+
+
+For the `/api/auth/setup` endpoint, origin and CSRF are verified, with password validation (length and confirmation). It handles setup completion, and store corruption cases, and rotates the session on success.
+
+The `/api/auth/login` endpoint validates origin, CSRF, and applies rate limiting. Password verification includes checks for no configuration, store corruption, and invalid passwords, updating the rate limiter. On success, the session is rotated.
+
+
+Initial focus is on the `auth.py` file, specifically the `_read_store()` method within the `AuthStore` class. This suggests a security-related change, likely involving file access and permissions checks to enhance the integrity of the authentication data. The aim is to ensure only authorized processes can access and modify the authentication store.
+
+
+The code first verifies the existence and type of the authentication store file. Next, it performs OS-specific permission and ownership checks to ensure the file is secure. Finally, the code attempts to parse the file content as JSON, raising an error if parsing fails or the root element isn't a dictionary, indicating potential corruption.
+
+
+The code validates the structure of the authentication data, ensuring required keys are present, and the version is supported. It checks the Key Derivation Function (KDF) is the expected type and then validates the KDF parameters. Specifically, it ensures the parameters are integers and that all the expected parameters are provided.
+
+Further analysis is needed to determine the specific bounds enforced on the KDF parameters. It's likely these bounds are to prevent denial-of-service or weak password derivations, requiring review of the bound constraints next.
+
+
+The code now explicitly enforces bounds on KDF parameters: `n`, `r`, `p`, `maxmem`, and `dklen`. These limits likely aim to control resource consumption and mitigate potential attacks. The checks on `n` confirm it's a power of 2 within a specific range, possibly for cryptographic algorithm constraints.
+
+Further, the code validates the 'salt' and 'hash' values. The salt must be a valid hex string of a certain length, and the hash must be a hex string whose length matches the expected derived key length (`dklen`). This validation ensures the integrity and format of the stored authentication data.
+
+
+The `verify_password` function reads and processes the authentication data, retrieving salt, stored hash, and KDF parameters for key derivation. An attempt is made to derive the key using `scrypt`, and any failure during derivation is raised as a `CorruptStoreError`. The derived key is then compared to the stored hash using `hmac.compare_digest`.
+
+The `LoginRateLimiter` class implements rate-limiting. It stores login failure counts per-IP address and provides parameters for controlling the maximum failures, lockout time, maximum entries, and a time-to-live for failures. The current state suggests potential unbounded growth of this rate-limiting data structure, which needs further examination.
+
+
+The `_prune_locked` method manages the `LoginRateLimiter`'s internal data structures. It removes expired failure records and lockouts based on configured TTLs and time thresholds. Moreover, it enforces a maximum entry limit on these structures to prevent unbounded growth.
+
+
+The `check_allowed` method determines if a request is rate-limited, taking into account current time and any active lockouts. The `record_failure` method updates the failure counters, and applies lockouts if the maximum number of failures is reached within the TTL. The method also prunes expired entries.
+
+The `record_success` method removes the failure record associated with a key upon a successful login, resetting its rate-limiting state. The `_prune_locked` method now includes logic to evict the oldest entries to manage the size of the rate-limiting structures when the maximum entry limit is reached.
+
+
+The rate limiter uses TTLs, maximum entry limits, and explicit pruning to control the growth of failure and lockout records, preventing unbounded memory usage. The data structures are also thread-safe, protecting against concurrent access issues.
+
+Now, analyzing the `validate_origin` function. It seems to validate the `Origin` header to prevent CSRF. The function will now explicitly require an `Origin` header and ensure it is present, properly formed, and trusted.
+
+
+The `validate_origin` function now performs netloc comparisons, checking the `Host` header against the expected origin to prevent Cross-Site Request Forgery (CSRF) attacks. It handles cases where the host and port match exactly, along with default port equivalence for HTTP/HTTPS. Loopback addresses are also explicitly allowed when the `Host` header matches. If no origin header is provided, the function returns False, likely to deny the request.
+
+
+For the `/api/auth/setup` endpoint, origin and CSRF are verified, with password validation (length and confirmation). It handles setup completion, and store corruption cases, and rotates the session on success.
+
+The `/api/auth/login` endpoint validates origin, CSRF, and applies rate limiting. Password verification includes checks for no configuration, store corruption, and invalid passwords, updating the rate limiter. On success, the session is rotated.
+
+
+Confirmed `_send_file` can include extra headers, which is useful. Analyzing the authentication status endpoint, if no active session exists, a pre-authentication session is created to provide CSRF protection. This session is then linked to the response via a "Set-Cookie" header.
+
+
+Confirmed `_send_file` can include extra headers, which is useful. Analyzing the authentication status endpoint, if no active session exists, a pre-authentication session is created to provide CSRF protection. This session is then linked to the response via a "Set-Cookie" header.
+
+
+The tests verify that bearer token API calls, specifically `/api/boards`, do not set cookies, which aligns with expected security practices. Considering the existing security header tests on root `/`, `/api/boards`, and `/static/style.css`, it is crucial to avoid setting cookies on these calls. A strategy emerges: ensure `GET /` doesn't emit a `Set-Cookie` unless `/api/auth/status` is specifically called, as this is the designated pre-authentication endpoint for issuing the CSRF token.
+
+
+The tests verify that bearer token API calls, specifically `/api/boards`, do not set cookies, which aligns with expected security practices. Considering the existing security header tests on root `/`, `/api/boards`, and `/static/style.css`, it is crucial to avoid setting cookies on these calls. A strategy emerges: ensure `GET /` doesn't emit a `Set-Cookie` unless `/api/auth/status` is specifically called, as this is the designated pre-authentication endpoint for issuing the CSRF token.
+
+
+Analyzing how to obtain pre-authentication session data, specifically the cookie and CSRF token, for authentication-related tests. The approach involves making a request to an authentication status endpoint. Extracting the cookie and CSRF token from the response headers and body, respectively.
+
+
+Analyzing how to obtain pre-authentication session data, specifically the cookie and CSRF token, for authentication-related tests. The approach involves making a request to an authentication status endpoint. Extracting the cookie and CSRF token from the response headers and body, respectively.
+
+
+Additional tests for the authentication module unit are needed. One test will involve creating a file with insecure permissions and confirming that attempts to read the store raise a `CorruptStoreError`. Another test will focus on validating that an unsupported store version (e.g., 2 or "1") also correctly results in `CorruptStoreError`. A final test should handle unsupported key derivation functions.
+
+
+Further unit tests are necessary. A test will verify that attempting to create a store with a non-supported key derivation function raises `CorruptStoreError`. Additional tests must cover out-of-bounds KDF parameters, salt/hash format and length validation, and rate limiter pruning with capacity bounding. Integration tests must validate Cross-Site Request Forgery (CSRF) protection on setup, login, and logout, specifically testing negative cases.
+
+
+Additional tests for the authentication module unit are needed. One test will involve creating a file with insecure permissions and confirming that attempts to read the store raise a `CorruptStoreError`. Another test will focus on validating that an unsupported store version (e.g., 2 or "1") also correctly results in `CorruptStoreError`. A final test should handle unsupported key derivation functions.
+
+
+Further unit tests are necessary. A test will verify that attempting to create a store with a non-supported key derivation function raises `CorruptStoreError`. Additional tests must cover out-of-bounds KDF parameters, salt/hash format and length validation, and rate limiter pruning with capacity bounding. Integration tests must validate Cross-Site Request Forgery (CSRF) protection on setup, login, and logout, specifically testing negative cases.
+
+
+The test case reveals missing CSRF tokens in the failing requests; this is a critical detail. A missing token should trigger a 403 Forbidden error if checked *before* attempting to read the store. It's essential to determine the precise execution order of operations within the authentication handler to understand why a 500 error occurs instead of the expected 403. The first step involves an origin check.
+
+
+The initial hypothesis is the test requires a pre-authenticated session to reach the corrupted store logic. The authentication flow dictates that without a valid session, the requests won't even reach the store interaction. A pre-existing session must be created *before* corrupting the store for the test to succeed in isolating the store corruption. Retrieving a valid session and CSRF token via `/api/auth/status` *before* the corruption is key.
+
+
+Testing `/api/auth/setup` and `/api/auth/login` after obtaining a session, alongside verifying `/api/auth/status` behavior when the store is corrupt, confirms the correct approach. The front-end CSRF check prevents database interaction with missing tokens, acting as a defense layer. Focusing on the file containing the store read operation is necessary for validation of the data structure.
+
+The file validation involves checks on file metadata, version, KDF, and parameters used to derive encryption keys. Metadata validation includes checks for a regular file, appropriate permissions, and ownership. The parameters validation looks at the constraints for each integer, verifying they fall within acceptable ranges to prevent misuse.
+
+
+Reviewing the parameter validation, the password verification uses validated parameters, guarding against derivation errors via a specific exception. Origin validation is performed, allowing only matching hostnames or loopback addresses.
+
+The authentication handler enforces CSRF protection and origin validation, crucial for preventing unauthorized access to state-changing endpoints. Rate limiting is present, with a mechanism to prune stale entries. The server's architecture is designed for loopback-only access.
+
+
+External authorization policies and IP allowlists are separately validated, contributing another layer of security. Constant-time CSRF verification, along with strict origin checks, guards all authentication endpoints. Integrity verification encompasses store mode, version checks, scrypt parameters, and salt/hash length validation.
+
+Updated integration tests include valid pre-auth session and CSRF token usage, and comprehensive negative CSRF tests (missing/invalid origin, missing/invalid CSRF token, and missing session cookie). Unit tests validate secure store modes and handling of corruption cases due to invalid parameters. Rate limiter behavior and origin validation are thoroughly tested.
+
+
+The test case reveals missing CSRF tokens in the failing requests; this is a critical detail. A missing token should trigger a 403 Forbidden error if checked *before* attempting to read the store. It's essential to determine the precise execution order of operations within the authentication handler to understand why a 500 error occurs instead of the expected 403. The first step involves an origin check.
+
+
+The initial hypothesis is the test requires a pre-authenticated session to reach the corrupted store logic. The authentication flow dictates that without a valid session, the requests won't even reach the store interaction. A pre-existing session must be created *before* corrupting the store for the test to succeed in isolating the store corruption. Retrieving a valid session and CSRF token via `/api/auth/status` *before* the corruption is key.
+
+
+Testing `/api/auth/setup` and `/api/auth/login` after obtaining a session, alongside verifying `/api/auth/status` behavior when the store is corrupt, confirms the correct approach. The front-end CSRF check prevents database interaction with missing tokens, acting as a defense layer. Focusing on the file containing the store read operation is necessary for validation of the data structure.
+
+The file validation involves checks on file metadata, version, KDF, and parameters used to derive encryption keys. Metadata validation includes checks for a regular file, appropriate permissions, and ownership. The parameters validation looks at the constraints for each integer, verifying they fall within acceptable ranges to prevent misuse.
+
+
+Reviewing the parameter validation, the password verification uses validated parameters, guarding against derivation errors via a specific exception. Origin validation is performed, allowing only matching hostnames or loopback addresses.
+
+The authentication handler enforces CSRF protection and origin validation, crucial for preventing unauthorized access to state-changing endpoints. Rate limiting is present, with a mechanism to prune stale entries. The server's architecture is designed for loopback-only access.
+
+
+External authorization policies and IP allowlists are separately validated, contributing another layer of security. Constant-time CSRF verification, along with strict origin checks, guards all authentication endpoints. Integrity verification encompasses store mode, version checks, scrypt parameters, and salt/hash length validation.
+
+Updated integration tests include valid pre-auth session and CSRF token usage, and comprehensive negative CSRF tests (missing/invalid origin, missing/invalid CSRF token, and missing session cookie). Unit tests validate secure store modes and handling of corruption cases due to invalid parameters. Rate limiter behavior and origin validation are thoroughly tested.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/auth.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/auth.py
+@@ -53,13 +53,37 @@
+     def is_configured(self) -> bool:
+         if not os.path.exists(self.store_path):
+             return False
+-        # If file exists, ensure it is readable and not corrupt
++        # If file exists, ensure it is readable, secure, and not corrupt
+         self._read_store()
+         return True
+ 
+     def _read_store(self) -> dict:
+         if not os.path.exists(self.store_path):
+             raise FileNotFoundError("Auth store file not found")
++
++        # 1. File mode & ownership verification (where applicable on POSIX)
++        try:
++            st = os.stat(self.store_path)
++        except OSError as e:
++            raise CorruptStoreError(f"Cannot stat auth store: {e}") from e
++
++        if not stat.S_ISREG(st.st_mode):
++            raise CorruptStoreError("Auth store must be a regular file")
++
++        if os.name == "posix":
++            # Must not be accessible by group or others (only user permissions allowed: max 0o600 / 0o700)
++            if (st.st_mode & 0o077) != 0:
++                raise CorruptStoreError(
++                    f"Insecure auth store file permissions {oct(st.st_mode & 0o777)}: "
++                    "file must not be group or world readable/writable"
++                )
++            # Ownership check: must be owned by current process UID
++            if hasattr(os, "getuid") and st.st_uid != os.getuid():
++                raise CorruptStoreError(
++                    f"Insecure auth store file ownership (UID {st.st_uid} != current UID {os.getuid()})"
++                )
++
++        # 2. JSON parsing
+         try:
+             with open(self.store_path, "r", encoding="utf-8") as f:
+                 content = f.read()
+@@ -70,12 +94,75 @@
+         if not isinstance(data, dict):
+             raise CorruptStoreError("Auth store data root is not a dictionary")
+ 
++        # 3. Schema & version validation
+         required_keys = {"version", "kdf", "params", "salt", "hash"}
+         if not required_keys.issubset(data.keys()):
+-            raise CorruptStoreError("Auth store missing required cryptographic keys")
++            raise CorruptStoreError(f"Auth store missing required keys: {required_keys - set(data.keys())}")
++
++        version = data.get("version")
++        if not isinstance(version, int) or isinstance(version, bool) or version != 1:
++            raise CorruptStoreError(f"Unsupported or invalid auth store version: {version}")
+ 
+         if data.get("kdf") != "scrypt":
+             raise CorruptStoreError(f"Unsupported KDF: {data.get('kdf')}")
++
++        # 4. Strict bounded KDF parameters validation
++        params = data.get("params")
++        if not isinstance(params, dict):
++            raise CorruptStoreError("KDF params must be a dictionary")
++
++        required_params = {"n", "r", "p", "maxmem", "dklen"}
++        if not required_params.issubset(params.keys()):
++            raise CorruptStoreError(f"KDF params missing required keys: {required_params - set(params.keys())}")
++
++        for param_key in required_params:
++            val = params.get(param_key)
++            if not isinstance(val, int) or isinstance(val, bool):
++                raise CorruptStoreError(f"KDF parameter '{param_key}' must be an integer, got {type(val).__name__}")
++
++        n = params["n"]
++        r = params["r"]
++        p = params["p"]
++        maxmem = params["maxmem"]
++        dklen = params["dklen"]
++
++        # Strict bounds to prevent CPU/memory exhaustion and malformed derivation
++        if n < 1024 or n > 65536 or (n & (n - 1)) != 0:
++            raise CorruptStoreError(f"KDF parameter 'n' out of bounds or not a power of 2: {n}")
+… omitted 37 diff line(s) across 1 additional file(s)/section(s)
+Focusing on `verify_password`, ensure the use of validated parameters from a prior function call and implement error handling for potential scrypt key derivation failures. For `LoginRateLimiter`, introduce new parameters that constrain the number of entries and define a failure time-to-live.
+
+
+Focusing on `verify_password`, ensure the use of validated parameters from a prior function call and implement error handling for potential scrypt key derivation failures. For `LoginRateLimiter`, introduce new parameters that constrain the number of entries and define a failure time-to-live.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/auth.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/auth.py
+@@ -241,17 +241,20 @@
+ 
+         salt = bytes.fromhex(data["salt"])
+         stored_hash = data["hash"]
+-        params = data.get("params", SCRYPT_PARAMS)
+-
+-        derived = hashlib.scrypt(
+-            password.encode("utf-8"),
+-            salt=salt,
+-            n=params.get("n", 16384),
+-            r=params.get("r", 8),
+-            p=params.get("p", 1),
+-            maxmem=params.get("maxmem", 33554432),
+-            dklen=params.get("dklen", 32),
+-        )
++        params = data["params"]
++
++        try:
++            derived = hashlib.scrypt(
++                password.encode("utf-8"),
++                salt=salt,
++                n=params["n"],
++                r=params["r"],
++                p=params["p"],
++                maxmem=params["maxmem"],
++                dklen=params["dklen"],
++            )
++        except Exception as e:
++            raise CorruptStoreError(f"Failed to derive scrypt key: {e}") from e
+ 
+         return hmac.compare_digest(derived.hex(), stored_hash)
+ 
+@@ -304,16 +307,60 @@
+ 
+ 
+ class LoginRateLimiter:
+-    def __init__(self, max_failures: int = 5, lockout_seconds: int = 30):
++    def __init__(
++        self,
++        max_failures: int = 5,
++        lockout_seconds: int = 30,
++        max_entries: int = 1000,
++        failure_ttl: int = 300,
++    ):
+         self.max_failures = max_failures
+         self.lockout_seconds = lockout_seconds
++        self.max_entries = max_entries
++        self.failure_ttl = failure_ttl
+         self._failures: Dict[str, list] = {}  # key -> list of failure timestamps
+         self._lockout_until: Dict[str, float] = {}
++        self._last_active: Dict[str, float] = {}
+         self._lock = threading.Lock()
++
++    def _prune_locked(self, now: float) -> None:
++        """Prunes expired failure records, expired lockouts, and enforces max_entries capacity."""
++        all_keys = set(self._failures.keys()) | set(self._lockout_until.keys()) | set(self._last_active.keys())
++        stale_keys = []
++        for key in all_keys:
++            timestamps = self._failures.get(key, [])
++            filtered_ts = [t for t in timestamps if now - t < self.failure_ttl]
++            if filtered_ts:
++                self._failures[key] = filtered_ts
++            else:
++                self._failures.pop(key, None)
++
++            lockout_time = self._lockout_until.get(key, 0)
++            if now >= lockout_time:
++                self._lockout_until.pop(key, None)
++
++            if key not in self._failures and key not in self._lockout_until:
++                stale_keys.append(key)
++
++        for key in stale_keys:
++            self._last_active.pop(key, None)
++
++        remaining_keys = set(self._failures.keys()) | set(self._lockout_until.keys())
++        if len(remaining_keys) > self.max_entries:
++            sorted_by_activity = sorted(
++                remaining_keys,
+… omitted 93 diff line(s) across 1 additional file(s)/section(s)
+CSRF origin verification is the first step in handling authentication POST requests. The agent retrieves the `Origin` and `Host` headers to validate the request source. If origin validation fails, the agent immediately rejects the request with a "Forbidden" error.
+
+
+CSRF origin verification is the first step in handling authentication POST requests. The agent retrieves the `Origin` and `Host` headers to validate the request source. If origin validation fails, the agent immediately rejects the request with a "Forbidden" error.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/server.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/server.py
+@@ -282,15 +282,17 @@
+             return self._send_error_json(HTTPStatus.INTERNAL_SERVER_ERROR, "Internal server error")
+ 
+     def _handle_auth_post(self, path: str):
+-        # 1. CSRF Origin verification
++        # 1. CSRF Origin verification (fail-closed if missing or invalid)
+         origin = self.headers.get("Origin")
+         host = self.headers.get("Host")
+         if not validate_origin(origin, host):
+-            return self._send_error_json(HTTPStatus.FORBIDDEN, "Forbidden: Invalid request origin")
+-
+-        # 2. Existing session & CSRF token from headers
++            return self._send_error_json(HTTPStatus.FORBIDDEN, "Forbidden: Invalid or missing request origin")
++
++        # 2. Existing session & CSRF token from headers (mandatory for all state-changing auth endpoints)
+         session = self._get_active_session()
+         x_csrf = self.headers.get("X-CSRF-Token")
++        if not session or not x_csrf or not hmac.compare_digest(x_csrf, session.csrf_token):
++            return self._send_error_json(HTTPStatus.FORBIDDEN, "Forbidden: Missing or invalid CSRF token")
+ 
+         # 3. Read request body safely
+         content_length_str = self.headers.get("Content-Length", "0")
+@@ -311,10 +313,6 @@
+                 return self._send_error_json(HTTPStatus.BAD_REQUEST, "Invalid JSON body")
+ 
+         if path == "/api/auth/setup":
+-            if session and x_csrf:
+-                if not hmac.compare_digest(x_csrf, session.csrf_token):
+-                    return self._send_error_json(HTTPStatus.FORBIDDEN, "Forbidden: Invalid CSRF token")
+-
+             password = data.get("password", "")
+             confirm_password = data.get("confirm_password", "")
+             if not isinstance(password, str) or not isinstance(confirm_password, str):
+@@ -336,8 +334,7 @@
+             except CorruptStoreError as e:
+                 return self._send_error_json(HTTPStatus.INTERNAL_SERVER_ERROR, f"Error: {e}")
+ 
+-            old_session_id = session.session_id if session else None
+-            new_session = self.server.session_manager.rotate_session(old_session_id, authenticated=True)
++            new_session = self.server.session_manager.rotate_session(session.session_id, authenticated=True)
+             set_cookie = make_session_cookie(new_session.session_id, is_secure=self._is_secure())
+             return self._send_json(
+                 HTTPStatus.OK,
+@@ -352,10 +349,6 @@
+                     HTTPStatus.TOO_MANY_REQUESTS,
+                     "Too many failed login attempts. Please wait before retrying.",
+                 )
+-
+-            if session and x_csrf:
+-                if not hmac.compare_digest(x_csrf, session.csrf_token):
+-                    return self._send_error_json(HTTPStatus.FORBIDDEN, "Forbidden: Invalid CSRF token")
+ 
+             password = data.get("password", "")
+             if not isinstance(password, str):
+@@ -376,8 +369,7 @@
+                 return self._send_error_json(HTTPStatus.UNAUTHORIZED, "Invalid password")
+ 
+             self.server.rate_limiter.record_success(client_ip)
+-            old_session_id = session.session_id if session else None
+-            new_session = self.server.session_manager.rotate_session(old_session_id, authenticated=True)
++            new_session = self.server.session_manager.rotate_session(session.session_id, authenticated=True)
+             set_cookie = make_session_cookie(new_session.session_id, is_secure=self._is_secure())
+             return self._send_json(
+                 HTTPStatus.OK,
+@@ -386,11 +378,7 @@
+             )
+ 
+         if path == "/api/auth/logout":
+-            if session:
+-                if x_csrf and not hmac.compare_digest(x_csrf, session.csrf_token):
+-                    return self._send_error_json(HTTPStatus.FORBIDDEN, "Forbidden: Invalid CSRF token")
+-                self.server.session_manager.destroy_session(session.session_id)
+-
++            self.server.session_manager.destroy_session(session.session_id)
+             clear_cookie = make_clear_cookie(is_secure=self._is_secure())
+             return self._send_json(
+                 HTTPStatus.OK,
+The `test_auth.py` file requires examination, specifically the `_get_preauth_session` helper within `TestAuthServerIntegration`. This helper retrieves authentication status. It obtains the CSRF token and the Set-Cookie header. This process requires further investigation for necessary updates.
+
+
+The `_get_preauth_session` helper consistently retrieves the CSRF token and cookie across multiple test cases, indicating a core authentication mechanism. These values are then passed in headers and as cookies, used for various authentication flows and state management in the tests. The logout scenario suggests authenticated sessions have distinct CSRF tokens and cookies.
+
+
+The current test focuses on behavior after store corruption, verifying closed-loop error handling using pre-authentication data.  New test cases will address CSRF validation across setup, login, and logout, including invalid origins, missing/invalid tokens, and missing cookies.
+
+Further unit tests are necessary for verifying the robustness of the authentication module regarding secure store handling. These tests will cover insecure file permissions, invalid data formats, unsupported KDF algorithms, missing configuration keys, and out-of-bounds KDF parameters for a more comprehensive security posture.
+
+
+The `test_auth.py` file requires examination, specifically the `_get_preauth_session` helper within `TestAuthServerIntegration`. This helper retrieves authentication status. It obtains the CSRF token and the Set-Cookie header. This process requires further investigation for necessary updates.
+
+
+The `_get_preauth_session` helper consistently retrieves the CSRF token and cookie across multiple test cases, indicating a core authentication mechanism. These values are then passed in headers and as cookies, used for various authentication flows and state management in the tests. The logout scenario suggests authenticated sessions have distinct CSRF tokens and cookies.
+
+
+The current test focuses on behavior after store corruption, verifying closed-loop error handling using pre-authentication data.  New test cases will address CSRF validation across setup, login, and logout, including invalid origins, missing/invalid tokens, and missing cookies.
+
+Further unit tests are necessary for verifying the robustness of the authentication module regarding secure store handling. These tests will cover insecure file permissions, invalid data formats, unsupported KDF algorithms, missing configuration keys, and out-of-bounds KDF parameters for a more comprehensive security posture.
+
+
+The goal is to implement a pre-authenticated session retrieval within the authentication test suite. This involves making a raw request to retrieve authentication status, then extracting the CSRF token and session cookie from the response. The `_get_preauth_session` method is being created to encapsulate this process.
+
+
+Focusing on `TestAuthModuleUnit`, the plan is to verify the authentication store's robustness. This involves testing how the system handles corrupted store data, insecure file permissions, and invalid schema versions. These tests will use deliberately malformed data to ensure the store behaves correctly under error conditions.
+
+Specifically, I'll check how the system reacts to JSON corruption, insecure file permissions (e.g., world-readable), and missing keys in the store's data structure. The expectation is the system should fail closed, preventing unauthorized access or data corruption. The tests will utilize `assert_raises` with `CorruptStoreError` for verification.
+
+
+Testing begins by checking the expected behavior with an insecure file permission setup (world-readable) to confirm that access is denied, raising a `CorruptStoreError`. Then, tests proceed with deliberately corrupted data. Unsupported schema versions and KDF algorithms are introduced into the store to ensure these cases also throw the expected error.
+
+A crucial check involves validating that KDF (Key Derivation Function) parameters are strictly bounded. This is done by testing a variety of 'bad' parameter configurations including out-of-bounds `n`, `r`, and `p` values to verify proper validation against dangerous parameters. This prevents the system from using parameters that could lead to vulnerabilities. The test cases include scenarios where `n` is not a power of 2, as this is a specific requirement for the underlying KDF.
+
+
+Now, I'm constructing test cases to ensure the KDF parameter validation rejects various malformed inputs: specifically, checking that invalid `p`, small/large `maxmem`, invalid `dklen`, and out-of-bounds `n`, `r`, `p` cause the store to report a corruption error.  The goal is to prevent the usage of these invalid KDF parameters. Invalid salt and hash formats (not hex) will also be validated, ensuring an appropriate `CorruptStoreError` is raised in these scenarios as well.
+
+
+Now I'm writing specific tests to confirm that the authentication store rejects corrupted data. This includes tests for invalid hash lengths within the store's data structure, ensuring a `CorruptStoreError` is raised in these scenarios, and that the tests correctly detect invalid hash formats.
+
+The `LoginRateLimiter` class is now being examined. The aim is to verify that the limiter enforces both an upper bound on entries and stale failure pruning. The test case will add more failures than the defined maximum, then advance time and prune stale entries, to ensure correct bounding and expiration.
+
+
+Now examining the tests for the login rate limiter, the focus is on verifying failure pruning after a timeout. The test confirms that after the defined time, the limiter correctly removes old failures, ensuring the limit is not persistently exceeded.
+
+The `validate_origin` function's tests cover strict origin validation. They confirm that missing origins, "evil" origins (e.g., those attempting to bypass security checks), and valid origins are all correctly handled, ensuring only allowed origins are permitted.
+
+Finally, the `TestAuthServerIntegration` tests' execution sequence is being analyzed. The tests cover a full setup flow, including pre-setup status checks, API access blocking, initial setup with password setting, and verification of setup endpoint disabling.
+
+
+The goal is to implement a pre-authenticated session retrieval within the authentication test suite. This involves making a raw request to retrieve authentication status, then extracting the CSRF token and session cookie from the response. The `_get_preauth_session` method is being created to encapsulate this process.
+
+
+Focusing on `TestAuthModuleUnit`, the plan is to verify the authentication store's robustness. This involves testing how the system handles corrupted store data, insecure file permissions, and invalid schema versions. These tests will use deliberately malformed data to ensure the store behaves correctly under error conditions.
+
+Specifically, I'll check how the system reacts to JSON corruption, insecure file permissions (e.g., world-readable), and missing keys in the store's data structure. The expectation is the system should fail closed, preventing unauthorized access or data corruption. The tests will utilize `assert_raises` with `CorruptStoreError` for verification.
+
+
+Testing begins by checking the expected behavior with an insecure file permission setup (world-readable) to confirm that access is denied, raising a `CorruptStoreError`. Then, tests proceed with deliberately corrupted data. Unsupported schema versions and KDF algorithms are introduced into the store to ensure these cases also throw the expected error.
+
+A crucial check involves validating that KDF (Key Derivation Function) parameters are strictly bounded. This is done by testing a variety of 'bad' parameter configurations including out-of-bounds `n`, `r`, and `p` values to verify proper validation against dangerous parameters. This prevents the system from using parameters that could lead to vulnerabilities. The test cases include scenarios where `n` is not a power of 2, as this is a specific requirement for the underlying KDF.
+
+
+Now, I'm constructing test cases to ensure the KDF parameter validation rejects various malformed inputs: specifically, checking that invalid `p`, small/large `maxmem`, invalid `dklen`, and out-of-bounds `n`, `r`, `p` cause the store to report a corruption error.  The goal is to prevent the usage of these invalid KDF parameters. Invalid salt and hash formats (not hex) will also be validated, ensuring an appropriate `CorruptStoreError` is raised in these scenarios as well.
+
+
+Now I'm writing specific tests to confirm that the authentication store rejects corrupted data. This includes tests for invalid hash lengths within the store's data structure, ensuring a `CorruptStoreError` is raised in these scenarios, and that the tests correctly detect invalid hash formats.
+
+The `LoginRateLimiter` class is now being examined. The aim is to verify that the limiter enforces both an upper bound on entries and stale failure pruning. The test case will add more failures than the defined maximum, then advance time and prune stale entries, to ensure correct bounding and expiration.
+
+
+Now examining the tests for the login rate limiter, the focus is on verifying failure pruning after a timeout. The test confirms that after the defined time, the limiter correctly removes old failures, ensuring the limit is not persistently exceeded.
+
+The `validate_origin` function's tests cover strict origin validation. They confirm that missing origins, "evil" origins (e.g., those attempting to bypass security checks), and valid origins are all correctly handled, ensuring only allowed origins are permitted.
+
+Finally, the `TestAuthServerIntegration` tests' execution sequence is being analyzed. The tests cover a full setup flow, including pre-setup status checks, API access blocking, initial setup with password setting, and verification of setup endpoint disabling.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/tests/test_auth.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/tests/test_auth.py
+@@ -109,6 +109,125 @@
+ 
+         with self.assertRaises(CorruptStoreError):
+             self.auth_store.setup_password("new-password")
++
++    def test_insecure_permissions_rejected(self):
++        self.auth_store.setup_password("valid-password-123")
++        if os.name == "posix":
++            # Set group/world readable
++            os.chmod(self.store_path, 0o644)
++            with self.assertRaises(CorruptStoreError):
++                self.auth_store.is_configured()
++            with self.assertRaises(CorruptStoreError):
++                self.auth_store.verify_password("valid-password-123")
++
++    def test_invalid_store_schema_and_version(self):
++        # Missing keys
++        with open(self.store_path, "w", encoding="utf-8") as f:
++            json.dump({"version": 1}, f)
++        if os.name == "posix":
++            os.chmod(self.store_path, 0o600)
++        with self.assertRaises(CorruptStoreError):
++            self.auth_store.is_configured()
++
++        # Unsupported version
++        with open(self.store_path, "w", encoding="utf-8") as f:
++            json.dump({
++                "version": 2,
++                "kdf": "scrypt",
++                "params": SCRYPT_PARAMS,
++                "salt": "a" * 32,
++                "hash": "b" * 64,
++            }, f)
++        if os.name == "posix":
++            os.chmod(self.store_path, 0o600)
++        with self.assertRaises(CorruptStoreError):
++            self.auth_store.is_configured()
++
++        # Unsupported KDF
++        with open(self.store_path, "w", encoding="utf-8") as f:
++            json.dump({
++                "version": 1,
++                "kdf": "argon2",
++                "params": SCRYPT_PARAMS,
++                "salt": "a" * 32,
++                "hash": "b" * 64,
++            }, f)
++        if os.name == "posix":
++            os.chmod(self.store_path, 0o600)
++        with self.assertRaises(CorruptStoreError):
++            self.auth_store.is_configured()
++
++    def test_strictly_bounded_kdf_params(self):
++        # Dangerous / out of bounds parameters
++        bad_cases = [
++            {"n": 512, "r": 8, "p": 1, "maxmem": 33554432, "dklen": 32},
++            {"n": 131072, "r": 8, "p": 1, "maxmem": 33554432, "dklen": 32},
++            {"n": 10000, "r": 8, "p": 1, "maxmem": 33554432, "dklen": 32},
++            {"n": 16384, "r": 0, "p": 1, "maxmem": 33554432, "dklen": 32},
++            {"n": 16384, "r": 32, "p": 1, "maxmem": 33554432, "dklen": 32},
++            {"n": 16384, "r": 8, "p": 0, "maxmem": 33554432, "dklen": 32},
++            {"n": 16384, "r": 8, "p": 8, "maxmem": 33554432, "dklen": 32},
++            {"n": 16384, "r": 8, "p": 1, "maxmem": 500, "dklen": 32},
++            {"n": 16384, "r": 8, "p": 1, "maxmem": 100000000, "dklen": 32},
++            {"n": 16384, "r": 8, "p": 1, "maxmem": 33554432, "dklen": 16},
++            {"n": 16384, "r": 8, "p": 1, "maxmem": 33554432, "dklen": 128},
++        ]
++        for bad_p in bad_cases:
++            with open(self.store_path, "w", encoding="utf-8") as f:
++                json.dump({
++                    "version": 1,
++                    "kdf": "scrypt",
++                    "params": bad_p,
++                    "salt": "a" * 32,
++                    "hash": "b" * 64,
++                }, f)
++            if os.name == "posix":
++                os.chmod(self.store_path, 0o600)
++            with self.assertRaises(CorruptStoreError):
+… omitted 47 diff line(s) across 1 additional file(s)/section(s)
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/tests/test_auth.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/tests/test_auth.py
+@@ -275,6 +275,39 @@
+         self.assertFalse(limiter.check_allowed(key))
+         time.sleep(2.1)
+         self.assertTrue(limiter.check_allowed(key))
++
++    def test_rate_limiter_stale_pruning_and_bounding(self):
++        limiter = LoginRateLimiter(max_failures=3, lockout_seconds=10, max_entries=5, failure_ttl=10)
++        # Record failures across 10 keys
++        for i in range(10):
++            limiter.record_failure(f"192.168.1.{i}")
++
++        # Total tracked entries must be strictly capped by max_entries
++        self.assertLessEqual(len(limiter._failures), 5)
++
++        # Fast forward time to expire failures
++        future_time = time.time() + 15
++        limiter.prune_stale(now=future_time)
++        # Stale failure entries must be completely purged
++        self.assertEqual(len(limiter._failures), 0)
++        self.assertEqual(len(limiter._lockout_until), 0)
++
++    def test_validate_origin_strict(self):
++        from auth import validate_origin
++        # Missing Origin -> False (fails closed)
++        self.assertFalse(validate_origin(None, "127.0.0.1:8000"))
++        self.assertFalse(validate_origin("", "127.0.0.1:8000"))
++
++        # Untrusted / attacker origin -> False
++        self.assertFalse(validate_origin("http://evil.com", "127.0.0.1:8000"))
++        self.assertFalse(validate_origin("http://127.0.0.1.attacker.com", "127.0.0.1:8000"))
++        self.assertFalse(validate_origin("https://attacker.com/127.0.0.1", "127.0.0.1:8000"))
++        self.assertFalse(validate_origin("javascript:alert(1)", "127.0.0.1:8000"))
++        self.assertFalse(validate_origin("file:///etc/passwd", "127.0.0.1:8000"))
++
++        # Same origin -> True
++        self.assertTrue(validate_origin("http://127.0.0.1:8000", "127.0.0.1:8000"))
++        self.assertTrue(validate_origin("http://localhost:8000", "localhost:8000"))
+ 
+ 
+ class TestAuthServerIntegration(unittest.TestCase):
+Initial investigation focuses on the `_get_preauth_session` method within the integration test. The code retrieves authentication status, expecting a 200 response and extracting the CSRF token and cookie from the response. The `set_cookie` header is accessed for further processing. This reveals the initial steps in setting up the pre-authenticated session.
+
+
+The code tests the setup endpoint by attempting password validation. Initially, it fetches a CSRF token and cookie using a pre-authentication method. Subsequent tests attempt setup with a short password and mismatched passwords, expecting 400 errors. A valid setup is then attempted with a strong, matching password, expecting a 200 response.
+
+
+CSRF protection is being evaluated by testing the setup, login and logout endpoints. The initial approach focuses on verifying that missing or untrusted `Origin` headers result in a 403 Forbidden response. This covers a basic but vital aspect of the CSRF defense.
+
+Additional tests will now check the behavior with a valid origin, and the expected error code 409 should be tested based on the original request. I will expand the test coverage to explore different scenarios.
+
+
+CSRF protection is being comprehensively tested by checking scenarios of missing or invalid headers. The current test suite focuses on verifying the server's response to missing, untrusted, invalid CSRF tokens and session cookies. Expected outcome is a 403 Forbidden status for these security vulnerabilities on setup, login, and logout endpoints.
+
+
+CSRF test coverage now includes comprehensive validation of negative cases, such as the absence of session cookies across multiple endpoints. The code scrutinizes responses for expected error codes in scenarios with missing or malformed security headers. Additionally, login flow tests encompass both incorrect and correct password attempts, checking for authentication success and cookie generation.
+
+
+The code now explicitly checks for the `SameSite=Strict` attribute within the `Set-Cookie` header after a successful login. This confirms that the session cookie is being issued with the stricter `SameSite` attribute, mitigating CSRF vulnerabilities. Subsequent tests verify API access is granted after login and invalidated after logout, relying on the session cookie's presence and validity.
+
+
+Now I'm analyzing the logout process in relation to CSRF protection. The logout endpoint is called with a CSRF token and origin. The test verifies a 200 status and checks that the `Max-Age=0` directive is present in the logout cookie to invalidate the session.
+
+The test then confirms that the invalidated cookie now results in a 401 Unauthorized response when accessing a protected resource. This verifies logout's effectiveness in preventing further access with the old session.
+
+The rate limiting behavior on login failures is also under test. Four failed login attempts are performed, expecting a 401 status code after each attempt, indicating that the server enforces the configured rate limit.
+
+
+Testing now focuses on rate limiting login attempts. The code verifies that after a specific number of failed attempts, a 429 Too Many Requests error is returned. This confirms that the rate limiter is functioning correctly.
+
+Further tests examine sensitive data handling. The password sent during login is checked to ensure it is not present in either the response body or any headers, maintaining secure practice.
+
+The behavior of the secure flag on cookies is also under evaluation.
+
+
+The login endpoint test validates the secure cookie flag under HTTPS. Initially, a login request is made, and the presence of the `Secure` flag within the `Set-Cookie` header is asserted. Subsequently, a pre-authenticated session is established, and a login attempt is performed; the `Secure` flag should exist after a successful login.
+
+Now I am analyzing the scenario of a corrupted data store. The test deliberately corrupts a storage file and then attempts to access the authentication status and setup endpoints. The expectation is that both operations will result in a server error (500), verifying the system fails safely with a corrupted store. Crucially, the test confirms setup is NOT re-enabled even after the corruption, representing closed-failure behavior.
+
+
+The current test scenario examines the behavior of the authentication server in insecure mode, particularly its response to login attempts. The expectation is that the server should fail closed, returning a 500 error code for both status checks and login attempts, when using insecure parameters. I am setting up an insecurely configured server and verifying the desired failure behavior.
+
+
+Initial investigation focuses on the `_get_preauth_session` method within the integration test. The code retrieves authentication status, expecting a 200 response and extracting the CSRF token and cookie from the response. The `set_cookie` header is accessed for further processing. This reveals the initial steps in setting up the pre-authenticated session.
+
+
+The code tests the setup endpoint by attempting password validation. Initially, it fetches a CSRF token and cookie using a pre-authentication method. Subsequent tests attempt setup with a short password and mismatched passwords, expecting 400 errors. A valid setup is then attempted with a strong, matching password, expecting a 200 response.
+
+
+CSRF protection is being evaluated by testing the setup, login and logout endpoints. The initial approach focuses on verifying that missing or untrusted `Origin` headers result in a 403 Forbidden response. This covers a basic but vital aspect of the CSRF defense.
+
+Additional tests will now check the behavior with a valid origin, and the expected error code 409 should be tested based on the original request. I will expand the test coverage to explore different scenarios.
+
+
+CSRF protection is being comprehensively tested by checking scenarios of missing or invalid headers. The current test suite focuses on verifying the server's response to missing, untrusted, invalid CSRF tokens and session cookies. Expected outcome is a 403 Forbidden status for these security vulnerabilities on setup, login, and logout endpoints.
+
+
+CSRF test coverage now includes comprehensive validation of negative cases, such as the absence of session cookies across multiple endpoints. The code scrutinizes responses for expected error codes in scenarios with missing or malformed security headers. Additionally, login flow tests encompass both incorrect and correct password attempts, checking for authentication success and cookie generation.
+
+
+The code now explicitly checks for the `SameSite=Strict` attribute within the `Set-Cookie` header after a successful login. This confirms that the session cookie is being issued with the stricter `SameSite` attribute, mitigating CSRF vulnerabilities. Subsequent tests verify API access is granted after login and invalidated after logout, relying on the session cookie's presence and validity.
+
+
+Now I'm analyzing the logout process in relation to CSRF protection. The logout endpoint is called with a CSRF token and origin. The test verifies a 200 status and checks that the `Max-Age=0` directive is present in the logout cookie to invalidate the session.
+
+The test then confirms that the invalidated cookie now results in a 401 Unauthorized response when accessing a protected resource. This verifies logout's effectiveness in preventing further access with the old session.
+
+The rate limiting behavior on login failures is also under test. Four failed login attempts are performed, expecting a 401 status code after each attempt, indicating that the server enforces the configured rate limit.
+
+
+Testing now focuses on rate limiting login attempts. The code verifies that after a specific number of failed attempts, a 429 Too Many Requests error is returned. This confirms that the rate limiter is functioning correctly.
+
+Further tests examine sensitive data handling. The password sent during login is checked to ensure it is not present in either the response body or any headers, maintaining secure practice.
+
+The behavior of the secure flag on cookies is also under evaluation.
+
+
+The login endpoint test validates the secure cookie flag under HTTPS. Initially, a login request is made, and the presence of the `Secure` flag within the `Set-Cookie` header is asserted. Subsequently, a pre-authenticated session is established, and a login attempt is performed; the `Secure` flag should exist after a successful login.
+
+Now I am analyzing the scenario of a corrupted data store. The test deliberately corrupts a storage file and then attempts to access the authentication status and setup endpoints. The expectation is that both operations will result in a server error (500), verifying the system fails safely with a corrupted store. Crucially, the test confirms setup is NOT re-enabled even after the corruption, representing closed-failure behavior.
+
+
+The current test scenario examines the behavior of the authentication server in insecure mode, particularly its response to login attempts. The expectation is that the server should fail closed, returning a 500 error code for both status checks and login attempts, when using insecure parameters. I am setting up an insecurely configured server and verifying the desired failure behavior.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/tests/test_auth.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/tests/test_auth.py
+@@ -408,6 +408,15 @@
+         conn.close()
+         return resp.status, resp_headers, resp_body
+ 
++    def _get_preauth_session(self):
++        status, headers, body = self._request_raw("GET", "/api/auth/status")
++        self.assertEqual(status, 200)
++        data = json.loads(body.decode("utf-8"))
++        csrf = data.get("csrf_token")
++        set_cookie = headers.get("Set-Cookie") or headers.get("set-cookie") or ""
++        cookie = set_cookie.split(";")[0] if set_cookie else None
++        return cookie, csrf
++
+     def test_01_status_before_setup_indicates_setup_required(self):
+         status, headers, body = self._request_raw("GET", "/api/auth/status")
+         self.assertEqual(status, 200)
+@@ -426,9 +435,8 @@
+         self.assertIn("error", data)
+ 
+     def test_03_first_run_setup_sets_password_and_returns_session(self):
+-        # 1. Fetch CSRF token from status
+-        status, _, body = self._request_raw("GET", "/api/auth/status")
+-        csrf_token = json.loads(body.decode("utf-8"))["csrf_token"]
++        # 1. Fetch CSRF token and pre-auth session
++        cookie, csrf_token = self._get_preauth_session()
+ 
+         # 2. Setup with short password should fail validation
+         status, _, body = self._request_raw(
+@@ -436,6 +444,7 @@
+             "/api/auth/setup",
+             body_dict={"password": "123", "confirm_password": "123"},
+             headers={"X-CSRF-Token": csrf_token, "Origin": f"http://127.0.0.1:{self.port}"},
++            cookie=cookie,
+         )
+         self.assertEqual(status, 400)
+ 
+@@ -445,6 +454,7 @@
+             "/api/auth/setup",
+             body_dict={"password": "valid-password-123", "confirm_password": "mismatch-password"},
+             headers={"X-CSRF-Token": csrf_token, "Origin": f"http://127.0.0.1:{self.port}"},
++            cookie=cookie,
+         )
+         self.assertEqual(status, 400)
+ 
+@@ -454,6 +464,7 @@
+             "/api/auth/setup",
+             body_dict={"password": "admin-strong-password-99", "confirm_password": "admin-strong-password-99"},
+             headers={"X-CSRF-Token": csrf_token, "Origin": f"http://127.0.0.1:{self.port}"},
++            cookie=cookie,
+         )
+         self.assertEqual(status, 200)
+         data = json.loads(body.decode("utf-8"))
+@@ -469,47 +480,100 @@
+ 
+     def test_04_setup_endpoint_permanently_disabled_after_initial_setup(self):
+         # Subsequent setup attempt must be rejected (409 Conflict)
+-        status, _, body = self._request_raw("GET", "/api/auth/status")
+-        csrf_token = json.loads(body.decode("utf-8")).get("csrf_token", "")
++        cookie, csrf_token = self._get_preauth_session()
+ 
+         status, _, body = self._request_raw(
+             "POST",
+             "/api/auth/setup",
+             body_dict={"password": "another-password-123", "confirm_password": "another-password-123"},
+             headers={"X-CSRF-Token": csrf_token, "Origin": f"http://127.0.0.1:{self.port}"},
++            cookie=cookie,
+         )
+         self.assertEqual(status, 409)
+         data = json.loads(body.decode("utf-8"))
+         self.assertIn("already completed", data.get("error", "").lower())
+ 
+-    def test_05_csrf_defense_on_setup_and_login(self):
+-        # Cross-origin request rejected
+-        status, _, body = self._request_raw(
+-            "POST",
+-            "/api/auth/login",
+-            body_dict={"password": "admin-strong-password-99"},
+-            headers={"Origin": "http://evil-attacker.com"},
+-        )
+… omitted 254 diff line(s) across 1 additional file(s)/section(s)
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/tests/test_auth.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/tests/test_auth.py
+@@ -7,6 +7,7 @@
+ import tempfile
+ import threading
+ import time
++from typing import Optional, Tuple, Dict, Any
+ import unittest
+ from urllib.error import HTTPError
+ from urllib.request import Request, urlopen
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/tests/test_auth.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/tests/test_auth.py
+@@ -387,9 +387,9 @@
+         self,
+         method: str,
+         path: str,
+-        body_dict: dict = None, # type: ignore
+-        headers: dict = None, # type: ignore
+-        cookie: str = None, # type: ignore
++        body_dict: Optional[dict] = None,
++        headers: Optional[dict] = None,
++        cookie: Optional[str] = None,
+     ):
+         conn = http.client.HTTPConnection("127.0.0.1", self.port)
+         req_headers = headers.copy() if headers else {}
+The test failure stems from an assertion that unexpectedly encountered a value exceeding the expected bound. The `record_failure` function within the rate limiter implementation prunes stale entries *before* recording the new failure timestamp. This order of operations may be the root cause.
+
+
+The `_prune_locked` function, intended to manage entry limits, is called *after* a failure is recorded, not before. This means the limiter might temporarily exceed the configured maximum number of entries before pruning. A possible race condition exists since the server might close the connection before fully reading data, causing a `ConnectionResetError`. The client needs to read data fully.
+
+
+The test failure stems from an assertion that unexpectedly encountered a value exceeding the expected bound. The `record_failure` function within the rate limiter implementation prunes stale entries *before* recording the new failure timestamp. This order of operations may be the root cause.
+
+
+The `_prune_locked` function, intended to manage entry limits, is called *after* a failure is recorded, not before. This means the limiter might temporarily exceed the configured maximum number of entries before pruning. A possible race condition exists since the server might close the connection before fully reading data, causing a `ConnectionResetError`. The client needs to read data fully.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/auth.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/auth.py
+@@ -369,7 +369,6 @@
+     def record_failure(self, key: str) -> None:
+         now = time.time()
+         with self._lock:
+-            self._prune_locked(now)
+             self._last_active[key] = now
+             timestamps = self._failures.get(key, [])
+             timestamps = [t for t in timestamps if now - t < self.failure_ttl]
+@@ -378,6 +377,7 @@
+ 
+             if len(timestamps) >= self.max_failures:
+                 self._lockout_until[key] = now + self.lockout_seconds
++            self._prune_locked(now)
+ 
+     def record_success(self, key: str) -> None:
+         now = time.time()
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/tests/test_auth.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/tests/test_auth.py
+@@ -775,6 +775,7 @@
+                 conn = http.client.HTTPConnection("127.0.0.1", insecure_srv.server_port)
+                 conn.request("GET", "/api/auth/status")
+                 resp = conn.getresponse()
++                _ = resp.read()
+                 # Insecure permissions must fail closed with 500
+                 self.assertEqual(resp.status, 500)
+                 conn.close()
+The code attempts to access a setup endpoint, expecting a 409 HTTP error, indicating the endpoint is permanently disabled after initial execution. A `try-except` block handles potential `HTTPError` exceptions, asserting the error code to be 409 and confirming the expected behavior. This confirms the setup endpoint's expected disabled state after an initial successful run, an essential part of the loopback verification process.
+
+
+The code attempts to access a setup endpoint, expecting a 409 HTTP error, indicating the endpoint is permanently disabled after initial execution. A `try-except` block handles potential `HTTPError` exceptions, asserting the error code to be 409 and confirming the expected behavior. This confirms the setup endpoint's expected disabled state after an initial successful run, an essential part of the loopback verification process.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/tests/verify_loopback.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/tests/verify_loopback.py
+@@ -95,6 +95,8 @@
+             )
+             setup_resp = urlopen(setup_req)
+             assert setup_resp.status == 200
++            setup_data = json.loads(setup_resp.read().decode("utf-8"))
++            new_csrf = setup_data.get("csrf_token")
+             setup_cookie = setup_resp.headers.get("Set-Cookie", "").split(";")[0]
+             print("VERIFIED: first-run setup creates password and returns authenticated session")
+ 
+@@ -107,9 +109,19 @@
+             assert boards_resp.status == 200
+             print("VERIFIED: session cookie grants access to /api/boards")
+ 
+-            # (d) Setup endpoint is permanently disabled
++            # (d) Setup endpoint is permanently disabled (409)
++            subsequent_setup_req = Request(
++                f"http://127.0.0.1:{pwd_port}/api/auth/setup",
++                data=setup_payload,
++                headers={
++                    "Content-Type": "application/json",
++                    "X-CSRF-Token": new_csrf,
++                    "Origin": f"http://127.0.0.1:{pwd_port}",
++                    "Cookie": setup_cookie,
++                }
++            )
+             try:
+-                urlopen(setup_req)
++                urlopen(subsequent_setup_req)
+                 assert False, "Setup should be 409 after first run"
+             except HTTPError as e:
+                 assert e.code == 409, f"Expected 409, got {e.code}"
+Documenting the critical rollout gate status and security requirements in the README is necessary. This includes the restriction to loopback/private access and the need for independent verification of external access policies before public exposure. Additionally, the README must clearly state the mandatory same-origin Origin and session CSRF token verification across all state-changing authorization endpoints.
+
+
+Documenting the critical rollout gate status and security requirements in the README is necessary. This includes the restriction to loopback/private access and the need for independent verification of external access policies before public exposure. Additionally, the README must clearly state the mandatory same-origin Origin and session CSRF token verification across all state-changing authorization endpoints.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/README.md → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/README.md
+@@ -21,8 +21,15 @@
+     - `Path=/`
+     - `Secure` (enforced when accessed over HTTPS or `X-Forwarded-Proto: https`, or `KANBAN_COOKIE_SECURE=1`)
+     - Bounded lifetime (default: 12 hours) with session rotation on login.
+-  - **CSRF Defense:** State-changing auth endpoints (`/api/auth/setup`, `/api/auth/login`, `/api/auth/logout`) enforce `validate_origin` against the `Host` header and require `X-CSRF-Token` headers matched to session tokens.
+-  - **Bearer Token Backward Compatibility:** Programmatic CLI and automated test requests may also authenticate via `Authorization: Bearer <token>` when `KANBAN_AUTH_TOKEN` is configured.
++  - **CSRF Defense:** State-changing auth endpoints (`/api/auth/setup`, `/api/auth/login`, `/api/auth/logout`) fail closed if the `Origin` header is missing, malformed, or untrusted. All state-changing auth requests strictly require a valid active session and matching `X-CSRF-Token` header validated with constant-time `hmac.compare_digest`.
++  - **Auth Store Integrity & Permission Verification:**
++    - Checks POSIX file mode (`0600`, no group/world read/write access) and file ownership (`UID == current process UID`).
++    - Verifies schema, strict `version: 1`, and `kdf: scrypt`.
++    - Strictly bounds KDF parameters before derivation (`n` power of 2 between 1024 and 65536, `r` 1..16, `p` 1..4, `maxmem` 1MB..64MB, `dklen` 32..64) to prevent CPU/memory exhaustion attacks.
++    - Validates salt and hash hex formatting and exact expected lengths. Any malformed or tampered local store fails closed (`500 Internal Server Error`).
++  - **Bounded & Auto-Pruned Rate Limiting:**
++    - `LoginRateLimiter` enforces `max_entries: 1000` cap and purges expired entries (`failure_ttl: 300s`) to prevent unbounded memory growth from IP-spoofed requests.
++  - **Bearer Token Backward Compatibility:** Programmatic CLI and automated test requests may also authenticate via `Authorization: Bearer *** when `KANBAN_AUTH_TOKEN` is configured.
+ - **Method-Wide Gate & Security Headers:**
+   - Every HTTP method (including `HEAD`, `OPTIONS`, `TRACE`, mutation methods, and arbitrary unsupported methods) requires authentication before receiving any application or method response.
+   - Unauthenticated requests return `401 Unauthorized` (or serve data-free login shell on root/static GET).
+@@ -35,7 +42,7 @@
+   - Request headers and query strings are never logged to console/logs.
+ - **Reverse Proxy & Cloudflare Access Outer Gate Policy:**
+   - The Kanban server origin MUST remain bound to loopback only and unreachable from the public internet.
+-  - **Public Rollout Prerequisite:** Do NOT expose first-run setup publicly until the origin is protected by Cloudflare Access or another verified outer allowlist. Otherwise, an external attacker could race to establish the admin password.
++  - **CRITICAL ROLLOUT GATE (Unverified):** Do NOT deploy, tunnel, or expose this service publicly. Cloudflare Access, ingress allowlists, and DNS/tunnel configurations remain unverified. First-run setup and auth flows MUST remain private and loopback-only.
+   - The local service does not validate raw Cloudflare Access assertions and requires its own local password/session gate regardless of outer proxying.
+ - **SQLite Strict Read-Only Mode:** Databases are opened with URI `file:<path>?mode=ro` and `PRAGMA query_only = ON`. Any SQL write operation is rejected with `sqlite3.OperationalError`.
+ - **Pagination Validation & Hard Ceiling:**
+Initial static security scan execution triggered. The process will inspect the staged changes for potential vulnerabilities. The scan focuses on identifying hardcoded secrets, shell injection vulnerabilities, dangerous use of `eval`/`exec`, and unsafe deserialization patterns in the changed code.
+
+
+Initial static security scan execution triggered. The process will inspect the staged changes for potential vulnerabilities. The scan focuses on identifying hardcoded secrets, shell injection vulnerabilities, dangerous use of `eval`/`exec`, and unsafe deserialization patterns in the changed code.
+
+
+Begin by ensuring the review model within the task graph is finalized. Any lifecycle transition requires a structured handoff including summary and metadata, excluding sensitive data. If child task IDs are present, those cards must be inspected before making a completion decision. Implementation completion is signaled when dependent review, QA, or release tasks are pre-created; then `kanban_complete` is invoked.
+
+
+Begin by ensuring the review model within the task graph is finalized. Any lifecycle transition requires a structured handoff including summary and metadata, excluding sensitive data. If child task IDs are present, those cards must be inspected before making a completion decision. Implementation completion is signaled when dependent review, QA, or release tasks are pre-created; then `kanban_complete` is invoked.
+
+
+Salt/hash validation uses a method that unexpectedly permits whitespace within the hex string, potentially allowing malformed input to pass. This vulnerability needs immediate attention. Public cloud access and DNS configurations remain unverified, preventing rollout approval.
+
+
+The current validation permits whitespace in the hex strings because `bytes.fromhex()` parses it. Strict hex enforcement requires checking each character against a valid hex set. Reviewing the relevant code, the validation for salt includes this check, but the validation for hash is not fully implemented.
+
+
+Salt/hash validation uses a method that unexpectedly permits whitespace within the hex string, potentially allowing malformed input to pass. This vulnerability needs immediate attention. Public cloud access and DNS configurations remain unverified, preventing rollout approval.
+
+
+The current validation permits whitespace in the hex strings because `bytes.fromhex()` parses it. Strict hex enforcement requires checking each character against a valid hex set. Reviewing the relevant code, the validation for salt includes this check, but the validation for hash is not fully implemented.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/auth.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/auth.py
+@@ -148,6 +148,8 @@
+             raise CorruptStoreError("Salt must be a hex string")
+         if len(salt_hex) < 32 or len(salt_hex) > 128 or len(salt_hex) % 2 != 0:
+             raise CorruptStoreError(f"Salt length invalid: {len(salt_hex)} hex characters")
++        if not all(c in "0123456789abcdefABCDEF" for c in salt_hex):
++            raise CorruptStoreError("Salt contains invalid characters or whitespace")
+         try:
+             bytes.fromhex(salt_hex)
+         except ValueError as e:
+@@ -159,6 +161,8 @@
+             raise CorruptStoreError("Hash must be a hex string")
+         if len(hash_hex) != dklen * 2:
+             raise CorruptStoreError(f"Hash length mismatch: expected {dklen * 2} hex chars, got {len(hash_hex)}")
++        if not all(c in "0123456789abcdefABCDEF" for c in hash_hex):
++            raise CorruptStoreError("Hash contains invalid characters or whitespace")
+         try:
+             bytes.fromhex(hash_hex)
+         except ValueError as e:
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/tests/test_auth.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_c0be21e4/tools/kanban-dashboard/tests/test_auth.py
+@@ -224,6 +224,34 @@
+                 "params": SCRYPT_PARAMS,
+                 "salt": "a" * 32,
+                 "hash": "b" * 32,
++            }, f)
++        if os.name == "posix":
++            os.chmod(self.store_path, 0o600)
++        with self.assertRaises(CorruptStoreError):
++            self.auth_store.is_configured()
++
++        # Salt with whitespace (bytes.fromhex bypass attempt)
++        with open(self.store_path, "w", encoding="utf-8") as f:
++            json.dump({
++                "version": 1,
++                "kdf": "scrypt",
++                "params": SCRYPT_PARAMS,
++                "salt": "aa " * 16,
++                "hash": "b" * 64,
++            }, f)
++        if os.name == "posix":
++            os.chmod(self.store_path, 0o600)
++        with self.assertRaises(CorruptStoreError):
++            self.auth_store.is_configured()
++
++        # Hash with whitespace (bytes.fromhex bypass attempt)
++        with open(self.store_path, "w", encoding="utf-8") as f:
++            json.dump({
++                "version": 1,
++                "kdf": "scrypt",
++                "params": SCRYPT_PARAMS,
++                "salt": "a" * 32,
++                "hash": "bb\n" * 21 + "b",
+             }, f)
+         if os.name == "posix":
+             os.chmod(self.store_path, 0o600)
+Task completion requires using the review model via the task graph. Structured handoffs with summary and metadata are essential at lifecycle transitions, avoiding sensitive data. Cards with child IDs from a listing need inspection before final actions.
+
+
+The remediation task `t_c0be21e4` lacks child tasks and is blocking the re-review of `t_70856399`. Inspection confirms `t_c0be21e4` is an implementation task addressing security findings. Therefore, `t_c0be21e4` must be completed before re-review can proceed.
+
+
+Task completion requires using the review model via the task graph. Structured handoffs with summary and metadata are essential at lifecycle transitions, avoiding sensitive data. Cards with child IDs from a listing need inspection before final actions.
+
+
+The remediation task `t_c0be21e4` lacks child tasks and is blocking the re-review of `t_70856399`. Inspection confirms `t_c0be21e4` is an implementation task addressing security findings. Therefore, `t_c0be21e4` must be completed before re-review can proceed.
+
+
+
+session_id: 20261012_170949_c3e5c8
+Task t_c0be21e4 selesai.
+
+Perbaikan security review t_70856399:
+1. CSRF & Origin: `validate_origin` fail-closed (reject missing/invalid origin). Mandatori active session + `X-CSRF-Token` via `hmac.compare_digest` pada `setup`, `login`, `logout`. 5 negative integration test ditambahkan.
+2. Integritas Auth Store: Validasi POSIX mode 0600 + UID check, versi 1, scrypt KDF, parameter terikat ketat (n 1024..65536 power of 2, r 1..16, p 1..4, maxmem 1MB..64MB, dklen 32..64). Salt dan hash divalidasi karakter hex murni tanpa whitespace. Fail-closed 500 error pada store corrupt/insecure.
+3. Rate Limiter: `LoginRateLimiter` dibatasi `max_entries=1000` dan auto-pruning stale keys (TTL 300s).
+4. Rollout Gate: Server tetap private loopback (`127.0.0.1`), tanpa tunnel / DNS / deployment publik.
+
+Bukti verifikasi:
+- `python3 -m unittest discover -s tools/kanban-dashboard/tests -v` → 99/99 pass.
+- `python3 tools/kanban-dashboard/tests/verify_loopback.py` → pass.
+- Sync & commit di kedua worktree:
+  - `wt/t_c0be21e4`: `6bbd5d8`, `01cecc3`
+  - `wt/t_fe655b5d`: `17a9663`, `44d0a24`

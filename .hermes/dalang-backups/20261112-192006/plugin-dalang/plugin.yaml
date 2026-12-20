@@ -1,0 +1,12 @@
+name: dalang
+version: "0.0.14"
+description: "Dalang: supervisi worker yang membuat agent-mu jadi orchestrator (lease, dependensi, batas keras, HOLD, mandat)"
+provides_hooks:
+  - pre_tool_call
+  - post_tool_call
+  - subagent_start
+  - subagent_stop
+  - pre_llm_call
+  - on_session_finalize
+  - on_session_reset
+  - pre_gateway_dispatch

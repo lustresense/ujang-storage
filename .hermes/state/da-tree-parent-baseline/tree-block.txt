@@ -1,0 +1,132 @@
+def _clock(value: str) -> str:
+    if not value or "T" not in value:
+        return ""
+    try:
+        dt = datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+        zone = datetime.timezone(datetime.timedelta(hours=7))
+        dt = dt.astimezone(zone) if dt.tzinfo else dt.replace(tzinfo=zone)
+        return dt.strftime("%H:%M WIB")
+    except (ValueError, TypeError):
+        return ""
+
+
+def _deadline_relative_label(value: str, today: Optional[datetime.date]) -> str:
+    date = _local_date(value)
+    if not date or not today:
+        return "tanggal perlu diperiksa"
+    delta = (date - today).days
+    return ("Hari ini" if delta == 0 else "Besok" if delta == 1 else
+            f"{delta} hari lagi" if delta > 1 else f"Telat {-delta} hari")
+
+
+def _urgency(task: Dict[str, Any], today: Optional[datetime.date]) -> int:
+    due = _local_date(task.get("deadline", ""))
+    start = _local_date(task.get("timeline_start", ""))
+    end = _local_date(task.get("timeline_end") or task.get("timeline_start", ""))
+    if today and due:
+        delta = (due - today).days
+        if delta < 0: return 0
+        if delta == 0: return 1
+        if delta <= 3: return 2
+    if task.get("status") == "In progress" or (today and start and end and start <= today <= end):
+        return 3
+    if today and end and end < today:
+        return 4
+    return 5
+
+
+def _format_timeline(task: Dict[str, Any], today: Optional[datetime.date]) -> str:
+    start = task.get("timeline_start", "")
+    end = task.get("timeline_end", "")
+    if not start:
+        return ""
+    text = "Rencana " + _short_date(start, today)
+    clock = _clock(start)
+    if clock:
+        text += " " + clock
+    if end and end != start:
+        text += " – " + _short_date(end, today)
+        end_clock = _clock(end)
+        if end_clock:
+            text += " " + end_clock
+    return text
+
+
+def _tree_meta(task: Dict[str, Any], today: Optional[datetime.date]) -> str:
+    priority = {"1. High": "Tinggi", "2. Medium": "Sedang", "3. Low": "Rendah",
+                "High": "Tinggi", "Medium": "Sedang", "Low": "Rendah"}
+    parts = ["Prioritas " + priority.get(task.get("priority"), "belum ditetapkan")]
+    if task.get("status") == "In progress":
+        parts.append("Sedang dikerjakan")
+    due = task.get("deadline", "")
+    if due:
+        parts.append("Tenggat " + _short_date(due, today) + " · " + _deadline_relative_label(due, today))
+        if _clock(due):
+            parts.append(_clock(due))
+    timeline = _format_timeline(task, today)
+    if timeline:
+        parts.append(timeline)
+    if not due and not timeline:
+        parts.append("Tanpa tanggal")
+    if str(task.get("place", "")).strip().casefold() in ("on site", "on-site"):
+        parts.append("Di lokasi")
+    return " · ".join(parts)
+
+
+def _render_tree(tasks: List[Dict[str, Any]], date_str: str, evening: bool) -> str:
+    today = _local_date(date_str)
+    active = sorted(_unique_active(tasks), key=lambda t: (_urgency(t, today), deterministic_sort_key(t)))
+    date_label = (f"{list(DAY_NAME_INDONESIAN.values())[today.weekday()]}, {today.day} {MONTH_NAME_INDONESIAN[today.month]} {today.year}"
+                  if today else "tanggal perlu diperiksa")
+    base = [("Check-in" if evening else "Agenda") + " · " + date_label, "",
+            f"{len(active)} belum selesai · {sum(t.get('status') == 'In progress' for t in active)} sedang dikerjakan"]
+    if not active:
+        base += ["", "Tidak ada tugas aktif dalam hasil query Notion."]
+    labels = ["LEWAT TENGGAT", "TENGGAT HARI INI", "MENDEKATI · H-1 s/d H-3",
+              "SEDANG JALAN / RENCANA AKTIF", "RENCANA LAMA · PERLU DITINJAU", "NANTI / TANPA TANGGAL"]
+    late = sum(_urgency(t, today) == 0 for t in active)
+    stale = sum(bool(today and _local_date(t.get('timeline_end') or t.get('timeline_start', '')) and
+                     _local_date(t.get('timeline_end') or t.get('timeline_start', '')) < today) for t in active)
+    def assemble(count):
+        lines = list(base)
+        selected = active[:count]
+        for rank, label in enumerate(labels):
+            rows = [t for t in selected if _urgency(t, today) == rank]
+            if not rows:
+                continue
+            lines += ["", label]
+            stacks = {}
+            for task in rows:
+                # Group by raw context, truncate only presentation.
+                stack = str(task.get('stack') or 'Tanpa Stack')
+                stacks.setdefault(stack, []).append(task)
+            for si, (stack, rows) in enumerate(stacks.items()):
+                last_stack = si == len(stacks) - 1
+                lines.append(('└─ ' if last_stack else '├─ ') + _clean(stack, MAX_STACK_LEN))
+                lead = '   ' if last_stack else '│  '
+                for ti, task in enumerate(rows):
+                    last = ti == len(rows) - 1
+                    lines.append(lead + ('└─ ' if last else '├─ ') + _clean(task.get('name') or 'Tanpa judul', MAX_TITLE_LEN))
+                    lines.append(lead + ('   ' if last else '│  ') + _tree_meta(task, today))
+        if len(active) > count:
+            lines += ["", f"+{len(active)-count} task lainnya; balas “detail”."]
+        notes = []
+        if late: notes.append(f"{late} task melewati tenggat.")
+        if stale: notes.append(f"{stale} task memakai rencana lama; bukan otomatis dijadwal ulang.")
+        if notes: lines += ["", " ".join(notes)]
+        lines += ["", DETAIL_NOTE]
+        if evening:
+            lines += ["", "Gimana progresnya? Balas nama task + selesai, lanjut, atau kendala."]
+        return "\n".join(lines) + "\n"
+    visible = min(MAX_ACTIVE_TASKS, len(active))
+    text = assemble(visible)
+    while visible and len(text) > MAX_CHAR_BUDGET:
+        visible -= 1
+        text = assemble(visible)
+    return text
+
+
+def _render_mobile(tasks: List[Dict[str, Any]], date_str: str, evening: bool) -> str:
+    return _render_tree(tasks, date_str, evening)
+
+
