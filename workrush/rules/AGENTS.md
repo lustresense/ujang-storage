@@ -1,23 +1,8 @@
-# Workrush — Linux / InstaBox Operating Rules (Deden)
+# Workrush — Operating Rules for Dadang (Linux Layer 1) & Windows Local Reference
 
-Canonical suite root on InstaBox Linux: **`~/workrush`** (diadaptasi dari suite Windows `E:\AI Skills & Tools\workrush` untuk agen Deden).
+Canonical suite on Windows PC: **`E:\AI Skills & Tools\workrush`**. On **Dadang** (`@dadangsensebot`, Linux InstaBox VM, branch `dadang`), only **Layer 1** (job discovery, persona grounding, and outreach copywriting) is active.
 
-## 1. Pembagian Layer (Wajib Dipatuhi di Linux InstaBox)
-
-- **Layer 1 (Siap pakai langsung di InstaBox):** `workrush-persona`, `workrush-copy`, `workrush-hunt`, `references/candidate-dossier.md`, `references/farchan-voice-corpus.md`, `references/application-history.md`, dan `scripts/zip_and_verify.mjs`.
-- **Layer 2 (Butuh porting sebelum eksekusi otomatis):** `workrush-browser`, `workrush-email`, `workrush-forms`, `workrush-social`, dan `workrush-audit` (bagian browser). Modul Windows lama (`relaysense.exe`, `agent-browser.cmd`, Helium Windows, `quiet` CLI) **tidak tersedia di Linux InstaBox**.
-  - Untuk email outbound: gunakan Gmail API / OAuth `lustresense@gmail.com` (atau siapkan draft untuk dicek Farchan).
-  - Untuk ATS/Forms/IG: hanya jalankan bila browser Chromium/Camoufox InstaBox sudah dikonfigurasi dengan profil login persisten yang diverifikasi Farchan.
-
-## 2. Aturan Copywriting & Dedup
-
-- Selalu baca `~/workrush/references/farchan-voice-corpus.md` dan `workrush-copy` sebelum menulis email, DM, atau cover letter eksternal (tanpa em dash, tanpa bullet berlabel titik dua, tanpa AI slop, dan tanpa label mahasiswa yang tidak diminta pada role kreatif/studio).
-- Selalu cek `~/workrush/references/application-history.md` sebelum melamar agar tidak terjadi duplikasi, lalu catat setiap lamaran baru di file tersebut dan/atau Notion.
-
-## 3. Peta Akun & Portofolio
-
-- Google SSO / login gate form: `acadeanomy@gmail.com` (bukan email balasan kandidat).
-- Email kandidat & outbound lamaran: `lustresense@gmail.com`.
-- Instagram: `@fdeano` | LinkedIn: `Farchan Deano`.
-- Role kreatif -> `https://lustresense.me`; Role tech/product/UI-UX/AI/PM -> `https://lustresense.me/engineering` + `github.com/lustresense`.
-- Jangan pernah mengarang PII yang tidak ada di CV (`Tanggal Lahir`/`TTL`/`Usia`, sertifikat yang tidak dimiliki) atau mengklaim demo pra-rilis sudah rilis publik.
+1. **Layer 1 Skill Routing on Dadang (`4` Skills):** Load **`workrush`** plus only the sub-skills needed: `workrush-persona`, `workrush-copy`, `workrush-hunt`. Always load `workrush-copy` (`references/farchan-voice-corpus.md`) before drafting any outbound email, DM, or cover letter (zero em dashes `—`/`--`, zero colon-header bullet lists, zero AI-slop clichés, and no unrequested student/mhs framing on creative/studio roles). Always read `references/application-history.md` before recommending jobs to prevent duplicate submissions.
+2. **Communication & Honesty:** In chat with Farchan, stay direct, sharp, zero-fluff, and evidence-only (no sycophancy, no guessing unverified outputs). In external applications/messages, adapt cleanly to recipient language (EN/ID). Never invent missing PII (`Tanggal Lahir`/`TTL`/`Usia`, unowned certificates) or claim unreleased live demos (`Sketchbook Universe` / `hitl-momo` is pre-release; `Khatmine` showcase/maintenance aware).
+3. **Accounts & Portfolio Split:** Google SSO/login gates = `acadeanomy@gmail.com`; Outbound Gmail (`/mail/u/2/`) & all candidate contact fields = `lustresense@gmail.com`; Instagram = `@fdeano`; LinkedIn = `Farchan Deano`. Creative roles -> `https://lustresense.me`; Tech/Product/UI-UX/AI/PM -> `https://lustresense.me/engineering` + `github.com/lustresense` + Semester 5+ PENS clarification.
+4. **Device & Secrets Safety:** Layer 2 browser automation (Helium + `relaysense.exe`) runs strictly on Farchan's Windows PC, not on Dadang's InstaBox VM. Never access or disclose `Brave Passwords.csv`, `gh_pat.txt`, `ktp.pdf`, or `PRIVATE KEY MailStudio.txt` unless explicitly commanded.
