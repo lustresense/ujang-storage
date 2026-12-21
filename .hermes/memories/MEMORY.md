@@ -1,8 +1,10 @@
+Scope & Partner: Ujang (VM 111) fokus bengkel teknis (kode, audit/QA, delegate_task, server). Partner satu tim: Deden (InstaBox) pegang reminder, Notion, briefing harian, laporan progres/akademis, dan workrush; beda host, tidak auto-trigger.
+§
 Sketchbook: patuhi AGENTS.md root & bump_version.py; NUI Lab di research-can sebagai patch, DEV worktree patch, main bersih. Jangan merge research-can. Push hanya izin Owner.
 §
 Sketchbook: Ujang kerja sendiri (tanpa subagent) termasuk audit; hindari build paralel (WSL OOM). Audit main vs DEV: bedakan source tracked/dirty/untracked/build/routing/runtime, sebut perbedaan persis.
 §
-Ultra-terse Indonesia (lu/gw), no filler. Frustrated by long responses & failed tool loops (ganti strategi stlh 3x gagal). Pilihan X/Y: kalimat 1 sebut opsi + tolak alternatif. Screenshot wajib host Windows. Campus outages -> PC auto-boot. Native Hermes DB; cache di ~/.hermes/cache/. Versioning: CHANGELOG 0.0.1, NOW in-place, INDEX locator. Reminder UX: tombol OK inline, repeat 5m s/d ack (window terbatas), hanya tombol terbaru yg valid. Speedtest VM(/home/agentops/.local/bin/speedtest) + Windows utk briefing 08.30, tanpa skrinsut; Windows 11 USER06 belum ada CLI speedtest.
+Ultra-terse Indonesia (lu/gw), no filler. Frustrated by long responses & failed tool loops (ganti strategi stlh 3x gagal). Pilihan X/Y: kalimat 1 sebut opsi + tolak alternatif. Screenshot wajib host Windows. Campus outages -> PC auto-boot. Native Hermes DB; cache di ~/.hermes/cache/. Versioning: CHANGELOG 0.0.1, NOW in-place, INDEX locator. Speedtest VM(/home/agentops/.local/bin/speedtest) tanpa skrinsut; Windows 11 USER06 belum ada CLI speedtest.
 §
 pa-windows SSH runs PowerShell/wsl.exe; Windows screenshots/runtime verification, WSL compilation. MarkItDown in WSL via uv tool `~/.local/bin/markitdown`, not VM111.
 §
@@ -10,7 +12,7 @@ User pushes Khatmine rearchitecture to origin/can; 'pull lagi' or 'livekan' auth
 §
 GitHub MCP device-flow login hanya di memori container; kredensial tidak disimpan ke file.
 §
-Sketchbook: nama diketik sekali, bukan STT. Proposal/laporan lewat AGY CLI, bukan 9Router. Topic Telegram menentukan proyek; sesi, compaction dan indeks otomatis.
+Sketchbook: nama diketik sekali, bukan STT. Topic Telegram menentukan proyek; sesi, compaction dan indeks otomatis.
 §
 Planning/nanya/protes ("nanti", "pikir gw", "kenapa") BUKAN perintah kerja: jawab dulu, JANGAN edit kode/build sebelum izin eksplisit/gas. Paket instruksi kerja eksplisit baru eksekusi tuntas sampai gerbang izin.
 §
