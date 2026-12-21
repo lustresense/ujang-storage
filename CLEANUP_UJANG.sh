@@ -4,7 +4,7 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HERMES_DIR="${HERMES_HOME:-$HOME/.hermes}"
 TS="$(date +%Y%m%d-%H%M%S)"
-BACKUP_DIR="$HERMES_DIR/backups/pre-deden-split-$TS"
+BACKUP_DIR="$HERMES_DIR/backups/pre-dadang-split-$TS"
 
 echo "[Ujang Cleanup] Source repo: $REPO_DIR"
 echo "[Ujang Cleanup] Target Hermes: $HERMES_DIR"
@@ -31,7 +31,7 @@ cp "$REPO_DIR/.hermes/memories/USER.md" "$HERMES_DIR/memories/USER.md"
 cp "$REPO_DIR/.hermes/memories/MEMORY.md" "$HERMES_DIR/memories/MEMORY.md"
 echo "[Ujang Cleanup] Updated SOUL.md, memories/USER.md, and memories/MEMORY.md"
 
-# 3. Remove 16 skills moved to Deden (8 Reminder/Notion + 8 Laporan/Academic/Context)
+# 3. Remove 16 skills moved to Dadang (8 Reminder/Notion + 8 Laporan/Academic/Context)
 MOVED_SKILLS=(
   "productivity/daily-assistant"
   "productivity/daily-assistant-cron"
@@ -61,7 +61,7 @@ for skill in "${MOVED_SKILLS[@]}"; do
 done
 echo "[Ujang Cleanup] Removed $removed_skills moved skill(s)"
 
-# 4. Remove 8 Notion / Daily Assistant scripts moved to Deden
+# 4. Remove 8 Notion / Daily Assistant scripts moved to Dadang
 MOVED_SCRIPTS=(
   "da-morning.sh"
   "da-evening.sh"

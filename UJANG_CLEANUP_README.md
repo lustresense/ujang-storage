@@ -1,8 +1,8 @@
-# Ujang Cleanup Pack (VM 111 — Split ke Deden)
+# Ujang Cleanup Pack (VM 111 — Split ke Dadang)
 
-Branch `ujang-clean` berisi paket pembersihan untuk **Ujang di VM 111** agar fokus penuh pada implementasi kode, audit/QA, `delegate_task`, dan penjaga server — sambil memindahkan seluruh urusan reminder, Notion, briefing harian, laporan progres/akademis, dan `workrush` ke **Deden (InstaBox)**.
+Branch `ujang-clean` berisi paket pembersihan untuk **Ujang di VM 111** agar fokus penuh pada implementasi kode, audit/QA, `delegate_task`, dan penjaga server — sambil memindahkan seluruh urusan reminder, Notion, briefing harian, laporan progres/akademis, dan `workrush` ke **Dadang (InstaBox)**.
 
-## Cara Eksekusi Aman di VM 111 (Jalankan SEBELUM Mengaktifkan Cron Deden)
+## Cara Eksekusi Aman di VM 111 (Jalankan SEBELUM Mengaktifkan Cron Dadang)
 
 ```bash
 git clone --branch ujang-clean --single-branch --depth 1 git@github.com:lustresense/ujang-storage.git ~/ujang-clean-repo
@@ -25,4 +25,4 @@ XDG_RUNTIME_DIR=/run/user/$(id -u) systemctl --user start hermes-gateway
 XDG_RUNTIME_DIR=/run/user/$(id -u) systemctl --user status hermes-gateway --no-pager
 ```
 
-Semua file asli (`SOUL.md`, `USER.md`, `MEMORY.md`, `cron/jobs.json`, dan `state.db`) otomatis di-backup ke `~/.hermes/backups/pre-deden-split-<timestamp>/` sebelum diubah.
+Semua file asli (`SOUL.md`, `USER.md`, `MEMORY.md`, `cron/jobs.json`, dan `state.db`) otomatis di-backup ke `~/.hermes/backups/pre-dadang-split-<timestamp>/` sebelum diubah.

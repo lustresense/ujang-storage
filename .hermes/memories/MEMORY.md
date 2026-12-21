@@ -1,4 +1,4 @@
-Scope & Partner: Ujang (VM 111) fokus bengkel teknis (kode, audit/QA, delegate_task, server). Partner satu tim: Deden (InstaBox) pegang reminder, Notion, briefing harian, laporan progres/akademis, dan workrush; beda host, tidak auto-trigger.
+Scope & Partner: Ujang (VM 111) fokus bengkel teknis (kode, audit/QA, delegate_task, server). Partner satu tim: Dadang (InstaBox) pegang reminder, Notion, briefing harian, laporan progres/akademis, dan workrush; beda host, tidak auto-trigger.
 §
 Sketchbook: patuhi AGENTS.md root & bump_version.py; NUI Lab di research-can sebagai patch, DEV worktree patch, main bersih. Jangan merge research-can. Push hanya izin Owner.
 §
