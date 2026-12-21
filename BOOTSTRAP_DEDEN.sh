@@ -1,85 +1,69 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# BOOTSTRAP_DEDEN.sh
-# Merakit ~/.hermes dan ~/workrush bersih khusus Deden di VM Linux (InstaBox)
-# dari branch `deden` repo lustresense/ujang-storage tanpa membawa aset server Ujang.
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HERMES_DST="${HERMES_HOME:-$HOME/.hermes}"
+WORKRUSH_DST="${WORKRUSH_HOME:-$HOME/workrush}"
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SRC_HERMES="$SCRIPT_DIR/.hermes"
-SRC_WORKRUSH="$SCRIPT_DIR/workrush"
-DST_HERMES="${HERMES_HOME:-$HOME/.hermes}"
-DST_WORKRUSH="${WORKRUSH_HOME:-$HOME/workrush}"
+echo "[Deden Bootstrap] Source: $REPO_DIR"
+echo "[Deden Bootstrap] Target Hermes: $HERMES_DST"
+echo "[Deden Bootstrap] Target Workrush: $WORKRUSH_DST"
 
-if [[ ! -d "$SRC_HERMES" ]]; then
-  echo "ERROR: Folder .hermes tidak ditemukan di $SCRIPT_DIR" >&2
-  exit 1
+mkdir -p "$HERMES_DST"/{memories,scripts,cron,cache,skills/productivity,skills/operations,skills/devops,skills/creative,skills/career}
+mkdir -p "$WORKRUSH_DST"/{assets,history/applied,references,rules,scripts,skills}
+
+# 1. Native Hermes identity, memory & config templates
+# Intentionally skips Ujang's channel_directory.json, gateway_state.json, project-notes/, and 1.4GB state.db
+cp "$REPO_DIR/.hermes/SOUL.md" "$HERMES_DST/SOUL.md"
+cp "$REPO_DIR/.hermes/memories/USER.md" "$HERMES_DST/memories/USER.md"
+cp "$REPO_DIR/.hermes/memories/MEMORY.md" "$HERMES_DST/memories/MEMORY.md"
+cp "$REPO_DIR/.hermes/.env.example" "$HERMES_DST/.env.example"
+cp "$REPO_DIR/.hermes/config.deden.yaml" "$HERMES_DST/config.deden.yaml"
+
+if [ ! -f "$HERMES_DST/config.yaml" ]; then
+  cp "$REPO_DIR/.hermes/config.deden.yaml" "$HERMES_DST/config.yaml"
+  echo "[Deden Bootstrap] Created initial $HERMES_DST/config.yaml from config.deden.yaml"
+else
+  echo "[Deden Bootstrap] Preserved existing $HERMES_DST/config.yaml (preset saved as config.deden.yaml)"
 fi
 
-if [[ -d "$DST_HERMES" ]]; then
-  BACKUP_DIR="${DST_HERMES}.bak.$(date +%Y%m%d-%H%M%S)"
-  echo "[1/6] Mem-backup $DST_HERMES lama ke $BACKUP_DIR"
-  mv "$DST_HERMES" "$BACKUP_DIR"
-fi
-
-echo "[2/6] Membuat struktur bersih $DST_HERMES"
-mkdir -p \
-  "$DST_HERMES/skills/productivity" \
-  "$DST_HERMES/skills/operations" \
-  "$DST_HERMES/skills/devops" \
-  "$DST_HERMES/skills/creative" \
-  "$DST_HERMES/skills/workrush" \
-  "$DST_HERMES/scripts" \
-  "$DST_HERMES/memories" \
-  "$DST_HERMES/cron/output"
-
-cp "$SCRIPT_DIR/DEDEN_SOUL.md" "$DST_HERMES/SOUL.md"
-
-if [[ -f "$SRC_HERMES/memories/USER.md" ]]; then
-  cp "$SRC_HERMES/memories/USER.md" "$DST_HERMES/memories/USER.md"
-fi
-
-cat <<'EOF' > "$DST_HERMES/memories/MEMORY.md"
-# MEMORY.md - Deden (Instabox)
-
-- Peran aktif: asisten pribadi, reminder & Notion tasks, laporan progres & akademik, serta career/job-hunt (`workrush`).
-- Implementasi kode dan penjagaan server dikerjakan terpisah oleh Ujang.
-- Diinisialisasi bersih dari branch `deden`.
-EOF
-
-echo "[3/6] Menyalin skill Deden (Notion, Reminder, Laporan, Akademik)"
-PRODUCTIVITY_SKILLS=(
-  "daily-assistant"
-  "daily-assistant-cron"
-  "notion"
-  "notion-database-operations"
-  "notion-task-automation"
-  "notion-telegram-tasks"
-  "laporan-progres"
-  "google-workspace"
-  "academic-report-writing"
-  "academic-demo-readiness"
-  "course-learning-copilot"
-  "project-context-management"
-  "project-documentation"
+# 2. Deden Skills (8 Reminder/Notion + 8 Laporan/Academic/Context + 4 Workrush Layer 1)
+DEDEN_SKILLS=(
+  "productivity/daily-assistant"
+  "productivity/daily-assistant-cron"
+  "productivity/notion"
+  "productivity/notion-database-operations"
+  "productivity/notion-task-automation"
+  "productivity/notion-telegram-tasks"
+  "operations/reminder-scheduling-ux"
+  "devops/cron-polling-notifications"
+  "productivity/laporan-progres"
+  "productivity/google-workspace"
+  "productivity/academic-report-writing"
+  "productivity/academic-demo-readiness"
+  "productivity/course-learning-copilot"
+  "productivity/project-context-management"
+  "productivity/project-documentation"
+  "creative/humanizer"
+  "career/workrush"
+  "career/workrush-copy"
+  "career/workrush-persona"
+  "career/workrush-hunt"
 )
 
-for skill in "${PRODUCTIVITY_SKILLS[@]}"; do
-  if [[ -d "$SRC_HERMES/skills/productivity/$skill" ]]; then
-    cp -r "$SRC_HERMES/skills/productivity/$skill" "$DST_HERMES/skills/productivity/"
+for skill in "${DEDEN_SKILLS[@]}"; do
+  src="$REPO_DIR/.hermes/skills/$skill"
+  dst="$HERMES_DST/skills/$skill"
+  if [ -d "$src" ]; then
+    rm -rf "$dst"
+    mkdir -p "$(dirname "$dst")"
+    cp -r "$src" "$dst"
+  else
+    echo "[WARN] Missing skill in repo: $skill"
   fi
 done
 
-[[ -d "$SRC_HERMES/skills/operations/reminder-scheduling-ux" ]] && \
-  cp -r "$SRC_HERMES/skills/operations/reminder-scheduling-ux" "$DST_HERMES/skills/operations/"
-
-[[ -d "$SRC_HERMES/skills/devops/cron-polling-notifications" ]] && \
-  cp -r "$SRC_HERMES/skills/devops/cron-polling-notifications" "$DST_HERMES/skills/devops/"
-
-[[ -d "$SRC_HERMES/skills/creative/humanizer" ]] && \
-  cp -r "$SRC_HERMES/skills/creative/humanizer" "$DST_HERMES/skills/creative/"
-
-echo "[4/6] Menyalin skrip reminder & Notion Deden"
+# 3. Deden Scripts (Notion & Daily Assistant only)
 DEDEN_SCRIPTS=(
   "da-morning.sh"
   "da-evening.sh"
@@ -92,63 +76,109 @@ DEDEN_SCRIPTS=(
 )
 
 for sc in "${DEDEN_SCRIPTS[@]}"; do
-  if [[ -f "$SRC_HERMES/scripts/$sc" ]]; then
-    cp "$SRC_HERMES/scripts/$sc" "$DST_HERMES/scripts/"
-    chmod +x "$DST_HERMES/scripts/$sc" || true
+  if [ -f "$REPO_DIR/.hermes/scripts/$sc" ]; then
+    cp "$REPO_DIR/.hermes/scripts/$sc" "$HERMES_DST/scripts/$sc"
+    chmod +x "$HERMES_DST/scripts/$sc"
   fi
 done
 
-echo "[5/6] Memasang suite workrush versi Linux ke $DST_WORKRUSH"
-if [[ -d "$SRC_WORKRUSH" ]]; then
-  mkdir -p "$DST_WORKRUSH/assets" "$DST_WORKRUSH/history" "$DST_WORKRUSH/.runtime"
-  cp -r "$SRC_WORKRUSH/"* "$DST_WORKRUSH/"
-  if [[ -d "$DST_WORKRUSH/skills" ]]; then
-    cp -r "$DST_WORKRUSH/skills/"* "$DST_HERMES/skills/workrush/"
-  fi
-fi
-
-echo "[6/6] Memfilter cron/jobs.json (hanya job reminder, Notion, & laporan)"
-if [[ -f "$SRC_HERMES/cron/jobs.json" ]]; then
-  cp "$SRC_HERMES/cron/jobs.json" "$DST_HERMES/cron/jobs.backup-from-ujang.json"
-  python3 - "$SRC_HERMES/cron/jobs.json" "$DST_HERMES/cron/jobs.json" <<'PYEOF'
+# 4. Filtered cron/jobs.json (keep Deden/Notion/DA/Laporan jobs only, set enabled=false for safe initial boot)
+if [ -f "$REPO_DIR/.hermes/cron/jobs.json" ]; then
+  python3 - "$REPO_DIR/.hermes/cron/jobs.json" "$HERMES_DST/cron/jobs.json" << 'PYEOF'
 import json, sys
-
 src, dst = sys.argv[1], sys.argv[2]
-keywords = ("da-", "da_", "daily", "evening", "morning", "notion", "reminder", "task", "laporan")
-
 with open(src, "r", encoding="utf-8") as f:
     data = json.load(f)
 
-def is_deden_job(job):
+keep_keywords = ("da-", "daily", "morning", "evening", "notion", "reminder", "task", "laporan", "briefing")
+drop_keywords = ("watchdog", "dalang", "kanban", "strix", "server", "deploy", "backup", "ujang")
+
+def keep_job(job):
     blob = json.dumps(job, ensure_ascii=False).lower()
-    return any(k in blob for k in keywords)
+    if any(k in blob for k in drop_keywords):
+        return False
+    return any(k in blob for k in keep_keywords)
 
 if isinstance(data, list):
-    filtered = [j for j in data if is_deden_job(j)]
-    for j in filtered:
-        if isinstance(j, dict) and "enabled" in j:
+    filtered = []
+    for j in data:
+        if keep_job(j):
+            j = dict(j)
             j["enabled"] = False
+            filtered.append(j)
+    out = filtered
 elif isinstance(data, dict) and isinstance(data.get("jobs"), list):
-    filtered_jobs = [j for j in data["jobs"] if is_deden_job(j)]
-    for j in filtered_jobs:
-        if isinstance(j, dict) and "enabled" in j:
+    filtered = []
+    for j in data["jobs"]:
+        if keep_job(j):
+            j = dict(j)
             j["enabled"] = False
-    filtered = dict(data)
-    filtered["jobs"] = filtered_jobs
+            filtered.append(j)
+    out = dict(data)
+    out["jobs"] = filtered
 else:
-    filtered = data
+    out = data
 
 with open(dst, "w", encoding="utf-8") as f:
-    json.dump(filtered, f, indent=2, ensure_ascii=False)
-
-count = len(filtered) if isinstance(filtered, list) else len(filtered.get("jobs", [])) if isinstance(filtered, dict) else 0
-print(f"Filtered Deden cron jobs: {count} (diset enabled=false sampai .env siap)")
+    json.dump(out, f, indent=2, ensure_ascii=False)
+print(f"[Deden Bootstrap] Wrote filtered cron jobs to {dst} (enabled=false)")
 PYEOF
 fi
 
+# 5. Auto-rewrite hardcoded /home/agentops paths from Ujang VM 111 to current $HOME / $HERMES_DST
+python3 - "$HERMES_DST" "$HOME" << 'PYEOF'
+import os, sys
+
+hermes_dst = sys.argv[1]
+home_dir = sys.argv[2]
+patched = []
+
+scan_dirs = [
+    os.path.join(hermes_dst, "scripts"),
+    os.path.join(hermes_dst, "cron"),
+    os.path.join(hermes_dst, "skills"),
+]
+
+text_exts = (".sh", ".py", ".json", ".md", ".yaml", ".yml", ".mjs", ".js", ".txt")
+
+for base in scan_dirs:
+    if not os.path.isdir(base):
+        continue
+    for root, _, files in os.walk(base):
+        for fn in files:
+            if not fn.endswith(text_exts):
+                continue
+            fp = os.path.join(root, fn)
+            try:
+                with open(fp, "r", encoding="utf-8") as f:
+                    content = f.read()
+            except Exception:
+                continue
+            if "/home/agentops" in content:
+                updated = content.replace("/home/agentops/.hermes", hermes_dst).replace("/home/agentops", home_dir)
+                if updated != content:
+                    with open(fp, "w", encoding="utf-8") as f:
+                        f.write(updated)
+                    patched.append(fp)
+
+print(f"[Deden Bootstrap] Rewrote /home/agentops paths in {len(patched)} file(s):")
+for p in patched:
+    print(f"  - {p}")
+PYEOF
+
+# 6. Workrush workspace (~/workrush)
+cp -r "$REPO_DIR/workrush/references/." "$WORKRUSH_DST/references/"
+cp -r "$REPO_DIR/workrush/rules/." "$WORKRUSH_DST/rules/"
+cp -r "$REPO_DIR/workrush/scripts/." "$WORKRUSH_DST/scripts/"
+cp -r "$REPO_DIR/workrush/skills/." "$WORKRUSH_DST/skills/"
+
+# Clear any stale skill prompt snapshot so Hermes regenerates cleanly
+rm -f "$HERMES_DST/.skills_prompt_snapshot.json"
+
 echo ""
-echo "Selesai! Langkah berikutnya:"
-echo "1. Isi token Bot Telegram Deden & NOTION_API_KEY di $DST_HERMES/.env"
-echo "2. Upload CV PDF ke $DST_WORKRUSH/assets/2026 Q3 Simple - Farchan Deano.pdf"
-echo "3. Jalankan tes: python3 $DST_HERMES/skills/productivity/daily-assistant/scripts/test_da_run.py"
-echo "4. Aktifkan job di $DST_HERMES/cron/jobs.json setelah dry-run lulus dan InstaBox always-on dipastikan."
+echo "[Deden Bootstrap] Done! Next steps:"
+echo "  1. cp $HERMES_DST/.env.example $HERMES_DST/.env && chmod 600 $HERMES_DST/.env"
+echo "  2. Edit $HERMES_DST/.env (TELEGRAM_BOT_TOKEN, TELEGRAM_ALLOWED_USERS, TELEGRAM_HOME_CHANNEL, NOTION_API_KEY, LLM key)"
+echo "  3. Send /start to your Deden bot on Telegram (and disable Group Privacy in @BotFather if using groups)"
+echo "  4. Upload CV PDF to $WORKRUSH_DST/assets/2026 Q3 Simple - Farchan Deano.pdf & auth Google Workspace locally"
+echo "  5. Dry-run notion-poll.sh & da-morning.sh, then enable jobs in $HERMES_DST/cron/jobs.json and start: hermes gateway"

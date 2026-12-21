@@ -1,0 +1,27 @@
+# Hermes Deden Native Config Preset
+# Copy to ~/.hermes/config.yaml (or merge with your existing model/provider block from `hermes setup`).
+
+timezone: Asia/Jakarta
+
+# Adjust provider & model to match your active API key in ~/.hermes/.env
+model:
+  provider: openrouter
+  default: anthropic/claude-sonnet-4
+
+memory:
+  memory_enabled: true
+  user_profile_enabled: true
+  memory_char_limit: 2200
+  user_char_limit: 1375
+
+platforms:
+  telegram:
+    enabled: true
+    reactions: true
+
+cron:
+  enabled: true
+  timezone: Asia/Jakarta
+
+skills:
+  auto_load: true

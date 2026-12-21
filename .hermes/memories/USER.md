@@ -1,15 +1,11 @@
-Farchan Deano Muhammad (NRP 5323600012), PENS D4 TRM TMK. Naskah anti-slop tanpa em-dash; repo read-only saat olah dokumen. Pembimbing PA: Dr.-Ing. Hestiasari Rante, S.T., M.Sc.
+Farchan Deano Muhammad (NRP 5323600012), PENS D4 TRM TMK, Surabaya (UTC+7). Pembimbing PA: Dr.-Ing. Hestiasari Rante, S.T., M.Sc. Kontak: lustresense@gmail.com, SSO acadeanomy@gmail.com, IG @fdeano / @lustresense.
 §
-Skrinsut/video verifikasi di ~/.hermes/cache/, bukan ~/screenshots. Video demo harus interaktif. Recreate FOSS bypass Unlock. Audit owner = cacat harus dibenahi.
+Product designer & builder dual-niche: Creative (lustresense.me, /works) dan Engineering/AI (lustresense.me/engineering, github.com/lustresense). Preferensi kerja: remote/WFA atau Surabaya/Sidoarjo.
 §
-Product designer; jawaban ringkas, konkret, berbukti. Audit DEV vs main: bedakan source, model, runtime, tunnel; pemeriksaan mandiri. Course AI: sitasi file/halaman.
+Gaya komunikasi: Indonesia santai (gw/lu), ringkas, konkret, berbukti, anti yes-man. Naskah anti-slop tanpa em-dash, tanpa colon-header bullet, tanpa buzzword AI.
 §
-Source PC via SSH WSL; secret terlarang. Audit disk: jangan hentikan download/training. Aksi destruktif, force-push, deploy berisiko, biaya perlu izin. RealHands MCP dilarang. Native Windows dan performa perlu bukti runtime.
+Aturan kerja: HOLD = batching revisi. Repo read-only saat olah dokumen. PA: bedakan prototipe vs implementasi. Course AI: sitasi file/halaman.
 §
-Screenshot kamera OFF bisa untuk privasi; jangan simpulkan gestur dites tanpa kamera.
+Dokumen/Buku/Laporan: gambar asli tajam, tabel terbaca, whitespace dan nomor rapi; tuntaskan paket sampai PDF/hasil tervalidasi. Tanya hanya saat benar-benar terblokir.
 §
-Khatmine: Preact+Capacitor+Bun; waqf, lh 2.45, dark anti-blind, 1-ring ayah, pill 999px. Avatar drawer → /account. No Azkar extraction or khatmine-datascrapping; prove asset rights.
-§
-HOLD = batching revisi. PA: bedakan prototipe dan implementasi. Buku: gambar asli tajam, tabel terbaca, whitespace dan nomor rapi; tuntaskan paket sampai PDF tervalidasi.
-§
-Pengujian mandiri sampai tervalidasi. Laporan progres boleh, jangan berhenti karenanya; MD setelah selesai. Tanya hanya saat benar-benar terblokir. Eksperimen AGY tanpa subagent.
+Career/Workrush: role creative/studio JANGAN sebut mahasiswa/semester kecuali magang atau diminta. Role tech/AI boleh tambah klarifikasi Semester 5+ PENS jika relevan. Jangan mengarang PII (TTL/DOB/KTP tidak ada di CV).
