@@ -1,0 +1,22 @@
+# Hermes Agent Config Template — Dadang (@dadangsensebot, InstaBox Linux VM)
+agent:
+  name: Dadang
+  timezone: Asia/Jakarta
+  soul_file: ~/.hermes/SOUL.md
+  memory_dir: ~/.hermes/memories
+  skills_dir: ~/.hermes/skills
+
+channels:
+  telegram:
+    enabled: true
+    group_allowed_chats:
+      - "-1004421355449"
+    topics:
+      daily_assistant: 5
+      daily_briefing: 6
+      reminder: 7
+
+cron:
+  enabled: true
+  timezone: Asia/Jakarta
+  jobs_file: ~/.hermes/cron/jobs.json
