@@ -1,0 +1,48 @@
+# Daily planning and review
+
+Use `Asia/Jakarta` local date (WIB, UTC+7). Query Notion fresh for each run via `render_briefing.py` single engine. Abort on query, pagination, parse, or schema errors; never present stale cached results as current.
+
+## Morning 07:00 — Topic 6 (Daily Briefing)
+
+Topic 6 (`thread_id: 6`) is the one-way notification target for morning briefing.
+
+1. Fetch all relevant open tasks (paginate to `has_more=false`).
+2. Today's agenda if `Day to-do` matches weekday OR Timeline start date equals today OR Deadline start date equals today.
+3. Due/overdue: Deadline before today; also Timeline end before today only as stale-schedule warning, never label as hard deadline.
+4. Top three open tasks sorted deterministically: Priority High, Medium, Low; Deadline ascending (missing last); Timeline ascending (missing last); created_time ascending; stable page ID tiebreaker.
+5. Render compact list with status and separate schedule/deadline labels. Empty agenda is valid; do not invent tasks.
+6. Deliver via Bot API to Topic 6 (`thread_id: 6`). Single engine `render_briefing.py` → `da_run.py morning` → `da-morning.sh`.
+
+## Evening 20:00 — Topic 5 (Daily Assistant)
+
+Topic 5 (`thread_id: 5`) is the two-way interactive target for evening review.
+
+Fetch fresh/paginated tasks. Present status counts and today's relevant tasks grouped:
+- **Berstatus Done (agenda hari ini)** — exact engine label from `render_briefing.py`
+- **In Progress** — Status = In progress
+- **To-Do Today** — Status = To-do AND (Day to-do = today OR Timeline.start = today OR Deadline = today)
+
+Ask Owner what was completed, what remains, and whether priorities changed. Never patch Notion from an unanswered prompt or infer completion.
+
+`last_edited_time` alone does not prove completion happened today: do not claim completed today unless a completion timestamp/property supports it.
+
+## Timeline vs Deadline (Critical Distinction)
+
+- **Timeline** (`E%7DXp`, date property) — work plan schedule, the positional sixth date in canonical `task-create` syntax. Represents when you plan to work on the task.
+- **Deadline** (`w%5DGj`, date property) — hard deadline. Represents when the task must be completed by.
+- Do not conflate. Morning agenda uses Timeline start = today AND Deadline = today. Evening To-Do uses Timeline start = today. Overdue uses Deadline < today OR (Timeline end < today AND Status ≠ Done) as stale-schedule warning.
+
+## Task Creation
+
+- `--dry-run` is the new canonical task-create mode (works without Notion writes).
+- Old duplicate shim removed.
+- Stack required (parentheses syntax: `(stack name)`).
+- Mandatory Stack rule enforced.
+
+## Output and Failure
+
+Dry-run prints exact rendered message to stdout and performs no Telegram sends or Notion writes. API errors exit nonzero with no success-shaped output. Idempotency should use the local date + briefing type only after successful delivery; retry must not silently suppress a failed/uncertain send. State updates atomic and lock-protected.
+
+## No Cron Currently Enabled
+
+Scheduler is not active. No-agent cron jobs with `deliver=local` are planned for future native no_agent jobs to avoid duplicate delivery via Bot API single delivery mechanism.

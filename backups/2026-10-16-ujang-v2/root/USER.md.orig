@@ -1,0 +1,11 @@
+Tugas/akademik: bukti jujur tanpa metrik karangan; format Markdown/PDF siap pakai. Struktur ikuti acuan literal; gaya natural, agak akademik, aktif, tanpa em dash & tanpa titik dua bila diminta; patuhi batas panjang (misal 1 halaman).
+§
+User rejects WORKING_STATE as authority; inspect live repo/diff/services/runtime. PA work must be autonomous, evidence-based, no duplicate workers/tunnels, polling loops, or premature claims.
+§
+PA/substantial work routes to paorchestrator; native delegate_task, Kanban, no main-thread implementation. User prefers autonomous root-cause fixes and only verified milestone reports.
+§
+Full 9Router cloud (context besar, anti-freeze; model lokal dipurge). Telegram UX: silent progress, final notif, no JSON leak. Anti-tambal sulam: bereskan akar masalah sistemik. NUI PA: gestur nirkontak.
+§
+Web UX: no auto-enter; button grey->white; center; pushState (/onboarding/cam, /onboarding/card, /canvas, /verif); animasi natural smooth (no 80ms reduced-motion hack); kamera cap 640px.
+§
+GCI World 2026: Ikut course UTokyo DS/AI (rekomendasi dosen), aim Honors/Outstanding. Workflow: User hadir/absen OmniCampus, simpan transcript/audio/screen di Drive 'Pertemuan N', Ujang copilot materi & HW di profile default.

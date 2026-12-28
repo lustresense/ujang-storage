@@ -1,0 +1,19 @@
+User: Farchan Deano. Ultra-casual Indo (cok, anjay, wkwk, gw, lu). Proaktif, no konfirmasi. Narasi 2 paragraf ngalir tanpa em dash & titik dua bila diminta.
+§
+Parsing Optimize internal: Objective, Deliverable, DoD, Constraints, Evidence, Work Tiers (Tier 0-3), Anti-loop (stop 3 langkah tanpa evidence). Plan internal by default; tampil jika keputusan material/destruktif.
+§
+Gateway: 9Router (20128) + Tunnel 9router.momominum.tech -> 127.0.0.1:20128. Update aman: npm i -g 9router@latest && systemctl --user restart 9router (db di ~/.9router/db/data.sqlite). Codex lock di luna-max (503). Client Roo: Base URL https://9router.momominum.tech/v1 & prefix cx/ atau ag/.
+§
+9Router 3 pool limit: Codex (cx/terra, cx/luna reset ~15m), Claude (ag/sonnet reset ~4h), Gemini (ag/flash38 share 1 pool). Pantang timpa default config saat cooldown; wajib multi-pool fallback chain (Codex->Claude->Gemini). auxiliary.goal_judge wajib ke 9Router custom.
+§
+Substantial work via delegate_task cx/gpt-5.6-luna. Controller riset: /home/agentops/research-controller (127.0.0.1:8765, SQLite WAL). Plugin router pre_gateway_dispatch tanpa poller ke-2 Telegram. Deep research wajib quality-gate PASS sebelum DONE.
+§
+PA/Tier 2+: auto-route to paorchestrator; parent reports current-turn verified diff/test/runtime only; Gemini Flash workers; no main-thread coding; ignore WORKING_STATE/WORKING_CONTEXT. UI: cam/card/sekai frozen; supplied SVG is literal TSX visual target, not loose inspiration.
+§
+PA runtime: canonical preview is https://app.momominum.tech via cloudflared-pa.service to pa-demo.service on 127.0.0.1:3000. Do not create Quick Tunnels/trycloudflare for PA.
+§
+User sensitif asumsi: wajib cek file nyata. Drawing: responsive/smooth, cursor bulat. Chat style: Caveman (telegrafik + auto-clarity).
+§
+User ingin Ujang proaktif tanpa babysitting: riset autonomous jalan sampai terminal; no progress spam; laporkan blocker; jangan declare READY sebelum quality gate PASS.
+§
+GPU VM: RTX A5000 (24GB) via nvidia-driver-595. AIRS v7 docker off (backup tarball di /srv/sketchbook/airs-demo, port 8081 static HTML). MobileNet PA shares GPU/disk. Ollama dipurge. PENS KeepAlive systemd.

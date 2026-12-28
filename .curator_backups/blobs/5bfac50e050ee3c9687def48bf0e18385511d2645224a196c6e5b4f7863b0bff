@@ -1,0 +1,35 @@
+# PC Sleep/Hibernate → Tunnel + SSH Failure
+
+## Symptom
+- VM cannot reach PC at `10.252.173.211` on **both** port 22 (Windows SSH) and port 2222 (WSL portproxy)
+- `ping` → `Destination Host Unreachable`, `ip neigh` → `FAILED` (ARP failure)
+- Cloudflare tunnels (`cloudflared-dev.service`, `cloudflared-sketchbook.service`) stop because they run as WSL systemd user services
+- SSH connections return `No route to host`
+
+## Root Cause
+Windows PC entered **sleep/hibernate** (default power plan after idle). WSL processes suspend, network stack down, portproxy inactive. Tunnels die because `cloudflared` runs inside WSL user session.
+
+## Evidence from Session (2026-11-16)
+- **Last success**: 2026-11-15 21:31 WIB — `sketchbook-dev.service` restarted, tunnels healthy
+- **Failure detected**: 2026-11-16 05:14 WIB — ARP FAILED, both SSH ports unreachable
+- **Gap**: ~8 hours (overnight), consistent with Windows default sleep timeout
+
+## Verification Steps
+1. `ping 10.252.173.211` from VM — confirms L3 reachability
+2. `ip neigh show 10.252.173.211` — `FAILED` = ARP not resolving (L2 down)
+3. `ssh pa-windows 'echo test'` — tests Windows SSH (port 22)
+4. `ssh -p 2222 user_06@10.252.173.211 'echo test'` — tests WSL portproxy (port 2222)
+5. Both fail together → PC offline, not SSH config issue
+
+## Recovery
+- **Wake PC physically** (keyboard/mouse/WoL)
+- Once online: tunnels auto-restart via systemd (`Restart=on-failure`)
+- Verify: `systemctl --user is-active cloudflared-dev.service cloudflared-sketchbook.service`
+
+## Prevention
+- Windows Power Options → **Never sleep** (when 24/7 tunnel needed)
+- Or configure **Wake-on-LAN** from VM (`etherwake` / `wol` if NIC supports)
+- Monitor with cron job that pings PC and alerts on failure
+
+## Note
+This is **not** a VM/network config issue. Do not troubleshoot SSH keys, portproxy rules, or firewall when both ports fail simultaneously with ARP failure. Check PC power state first.

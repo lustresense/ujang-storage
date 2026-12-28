@@ -1,0 +1,22 @@
+# Changelog
+
+## 0.0.1 - 2026-10-29
+
+### Changed
+- Morning/evening plain-text renderer uses urgency → Stack → task Tree hierarchy.
+- Indonesian priorities, actual in-progress status, relative deadlines, WIB timestamps, Timeline ranges and On Site context.
+- At most 5 unique active tasks, 1400-character budget and accurate overflow. Historical Done hidden; no inferred completion time, blockers or device requirements.
+- Query/auth/task parsing/returned IDs, delivery runner, pending state, gateway configuration and scheduler definitions preserved.
+
+### Verified
+- 64 unit/regression tests plus 15 parent acceptance checks passed.
+- Real Notion wrappers: morning 542 characters, evening 613 characters, exit 0, Tree output, empty stderr.
+- Synthetic preview delivered to Daily Briefing Topic 6, message 23. Notion unmodified.
+
+### Limits
+- Tree is text, not interactive buttons or a persistent ordinal reply mapping.
+- No new completion timestamps/dependency schema; no claim of completed-today or blocked status without evidence.
+- Routine schedule activation is outside this change. iPhone viewport appearance has not been visually verified.
+
+### Rollback
+Restore render_briefing.py from `/home/agentops/.hermes/state/da-tree-before-20261029/`; restore parent-owned test_render_mobile.py from `/home/agentops/.hermes/state/da-tree-parent-baseline/`. No gateway restart required.

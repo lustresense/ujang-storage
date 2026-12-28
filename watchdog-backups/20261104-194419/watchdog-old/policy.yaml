@@ -1,0 +1,35 @@
+version: 1
+modes:                      # off | shadow | enforce  (default awal: shadow)
+  scope_write: shadow       # tulis di luar lease / ke path read-only
+  forbidden_cmd: shadow     # command terlarang di luar approvals.deny
+  loop_block: shadow        # blok pada percobaan ke-3 signature identik
+  push_block: shadow        # worker mencoba push
+  exec_code_scan: shadow    # execute_code berisi pola terlarang
+  hold_dispatch_block: enforce   # delegate_task spawn saat HOLD_FOR_PO (18.2); aman dari false-positive
+  second_orch_block: shadow      # delegate_task dari sesi non-child yang bukan sesi orkestrator terdaftar
+loop:                       # asal: OpenHands [FAKTA-DOK]
+  same_action_same_error: 3
+  same_action_same_obs: 4
+  pingpong_steps: 6
+  monologue_msgs: 3
+  edit_revert_cycles: 2
+  allow_polling: []         # signature polling yang diperintahkan kontrak
+tier1:  {attempts_per_signature: 2}
+steer:  {template_per_incident: 1, specific_per_task: 2, ack_window_iters: 6, ack_window_sec: 600}
+stall:                      # hang murni dipegang monitor native; ini hanya jaring kedua
+  consecutive_ticks: 3
+  no_progress_window_sec: 1200      # ada aktivitas tool tetapi diff/checkpoint tak berubah
+  startup_grace_sec: 600
+  tool_classes: {install: 1200, build: 1500, unit_test: 900, e2e: 1800, render_video: 2400, dev_server_start: 600}
+bg_after_turn_minutes: 30           # [DSH] batas kerja background setelah giliran selesai
+tick: {interval_sec: 60, probe_timeout_sec: 20}
+quiesce: {stable_window_sec: 30, require_levels: [3,4,5]}
+breaker: {tier3_count: 3, window_min: 30}
+deadman: {max_heartbeat_age_sec: 240}      # 4× interval tick; minimal 3×
+approval: {renotify_sec: [300, 900, 3600]}
+notify:
+  channel: null                     # ISI oleh PO (Bagian 25, pertanyaan 1)
+  max_per_hour: 6
+  outbox_backoff_sec: [5, 300]      # [DSH] mulai 5 s, berlipat sampai 300 s
+retention_days: {events: 14, probes: 3, journal: 90, incidents: 90}
+concurrency: {max_workers: null, ram_per_worker_mb: null}   # null = dihitung dari batas Hermes dan RAM terukur

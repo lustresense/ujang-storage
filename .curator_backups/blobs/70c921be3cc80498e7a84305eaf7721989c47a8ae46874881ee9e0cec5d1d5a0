@@ -1,0 +1,7 @@
+# .cargo/config.toml template for building Rust/Tauri projects located on WSL from Windows host cargo.exe
+# Prevents UNC file locking error: "could not create session directory lock file: Incorrect function. (os error -2147024895)"
+
+[build]
+# Redirect target build artifacts to native Windows NTFS temporary path instead of \\wsl.localhost\ UNC share
+target-dir = "C:/Users/USER 06/AppData/Local/Temp/tauri-build-target"
+incremental = false

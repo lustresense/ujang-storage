@@ -1,0 +1,61 @@
+---
+name: workspace-hygiene
+description: Use to organize files, manage cache, and save screenshots.
+version: 1.0.0
+metadata:
+  hermes:
+    tags: [workspace, hygiene, filesystem, cleanup, screenshots, cache, vm111]
+---
+
+# Workspace Hygiene & File Organization
+
+## WHEN TO LOAD
+- Before running exploratory/scratch scripts or capturing intermediate QA screenshots.
+- When generating test evidence, video, or multi-frame captures.
+- When performing filesystem cleanup or auditing `$HOME` (`/home/agentops`).
+
+---
+
+## CORE DIRECTORY STRUCTURE
+
+| Path | Purpose | Persistence | Policy |
+|---|---|---|---|
+| `~/.hermes/cache/<topic>/` | Ephemeral scratch, temporary test scripts, RAF JSON frames, raw videos, diffs | Auto-purgeable | Default target for ALL working scripts & intermediate artifacts. Safe to wipe anytime. |
+| `~/screenshots/<topic>/` | User-facing visual evidence, final screenshots, contact sheets | Durable / Reviewable | Grouped strictly by project/topic (e.g., `canopi/`, `gameplay/`, `momo/`). Never save directly in root `~/screenshots/`. |
+| `$HOME` (`/home/agentops`) | System dotfiles, persistent services, backup anchors | Protected | **Zero loose files allowed.** No loose `*.png`, `*.py`, `*.tsx`, `*.tar.gz`, `*.js`. |
+
+---
+
+## WORKSPACE RULES (MANDATORY)
+
+1. **Zero Loose Files in `$HOME`:**
+   - Any script executed via terminal/Python must reside in `~/.hermes/cache/<topic>/` or be run via `python3 - <<'PY' ... PY` stdin.
+   - Do NOT output files to `.` when CWD is `/home/agentops`.
+
+2. **Screenshots & Media Storage:**
+   - Intermediate/debugging screenshots -> `~/.hermes/cache/<topic>/`
+   - Final reviewable screenshots requested by Owner -> `~/screenshots/<project>/` (e.g., `~/screenshots/canopi/01-home.png`).
+
+3. **Subagent Execution Isolation:**
+   - When delegating to subagents via `delegate_task`, explicitly specify the working cache directory (e.g., `/home/agentops/.hermes/cache/<topic>/`) to prevent child workers dumping files in `~`.
+
+---
+
+## AUDIT & MAINTENANCE COMMANDS
+
+### Audit loose files in `$HOME`:
+```bash
+# Detect non-hidden files in root $HOME:
+find /home/agentops -maxdepth 1 -type f ! -name ".*" ! -name "gcd-token.json"
+```
+
+### Routine Sweep (Move loose files to appropriate folders):
+```bash
+# Sweep loose PNGs into archive:
+mkdir -p /home/agentops/screenshots/archive-loose
+find /home/agentops -maxdepth 1 -name "*.png" -exec mv {} /home/agentops/screenshots/archive-loose/ \;
+
+# Sweep loose scratch scripts into cache:
+mkdir -p /home/agentops/.hermes/cache/scratch-sweep
+find /home/agentops -maxdepth 1 -type f \( -name "*.py" -o -name "*.tsx" -o -name "*.js" -o -name "*.mjs" \) -exec mv {} /home/agentops/.hermes/cache/scratch-sweep/ \;
+```

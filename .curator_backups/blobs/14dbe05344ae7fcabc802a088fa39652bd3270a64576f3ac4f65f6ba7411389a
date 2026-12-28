@@ -1,0 +1,85 @@
+# Production Backup Execution, Filter Rules, and Scheduler Design
+
+## 1. Owner Decision on Encryption
+Owner explicitly authorized running Duplicacy without password encryption (`-e`), accepting that repository security depends on Google Drive account security, OAuth token protection, and device-level credentials.
+
+## 2. Duplicacy Filter Pitfalls (Nested Directories)
+
+### Pitfall with Wildcards:
+Duplicacy wildcard filters (`-pattern`) match against the full relative path from repository root.
+- `-node_modules/*` only matches `node_modules/` at the repository root.
+- It fails to exclude nested `node_modules` like `projects/khatmine-astrojs/.../node_modules/` or Rust `target/` directories.
+
+### Validated Regex Pattern for Any Depth:
+Use regex syntax with `e:` prefix:
+```text
+# Exclude build targets, dependencies, and rebuildable caches at any depth
+e:(^|.*/)node_modules/.*
+e:(^|.*/)target/.*
+e:(^|.*/)\.next/.*
+e:(^|.*/)\.astro/.*
+e:(^|.*/)dist/.*
+e:(^|.*/)build/.*
+e:(^|.*/)\.cache/.*
+e:(^|.*/)\.venv/.*
+e:(^|.*/)\.vercel/.*
+```
+
+### Verification Command:
+Always test filters before running live backup:
+```bash
+duplicacy -d -log backup -enum-only
+```
+Check log for: `DEBUG PATTERN_EXCLUDE <path> is excluded by pattern e:...`.
+
+## 3. Production Workload Metrics (Oct 24, 2026)
+
+### VM 111 (`vm111-prod`, Revision 1)
+- **Staging Directory:** `/home/agentops/vm111_backup` (317 MB total).
+- **SQLite Online Backup:** `hermes_state.sqlite` (260 MB) + `9router_data.sqlite` (44 MB) generated via Python SQLite Online Backup API with zero locks and verified via `PRAGMA integrity_check`.
+- **Backup Execution (1 Thread):**
+  - Files: 881 files, 320.5 MB uncompressed.
+  - Chunks: 80 total chunks (68 new chunks uploaded = 142 MB compressed).
+  - Runtime: 4 minutes 29 seconds (Peak RSS RAM: 288 MB).
+- **Cross-Verification (Isolated Restore):**
+  - Downloaded 303.5 MB in 2m 49s (Peak RSS: 202 MB).
+  - Both SQLite snapshots verified with `PRAGMA integrity_check: ok`.
+  - SHA256 matches original staging byte-for-byte.
+
+### WSL PC (`wsl-projects`, Revision 1 Baseline)
+- **Scope:** Complete `/home/user_06/projects` (10,418 files, 7.93 GB unexcluded).
+- **Includes:** Source code, `.git`, uncommitted changes, assets, and existing ZIP archives (canoPi 5.1 GB, Sketchbook 954 MB, Khatmine 235 MB).
+- **Execution Model:** Background detached runner script with `flock` lock protection (`/home/user_06/scratch/run_backup_wsl_prod.sh`).
+- **Transfer Rate:** ~1.1 MB/s - 1.3 MB/s (1 thread), baseline initial upload requires ~2 hours. Subsequent runs are incremental delta.
+
+## 4. Deterministic Scheduler Architecture (Zero LLM)
+
+### VM 111 (Systemd User Timer - Every 60 Minutes)
+- **Service:** `/home/agentops/.config/systemd/user/duplicacy-vm111.service`
+- **Timer:** `/home/agentops/.config/systemd/user/duplicacy-vm111.timer`
+  ```ini
+  [Unit]
+  Description=Hourly Duplicacy VM111 Backup Timer
+
+  [Timer]
+  OnCalendar=*:00
+  Persistent=true
+  RandomizedDelaySec=60
+
+  [Install]
+  WantedBy=timers.target
+  ```
+- **Runner Script:** `/home/agentops/scripts/backup_vm111_prod.sh`
+- **Guards:** `flock` on `/home/agentops/scratch/backup_vm111.lock`, preflight check verifying config existence and token path presence, automated SQLite online backup with integrity checks.
+
+### WSL PC (Windows Task Scheduler - Every 15 Minutes)
+- **Rationale:** Cron inside WSL stops when Windows sleeps or restarts. Windows Task Scheduler triggers `wsl.exe` reliably.
+- **PowerShell Registration:**
+  ```powershell
+  $Action = New-ScheduledTaskAction -Execute "wsl.exe" -Argument "-u user_06 -- /home/user_06/scripts/backup_wsl_prod.sh"
+  $Trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 15)
+  $Settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+  Register-ScheduledTask -TaskName "DuplicacyWSLBackup" -Action $Action -Trigger $Trigger -Settings $Settings
+  ```
+- **Runner Script on WSL:** `/home/user_06/scripts/backup_wsl_prod.sh`
+- **Guards:** `flock` on `/home/user_06/scratch/backup_wsl.lock`, preflight check requiring `/home/user_06/projects` to have >= 3 directories (prevents backup of empty/unmounted filesystem).

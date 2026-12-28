@@ -1,0 +1,36 @@
+# Monorepo Branch & Versioning Workflows
+
+Pedoman strategi percabangan dan versioning saat bekerja multi-kontributor pada monorepo dengan batasan kepemilikan folder terpisah.
+
+## 1. Masalah Utama: Tabrakan Versioning Global (M-030)
+Pada monorepo dengan single-version global (`VERSION` + entri teratas `CHANGELOG.md`):
+- Kontributor yang bekerja pada subproject terpisah (misal Can di `frontend/implementation/` vs Dias di `backend/` dan `frontend/admin/`) tidak akan mengalami konflik logika kode aplikasi.
+- Namun, jika masing-masing pihak melakukan bump version (`python3 scripts/bump_version.py`) di branch terpisah, Git merge conflict dipastikan terjadi pada baris teratas `CHANGELOG.md` dan file `VERSION`.
+
+## 2. Pilihan Alur Kerja (Workflow)
+
+### Opsi A: Trunk-Based Development langsung di `main` (Direkomendasikan untuk Kolaborasi Aktif Harian)
+- Semua kontributor bekerja dan commit langsung terhadap `main`.
+- Sebelum mulai bekerja dan sebelum push:
+  ```bash
+  git pull --rebase origin main
+  ```
+- Jika ada penolakan non-fast-forward saat push (karena partner sudah push versi baru duluan):
+  1. Jalankan `git pull --rebase origin main`.
+  2. Saat muncul merge conflict di `CHANGELOG.md`: susun entri changelog terbaru di baris paling atas, sesuaikan versi pada `VERSION`, lalu pastikan valid dengan:
+     ```bash
+     python3 scripts/bump_version.py --check
+     ```
+  3. Lanjutkan rebase: `git add CHANGELOG.md VERSION && git rebase --continue`.
+  4. Lakukan `git push origin main`.
+- **Keuntungan**: Tidak ada akumulasi technical debt akibat branch lama yang tertinggal atau stale merge.
+
+### Opsi B: Branch-Based dengan Bump-on-Merge
+- Kontributor bekerja pada working branch (misal `ujang-monorepo`) untuk tiket/revisi harian.
+- **Dilarang** melakukan bump `VERSION` dan `CHANGELOG.md` di setiap micro-commit dalam feature branch.
+- Jalankan `python3 scripts/bump_version.py` satu kali saja saat seluruh batch tugas selesai diverifikasi dan siap digabungkan ke `main`.
+- **Keuntungan**: Menghindari nomor versi palsu/paralel yang saling bentrok antar cabang.
+
+## 3. Anti-Pattern: Branch Sprawl (Penyebaran Banyak Branch Aktif)
+- Hindari mempertahankan 3 branch paralel secara bersamaan (misal `main`, `claude-monorepo`, dan `ujang-monorepo`).
+- Branch kerja yang tugasnya sudah selesai dan terbukti verified wajib segera di-fast-forward / di-merge ke `main`, kemudian dipensiunkan agar tidak menciptakan fork riwayat yang redundan.

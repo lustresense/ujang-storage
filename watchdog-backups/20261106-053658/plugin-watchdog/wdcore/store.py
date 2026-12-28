@@ -1,0 +1,226 @@
+"""State watchdog di SQLite (WAL). Dipakai bersama oleh plugin (thread gateway),
+tick (proses cron) dan wdctl (CLI). Transaksi selalu pendek."""
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+import time
+from pathlib import Path
+from typing import Any, Iterable, Optional
+
+from . import paths
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL, updated_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS leases (
+  id TEXT PRIMARY KEY,
+  gen INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'ACTIVE',        -- ACTIVE | REVOKED | RELEASED
+  repo TEXT NOT NULL DEFAULT '',
+  worktree TEXT NOT NULL DEFAULT '',
+  base_sha TEXT NOT NULL DEFAULT '',
+  scope_json TEXT NOT NULL DEFAULT '[]',
+  protected_json TEXT NOT NULL DEFAULT '[]',
+  allow_push INTEGER NOT NULL DEFAULT 0,
+  acceptance TEXT NOT NULL DEFAULT '',
+  goal TEXT NOT NULL DEFAULT '',
+  created_at REAL NOT NULL,
+  updated_at REAL NOT NULL,
+  note TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS bindings (
+  key TEXT PRIMARY KEY,                           -- subagent_id atau session_id worker
+  lease_id TEXT NOT NULL,
+  gen INTEGER NOT NULL,
+  created_at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS children (
+  subagent_id TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL DEFAULT '',
+  parent_session_id TEXT NOT NULL DEFAULT '',
+  role TEXT NOT NULL DEFAULT '',
+  goal_head TEXT NOT NULL DEFAULT '',
+  lease_id TEXT NOT NULL DEFAULT '',
+  started_at REAL NOT NULL,
+  stopped_at REAL,
+  status TEXT NOT NULL DEFAULT 'running',
+  last_activity REAL NOT NULL,
+  tool_calls INTEGER NOT NULL DEFAULT 0,
+  last_tool TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS children_session ON children(session_id);
+CREATE TABLE IF NOT EXISTS roots (
+  session_id TEXT PRIMARY KEY,
+  session_key TEXT NOT NULL DEFAULT '',
+  user_id TEXT NOT NULL DEFAULT '',
+  platform TEXT NOT NULL DEFAULT '',
+  chat_id TEXT NOT NULL DEFAULT '',
+  thread_id TEXT NOT NULL DEFAULT '',
+  via TEXT NOT NULL DEFAULT '',
+  anomaly TEXT NOT NULL DEFAULT '',
+  first_seen REAL NOT NULL,
+  last_seen REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS roots_key ON roots(session_key);
+CREATE TABLE IF NOT EXISTS events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts REAL NOT NULL,
+  kind TEXT NOT NULL,                             -- rule_hit | incident_signal | info | error
+  rule TEXT NOT NULL DEFAULT '',
+  mode TEXT NOT NULL DEFAULT '',
+  action TEXT NOT NULL DEFAULT '',                -- blocked | would_block | logged
+  task_id TEXT NOT NULL DEFAULT '',
+  session_id TEXT NOT NULL DEFAULT '',
+  tool TEXT NOT NULL DEFAULT '',
+  detail TEXT NOT NULL DEFAULT '',
+  fp INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS events_ts ON events(ts);
+CREATE INDEX IF NOT EXISTS events_rule ON events(rule, ts);
+CREATE TABLE IF NOT EXISTS incidents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  dedupe TEXT NOT NULL UNIQUE,
+  ts REAL NOT NULL,
+  updated_at REAL NOT NULL,
+  klass TEXT NOT NULL,                            -- A (macet/lambat) | B (melanggar mandat) | S (keamanan/zombie)
+  kind TEXT NOT NULL,
+  subject TEXT NOT NULL DEFAULT '',
+  detail TEXT NOT NULL DEFAULT '',
+  count INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'open',            -- open | ack | closed
+  told_ujang REAL,
+  told_po REAL
+);
+CREATE TABLE IF NOT EXISTS evidence (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts REAL NOT NULL,
+  lease_id TEXT NOT NULL,
+  gen INTEGER NOT NULL,
+  kind TEXT NOT NULL,                             -- verify | integrate_check
+  ok INTEGER NOT NULL,
+  exit_code INTEGER,
+  output_sha256 TEXT NOT NULL DEFAULT '',
+  output_tail TEXT NOT NULL DEFAULT '',
+  detail TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS rule_state (
+  rule TEXT PRIMARY KEY,
+  mode_since REAL NOT NULL,
+  calls_seen INTEGER NOT NULL DEFAULT 0,
+  promoted_at REAL,
+  demoted_at REAL
+);
+CREATE TABLE IF NOT EXISTS heartbeat (name TEXT PRIMARY KEY, ts REAL NOT NULL, info TEXT NOT NULL DEFAULT '');
+"""
+
+_local = threading.local()
+
+
+def connect(db: Optional[Path] = None, busy_ms: int = 2000) -> sqlite3.Connection:
+    db = Path(db or paths.db_path())
+    db.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(str(db), timeout=busy_ms / 1000.0, isolation_level=None, check_same_thread=False)
+    con.row_factory = sqlite3.Row
+    con.execute(f"PRAGMA busy_timeout={int(busy_ms)}")
+    con.execute("PRAGMA journal_mode=WAL")
+    con.execute("PRAGMA synchronous=NORMAL")
+    return con
+
+
+def init(db: Optional[Path] = None) -> sqlite3.Connection:
+    con = connect(db)
+    con.executescript(SCHEMA)
+    return con
+
+
+def shared_conn() -> sqlite3.Connection:
+    """Koneksi per-thread untuk CLI/tick/slash (busy timeout 2 detik), dipakai ulang."""
+    key = "cli:" + str(paths.db_path())
+    cache = getattr(_local, "cons", None)
+    if cache is None:
+        cache = _local.cons = {}
+    con = cache.get(key)
+    if con is None:
+        con = init(paths.db_path())
+        cache[key] = con
+    return con
+
+
+def hook_conn() -> sqlite3.Connection:
+    """Koneksi per-thread untuk hook (busy timeout pendek)."""
+    key = str(paths.db_path())
+    cache = getattr(_local, "cons", None)
+    if cache is None:
+        cache = _local.cons = {}
+    con = cache.get(key)
+    if con is None:
+        con = init(paths.db_path())
+        con.execute("PRAGMA busy_timeout=150")
+        cache[key] = con
+    return con
+
+
+def now() -> float:
+    return time.time()
+
+
+# ---------- meta ----------
+
+def meta_get(con, k: str, default: Any = None) -> Any:
+    row = con.execute("SELECT v FROM meta WHERE k=?", (k,)).fetchone()
+    if not row:
+        return default
+    try:
+        return json.loads(row["v"])
+    except Exception:
+        return row["v"]
+
+
+def meta_set(con, k: str, v: Any) -> None:
+    con.execute("INSERT INTO meta(k,v,updated_at) VALUES(?,?,?) "
+                "ON CONFLICT(k) DO UPDATE SET v=excluded.v, updated_at=excluded.updated_at",
+                (k, json.dumps(v), now()))
+
+
+def meta_del(con, k: str) -> None:
+    con.execute("DELETE FROM meta WHERE k=?", (k,))
+
+
+# ---------- events / incidents ----------
+
+def add_event(con, kind: str, rule: str = "", mode: str = "", action: str = "", task_id: str = "",
+              session_id: str = "", tool: str = "", detail: Any = "") -> int:
+    if not isinstance(detail, str):
+        detail = json.dumps(detail, ensure_ascii=False, default=str)
+    cur = con.execute(
+        "INSERT INTO events(ts,kind,rule,mode,action,task_id,session_id,tool,detail) VALUES(?,?,?,?,?,?,?,?,?)",
+        (now(), kind, rule, mode, action, task_id or "", session_id or "", tool or "", detail[:4000]))
+    return int(cur.lastrowid)
+
+
+def open_incident(con, dedupe: str, klass: str, kind: str, subject: str, detail: str) -> int:
+    """Buka insiden atau tambah hitungan insiden terbuka yang sama (dedupe)."""
+    t = now()
+    row = con.execute("SELECT id,status FROM incidents WHERE dedupe=?", (dedupe,)).fetchone()
+    if row and row["status"] == "open":
+        con.execute("UPDATE incidents SET count=count+1, updated_at=?, detail=? WHERE id=?",
+                    (t, detail[:2000], row["id"]))
+        return int(row["id"])
+    if row:  # pernah ditutup/ack -> buka ulang sebagai baru
+        con.execute("UPDATE incidents SET status='open', count=1, ts=?, updated_at=?, detail=?, klass=?, kind=?, "
+                    "subject=?, told_ujang=NULL, told_po=NULL WHERE id=?",
+                    (t, t, detail[:2000], klass, kind, subject, row["id"]))
+        return int(row["id"])
+    cur = con.execute("INSERT INTO incidents(dedupe,ts,updated_at,klass,kind,subject,detail) VALUES(?,?,?,?,?,?,?)",
+                      (dedupe, t, t, klass, kind, subject, detail[:2000]))
+    return int(cur.lastrowid)
+
+
+def rows(con, sql: str, args: Iterable = ()) -> list[dict]:
+    return [dict(r) for r in con.execute(sql, tuple(args)).fetchall()]
+
+
+def heartbeat(con, name: str, info: str = "") -> None:
+    con.execute("INSERT INTO heartbeat(name,ts,info) VALUES(?,?,?) "
+                "ON CONFLICT(name) DO UPDATE SET ts=excluded.ts, info=excluded.info", (name, now(), info))
