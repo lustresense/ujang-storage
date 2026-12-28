@@ -1,0 +1,3 @@
+./lock_windows.go
+./main.go
+./main_test.go

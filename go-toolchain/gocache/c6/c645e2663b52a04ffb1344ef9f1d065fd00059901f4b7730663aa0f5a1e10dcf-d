@@ -1,0 +1,161 @@
+//line /home/agentops/.hermes/agy-tg/internal/fallback/ninerouter.go:1:1
+package fallback; import _cover_atomic_ "sync/atomic"
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Client provides lightweight OpenAI-compatible chat completions (e.g. local 9Router)
+// for topics in `/agy off` mode without running the 300MB Python Hermes gateway.
+type Client struct {
+	baseURL   string
+	model     string
+	apiKey    string
+	hermesDir string
+	http      *http.Client
+
+	mu      sync.Mutex
+	history map[string][]chatMessage
+}
+
+type chatMessage struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
+}
+
+// NewClient creates a fallback LLM client. Returns nil if disabled or missing baseURL/apiKey.
+func NewClient(mode, baseURL, model, apiKey, hermesDir string) *Client {_cover_atomic_.StoreUint32(&goCover_2e11c6023aac__0[0], 7) ; _cover_atomic_.StoreUint32(&goCover_2e11c6023aac__0[1], goCover_2e11c6023aac_P) ; _cover_atomic_.StoreUint32(&goCover_2e11c6023aac__0[2], 0) ; _cover_atomic_.AddUint32(&goCover_2e11c6023aac__0[3], 1);
+	if strings.ToLower(strings.TrimSpace(mode)) != "ninerouter" {_cover_atomic_.AddUint32(&goCover_2e11c6023aac__0[7], 1);
+		return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__0[4], 1);if strings.TrimSpace(baseURL) == "" || strings.TrimSpace(apiKey) == "" {_cover_atomic_.AddUint32(&goCover_2e11c6023aac__0[8], 1);
+		return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__0[5], 1);if strings.TrimSpace(model) == "" {_cover_atomic_.AddUint32(&goCover_2e11c6023aac__0[9], 1);
+		model = "advisor-or-reviewer"
+	}
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__0[6], 1);return &Client{
+		baseURL:   strings.TrimRight(baseURL, "/"),
+		model:     model,
+		apiKey:    apiKey,
+		hermesDir: hermesDir,
+		http:      &http.Client{Timeout: 120 * time.Second},
+		history:   make(map[string][]chatMessage),
+	}
+}
+
+// ResetTopic clears in-memory fallback history for one topic key.
+func (c *Client) ResetTopic(topicKey string) {_cover_atomic_.StoreUint32(&goCover_2e11c6023aac__1[0], 3) ; _cover_atomic_.StoreUint32(&goCover_2e11c6023aac__1[1], goCover_2e11c6023aac_P) ; _cover_atomic_.StoreUint32(&goCover_2e11c6023aac__1[2], 1) ; _cover_atomic_.AddUint32(&goCover_2e11c6023aac__1[3], 1);
+	if c == nil {_cover_atomic_.AddUint32(&goCover_2e11c6023aac__1[5], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__1[4], 1);c.mu.Lock()
+	delete(c.history, topicKey)
+	c.mu.Unlock()
+}
+
+// Complete sends a prompt to the OpenAI-compatible chat/completions endpoint
+// with live SOUL.md, USER.md, and MEMORY.md as system context.
+func (c *Client) Complete(ctx context.Context, topicKey, prompt string) (string, error) {_cover_atomic_.StoreUint32(&goCover_2e11c6023aac__2[0], 30) ; _cover_atomic_.StoreUint32(&goCover_2e11c6023aac__2[1], goCover_2e11c6023aac_P) ; _cover_atomic_.StoreUint32(&goCover_2e11c6023aac__2[2], 2) ; _cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[3], 1);
+	if c == nil {_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[22], 1);
+		return "", errors.New("fallback client disabled")
+	}
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[4], 1);sysPrompt := c.buildSystemPrompt()
+
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[5], 1);c.mu.Lock()
+	prev := append([]chatMessage(nil), c.history[topicKey]...)
+	c.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[6], 1);msgs := make([]chatMessage, 0, len(prev)+2)
+	if sysPrompt != "" {_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[23], 1);
+		msgs = append(msgs, chatMessage{Role: "system", Content: sysPrompt})
+	}
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[7], 1);msgs = append(msgs, prev...)
+	msgs = append(msgs, chatMessage{Role: "user", Content: prompt})
+
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[8], 1);reqBody, err := json.Marshal(map[string]any{
+		"model":    c.model,
+		"messages": msgs,
+		"stream":   false,
+	})
+	if err != nil {_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[24], 1);
+		return "", err
+	}
+
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[9], 1);req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+"/chat/completions", bytes.NewReader(reqBody))
+	if err != nil {_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[25], 1);
+		return "", err
+	}
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[10], 1);req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+c.apiKey)
+
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[11], 1);resp, err := c.http.Do(req)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[26], 1);
+		return "", fmt.Errorf("9Router fallback error: %w", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[12], 1);defer resp.Body.Close()
+
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[13], 1);body, err := io.ReadAll(io.LimitReader(resp.Body, 4*1024*1024))
+	if err != nil {_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[27], 1);
+		return "", err
+	}
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[14], 1);if resp.StatusCode < 200 || resp.StatusCode >= 300 {_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[28], 1);
+		return "", fmt.Errorf("9Router fallback HTTP %d", resp.StatusCode)
+	}
+
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[15], 1);var parsed struct {
+		Choices []struct {
+			Message struct {
+				Content string `json:"content"`
+			} `json:"message"`
+		} `json:"choices"`
+	}
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[16], 1);if err := json.Unmarshal(body, &parsed); err != nil {_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[29], 1);
+		return "", fmt.Errorf("9Router fallback invalid JSON: %w", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[17], 1);if len(parsed.Choices) == 0 {_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[30], 1);
+		return "", errors.New("9Router fallback returned empty choices")
+	}
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[18], 1);reply := strings.TrimSpace(parsed.Choices[0].Message.Content)
+	if reply == "" {_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[31], 1);
+		reply = "(Tidak ada respons teks dari fallback model.)"
+	}
+
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[19], 1);c.mu.Lock()
+	cur := append([]chatMessage(nil), c.history[topicKey]...)
+	updated := append(cur,
+		chatMessage{Role: "user", Content: prompt},
+		chatMessage{Role: "assistant", Content: reply},
+	)
+	if len(updated) > 20 {_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[32], 1);
+		updated = updated[len(updated)-20:]
+	}
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[20], 1);c.history[topicKey] = updated
+	c.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__2[21], 1);return reply, nil
+}
+
+func (c *Client) buildSystemPrompt() string {_cover_atomic_.StoreUint32(&goCover_2e11c6023aac__3[0], 4) ; _cover_atomic_.StoreUint32(&goCover_2e11c6023aac__3[1], goCover_2e11c6023aac_P) ; _cover_atomic_.StoreUint32(&goCover_2e11c6023aac__3[2], 3) ; _cover_atomic_.AddUint32(&goCover_2e11c6023aac__3[3], 1);
+	var parts []string
+	for _, rel := range []string{"SOUL.md", filepath.Join("memories", "USER.md"), filepath.Join("memories", "MEMORY.md")} {_cover_atomic_.AddUint32(&goCover_2e11c6023aac__3[5], 1);
+		data, err := os.ReadFile(filepath.Join(c.hermesDir, rel))
+		if err == nil && len(bytes.TrimSpace(data)) > 0 {_cover_atomic_.AddUint32(&goCover_2e11c6023aac__3[6], 1);
+			parts = append(parts, fmt.Sprintf("=== %s ===\n%s", rel, string(data)))
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_2e11c6023aac__3[4], 1);return strings.Join(parts, "\n\n")
+}
+
+var _ = _cover_atomic_.LoadUint32

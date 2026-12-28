@@ -1,0 +1,31 @@
+//line /home/agentops/.hermes/agy-tg/internal/cron/proc_unix.go:1:1
+//go:build !windows
+
+package cron; import _cover_atomic_ "sync/atomic"
+
+import (
+	"os/exec"
+	"syscall"
+	"time"
+)
+
+func configureCronCmd(cmd *exec.Cmd) {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__14[0], 5) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__14[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__14[2], 14) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__14[3], 1);
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__14[5], 1);
+		if cmd.Process != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__14[7], 1);
+			return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__14[6], 1);return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__14[4], 1);cmd.WaitDelay = 3 * time.Second
+}
+
+func cronPythonAbs() string {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__15[0], 1) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__15[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__15[2], 15) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__15[3], 1);
+	return "/usr/bin/python3"
+}
+
+func cronPythonCmd() string {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__16[0], 1) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__16[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__16[2], 16) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__16[3], 1);
+	return "python3"
+}
+
+var _ = _cover_atomic_.LoadUint32

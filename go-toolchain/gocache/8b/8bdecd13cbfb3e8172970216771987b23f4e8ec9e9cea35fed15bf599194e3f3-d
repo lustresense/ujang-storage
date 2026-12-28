@@ -1,0 +1,3 @@
+./parser.go
+./session.go
+./streamcli_test.go

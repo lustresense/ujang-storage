@@ -1,0 +1,36 @@
+//line /home/agentops/.hermes/agy-tg/cmd/agy-tg/lock_unix.go:1:1
+//go:build !windows
+
+package main; import _cover_atomic_ "sync/atomic"; import _ "runtime/coverage"
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"syscall"
+)
+
+func acquireServeLock(runtimeDir string) (func(), error) {_cover_atomic_.StoreUint32(&goCover_3b90083df16e__0[0], 10) ; _cover_atomic_.StoreUint32(&goCover_3b90083df16e__0[1], goCover_3b90083df16e_P) ; _cover_atomic_.StoreUint32(&goCover_3b90083df16e__0[2], 0) ; _cover_atomic_.AddUint32(&goCover_3b90083df16e__0[3], 1);
+	if err := os.MkdirAll(runtimeDir, 0o700); err != nil {_cover_atomic_.AddUint32(&goCover_3b90083df16e__0[7], 1);
+		return nil, fmt.Errorf("create runtime dir: %w", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__0[4], 1);lockPath := filepath.Join(runtimeDir, "serve.lock")
+	f, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_3b90083df16e__0[8], 1);
+		return nil, fmt.Errorf("open serve lock: %w", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__0[5], 1);if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {_cover_atomic_.AddUint32(&goCover_3b90083df16e__0[9], 1);
+		_ = f.Close()
+		if errors.Is(err, syscall.EWOULDBLOCK) {_cover_atomic_.AddUint32(&goCover_3b90083df16e__0[11], 1);
+			return nil, errors.New("agy-tg serve sudah berjalan pada runtime dir ini")
+		}
+		_cover_atomic_.AddUint32(&goCover_3b90083df16e__0[10], 1);return nil, fmt.Errorf("lock serve: %w", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__0[6], 1);return func() {_cover_atomic_.AddUint32(&goCover_3b90083df16e__0[12], 1);
+		_ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
+		_ = f.Close()
+	}, nil
+}
+
+var _ = _cover_atomic_.LoadUint32

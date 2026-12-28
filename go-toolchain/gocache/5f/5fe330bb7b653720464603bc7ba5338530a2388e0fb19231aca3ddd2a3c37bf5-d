@@ -1,0 +1,10 @@
+=== RUN   TestHookExactParityWithPythonScript
+--- PASS: TestHookExactParityWithPythonScript (0.04s)
+=== RUN   TestRealLiveSessionsDBCopyCompatibility
+    real_smoke_test.go:104: Live DB copy verified: Topic 2 sticky=true active=8a2fd7b0-9a7d-4775-897e-124edf0a9bd5 total_sessions=3
+--- PASS: TestRealLiveSessionsDBCopyCompatibility (0.03s)
+=== RUN   TestRealAgyUsage
+    real_smoke_test.go:119: Real /usage OK (825 chars)
+--- PASS: TestRealAgyUsage (2.47s)
+PASS
+ok  	agy-tg/tests	2.545s

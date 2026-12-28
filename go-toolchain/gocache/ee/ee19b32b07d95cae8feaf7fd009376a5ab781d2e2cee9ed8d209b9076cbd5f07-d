@@ -1,0 +1,86 @@
+//line /home/agentops/.hermes/agy-tg/internal/streamcli/transcript.go:1:1
+package streamcli; import _cover_atomic_ "sync/atomic"
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+
+	"agy-tg/internal/redact"
+)
+
+func resolveDefaultHomeDir() string {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__30[0], 6) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__30[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__30[2], 30) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__30[3], 1);
+	if runtime.GOOS == "windows" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__30[6], 1);
+		if v := strings.TrimSpace(os.Getenv("USERPROFILE")); v != "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__30[7], 1);
+			return v
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__30[4], 1);if v := strings.TrimSpace(os.Getenv("HOME")); v != "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__30[8], 1);
+		return v
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__30[5], 1);h, _ := os.UserHomeDir()
+	return strings.TrimSpace(h)
+}
+
+// lookupTranscriptThinking attempts a bounded read of AGY's local conversation
+// transcript JSONL to recover reasoning text if stream-json only emitted token counts.
+func lookupTranscriptThinking(convID string, stepIdx int) string {_cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__31[0], 23) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__31[1], goCover_9a7e1e839b32_P) ; _cover_atomic_.StoreUint32(&goCover_9a7e1e839b32__31[2], 31) ; _cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[3], 1);
+	convID = strings.TrimSpace(convID)
+	if convID == "" || stepIdx < 0 || strings.Contains(convID, "..") || strings.ContainsAny(convID, `/\`) {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[8], 1);
+		return ""
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[4], 1);home := resolveDefaultHomeDir()
+	if home == "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[9], 1);
+		return ""
+	}
+
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[5], 1);candidates := []string{
+		filepath.Join(home, ".gemini", "antigravity-cli", "brain", convID, ".system_generated", "logs", "transcript_full.jsonl"),
+		filepath.Join(home, ".gemini", "antigravity-cli", "brain", convID, ".system_generated", "logs", "transcript.jsonl"),
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[6], 1);for _, p := range candidates {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[10], 1);
+		f, err := os.Open(p)
+		if err != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[15], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[11], 1);info, statErr := f.Stat()
+		if statErr != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[16], 1);
+			_ = f.Close()
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[12], 1);const tailLimit = 128 * 1024
+		if info.Size() > tailLimit {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[17], 1);
+			_, _ = f.Seek(info.Size()-tailLimit, io.SeekStart)
+		}
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[13], 1);raw, readErr := io.ReadAll(io.LimitReader(f, tailLimit+4096))
+		_ = f.Close()
+		if readErr != nil || len(raw) == 0 {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[18], 1);
+			continue
+		}
+
+		_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[14], 1);lines := bytes.Split(raw, []byte("\n"))
+		for i := len(lines) - 1; i >= 0; i-- {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[19], 1);
+			line := bytes.TrimSpace(lines[i])
+			if len(line) == 0 || line[0] != '{' {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[23], 1);
+				continue
+			}
+			_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[20], 1);var entry struct {
+				StepIndex int    `json:"step_index"`
+				Thinking  string `json:"thinking"`
+			}
+			_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[21], 1);if err := json.Unmarshal(line, &entry); err != nil {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[24], 1);
+				continue
+			}
+			_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[22], 1);if entry.StepIndex == stepIdx && strings.TrimSpace(entry.Thinking) != "" {_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[25], 1);
+				return redact.RedactSensitive(strings.TrimSpace(entry.Thinking))
+			}
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_9a7e1e839b32__31[7], 1);return ""
+}
+
+var _ = _cover_atomic_.LoadUint32

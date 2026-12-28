@@ -1,0 +1,226 @@
+//line /home/agentops/.hermes/agy-tg/internal/router/projects.go:1:1
+package router; import _cover_atomic_ "sync/atomic"
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"unicode"
+
+	"agy-tg/internal/config"
+	"agy-tg/internal/state"
+	"agy-tg/internal/telegram"
+)
+
+// ProjectCandidate describes a discovered local project directory suitable as a thread workDir.
+type ProjectCandidate struct {
+	Name   string
+	Path   string
+	Marked bool
+}
+
+var projectMarkers = []string{".git", "go.mod", "package.json", "Cargo.toml", "pyproject.toml", "README.md"}
+
+func expandUserPath(raw, homeDir string) string {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__66[0], 7) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__66[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__66[2], 66) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__66[3], 1);
+	s := strings.TrimSpace(raw)
+	s = strings.Trim(s, `"'`)
+	if s == "" || homeDir == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__66[7], 1);
+		return s
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__66[4], 1);if s == "~" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__66[8], 1);
+		return homeDir
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__66[5], 1);if strings.HasPrefix(s, "~/") || strings.HasPrefix(s, `~\`) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__66[9], 1);
+		return filepath.Join(homeDir, filepath.FromSlash(s[2:]))
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__66[6], 1);return s
+}
+
+func isExistingDir(path string) bool {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__67[0], 3) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__67[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__67[2], 67) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__67[3], 1);
+	if strings.TrimSpace(path) == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__67[5], 1);
+		return false
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__67[4], 1);info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
+// DetectProjectRoots returns existing workspace parent directories in priority order.
+func DetectProjectRoots(cfg config.Config) []string {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__68[0], 13) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__68[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__68[2], 68) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__68[3], 1);
+	var raw []string
+	if strings.TrimSpace(cfg.ProjectsDir) != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__68[7], 1);
+		for _, item := range filepath.SplitList(cfg.ProjectsDir) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__68[8], 1);
+			expanded := expandUserPath(item, cfg.HomeDir)
+			if expanded != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__68[9], 1);
+				raw = append(raw, expanded)
+			}
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__68[4], 1);if cfg.HomeDir != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__68[10], 1);
+		for _, sub := range []string{
+			"projects",
+			"Projects",
+			"workspace",
+			"workspaces",
+			"dev",
+			"code",
+			"repos",
+			filepath.Join("Documents", "Projects"),
+			"Desktop",
+		} {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__68[11], 1);
+			raw = append(raw, filepath.Join(cfg.HomeDir, sub))
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__68[5], 1);seen := make(map[string]struct{}, len(raw))
+	var out []string
+	for _, r := range raw {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__68[12], 1);
+		clean := filepath.Clean(r)
+		if _, dup := seen[clean]; dup {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__68[14], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__68[13], 1);if isExistingDir(clean) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__68[15], 1);
+			seen[clean] = struct{}{}
+			out = append(out, clean)
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__68[6], 1);return out
+}
+
+func hasProjectMarker(dir string) bool {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__69[0], 4) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__69[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__69[2], 69) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__69[3], 1);
+	for _, m := range projectMarkers {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__69[5], 1);
+		if _, err := os.Stat(filepath.Join(dir, m)); err == nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__69[6], 1);
+			return true
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__69[4], 1);return false
+}
+
+// ListCandidateProjects scans immediate subdirectories of detected project roots.
+func ListCandidateProjects(cfg config.Config, limit int) []ProjectCandidate {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__70[0], 21) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__70[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__70[2], 70) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[3], 1);
+	roots := DetectProjectRoots(cfg)
+	seen := make(map[string]struct{})
+	var out []ProjectCandidate
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[4], 1);for _, root := range roots {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[8], 1);
+		entries, err := os.ReadDir(root)
+		if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[10], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[9], 1);for _, entry := range entries {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[11], 1);
+			if !entry.IsDir() {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[15], 1);
+				continue
+			}
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[12], 1);name := entry.Name()
+			if strings.HasPrefix(name, ".") || strings.EqualFold(name, "node_modules") {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[16], 1);
+				continue
+			}
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[13], 1);full := filepath.Join(root, name)
+			if _, dup := seen[full]; dup {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[17], 1);
+				continue
+			}
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[14], 1);seen[full] = struct{}{}
+			out = append(out, ProjectCandidate{
+				Name:   name,
+				Path:   full,
+				Marked: hasProjectMarker(full),
+			})
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[5], 1);sort.Slice(out, func(i, j int) bool {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[18], 1);
+		if out[i].Marked != out[j].Marked {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[21], 1);
+			return out[i].Marked
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[19], 1);li, lj := strings.ToLower(out[i].Name), strings.ToLower(out[j].Name)
+		if li != lj {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[22], 1);
+			return li < lj
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[20], 1);return out[i].Path < out[j].Path
+	})
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[6], 1);if limit > 0 && len(out) > limit {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[23], 1);
+		out = out[:limit]
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__70[7], 1);return out
+}
+
+func normalizeProjectSlug(s string) string {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__71[0], 4) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__71[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__71[2], 71) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__71[3], 1);
+	var b strings.Builder
+	for _, r := range strings.ToLower(s) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__71[5], 1);
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__71[6], 1);
+			b.WriteRune(r)
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__71[4], 1);return b.String()
+}
+
+// ResolveProjectSelection validates an explicit directory path or candidate project name.
+func ResolveProjectSelection(cfg config.Config, rawArg string) (string, error) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__72[0], 10) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__72[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__72[2], 72) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__72[3], 1);
+	trimmed := strings.TrimSpace(rawArg)
+	if trimmed == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__72[7], 1);
+		return "", fmt.Errorf("path folder kosong")
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__72[4], 1);expanded := expandUserPath(trimmed, cfg.HomeDir)
+	if isExistingDir(expanded) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__72[8], 1);
+		abs, err := filepath.Abs(expanded)
+		if err == nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__72[10], 1);
+			return abs, nil
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__72[9], 1);return filepath.Clean(expanded), nil
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__72[5], 1);wantSlug := normalizeProjectSlug(trimmed)
+	for _, c := range ListCandidateProjects(cfg, 128) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__72[11], 1);
+		if strings.EqualFold(c.Name, trimmed) || (wantSlug != "" && normalizeProjectSlug(c.Name) == wantSlug) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__72[12], 1);
+			return c.Path, nil
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__72[6], 1);return "", fmt.Errorf("folder tidak ditemukan: %s", expanded)
+}
+
+// ResolveTopicWorkDir resolves the project label and working directory for a chat/topic.
+// Priority: explicit stored ProjectDir -> topic title auto-match -> homeDir fallback.
+func ResolveTopicWorkDir(store *state.Store, cfg config.Config, user, chat, thread string, msg *telegram.Message, fallbackLabel string) (string, string) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__73[0], 21) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__73[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__73[2], 73) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[3], 1);
+	if msg != nil && store != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[8], 1);
+		if title := strings.TrimSpace(msg.TopicTitle()); title != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[9], 1);
+			_ = store.SetTopicTitle(chat, thread, title)
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[4], 1);var storedTitle string
+	if store != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[10], 1);
+		if saved, err := store.GetProjectDir(user, chat, thread); err == nil && saved != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[12], 1);
+			if isExistingDir(saved) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[13], 1);
+				return filepath.Base(saved), saved
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[11], 1);storedTitle, _ = store.GetTopicTitle(chat, thread)
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[5], 1);if storedTitle != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[14], 1);
+		if want := normalizeProjectSlug(storedTitle); want != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[16], 1);
+			var matches []ProjectCandidate
+			for _, c := range ListCandidateProjects(cfg, 128) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[18], 1);
+				if normalizeProjectSlug(c.Name) == want {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[19], 1);
+					matches = append(matches, c)
+				}
+			}
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[17], 1);if len(matches) == 1 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[20], 1);
+				if store != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[22], 1);
+					_ = store.SetProjectDir(user, chat, thread, matches[0].Path)
+				}
+				_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[21], 1);return matches[0].Name, matches[0].Path
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[15], 1);fallbackLabel = storedTitle
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[6], 1);if cfg.HomeDir != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[23], 1);
+		return fallbackLabel, cfg.HomeDir
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__73[7], 1);return fallbackLabel, "."
+}
+
+var _ = _cover_atomic_.LoadUint32

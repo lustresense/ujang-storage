@@ -1,0 +1,19 @@
+//line /home/agentops/.hermes/agy-tg/internal/cron/lock_unix.go:1:1
+//go:build !windows
+
+package cron; import _cover_atomic_ "sync/atomic"
+
+import (
+	"os"
+	"syscall"
+)
+
+func lockFile(f *os.File) error {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__12[0], 1) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__12[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__12[2], 12) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__12[3], 1);
+	return syscall.Flock(int(f.Fd()), syscall.LOCK_EX)
+}
+
+func unlockFile(f *os.File) {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__13[0], 1) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__13[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__13[2], 13) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__13[3], 1);
+	_ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
+}
+
+var _ = _cover_atomic_.LoadUint32

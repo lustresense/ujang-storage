@@ -1,0 +1,3 @@
+covervars.go
+session_start.cover.go
+./session_start_test.go

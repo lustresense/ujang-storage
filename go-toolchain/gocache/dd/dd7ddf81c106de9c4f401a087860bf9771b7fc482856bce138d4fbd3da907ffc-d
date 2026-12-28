@@ -1,0 +1,346 @@
+//line /home/agentops/.hermes/agy-tg/internal/telegram/format.go:1:1
+package telegram; import _cover_atomic_ "sync/atomic"
+
+import (
+	"fmt"
+	"html"
+	"regexp"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
+
+var (
+	reFourFence  = regexp.MustCompile("(?s)````([A-Za-z0-9_+.-]*)\\n?(.*?)````")
+	reFencedCode = regexp.MustCompile("(?s)```([A-Za-z0-9_+.-]*)\\n?(.*?)```")
+	reInlineCode = regexp.MustCompile("`([^`\n]+)`")
+	reLink       = regexp.MustCompile(`\[([^\]]+)\]\(((?:[^()\s]+|\([^()\s]*\))+)\)`)
+	reBold       = regexp.MustCompile(`\*\*([^*\n]+)\*\*`)
+	reStrike     = regexp.MustCompile(`~~([^~\n]+)~~`)
+	reHeading    = regexp.MustCompile(`(?m)^#{1,6}\s+(.+)$`)
+)
+
+// MarkdownToHTML converts common Markdown responses into Telegram-safe HTML.
+// - 4-backtick & 3-backtick fenced blocks are stashed first.
+// - Links are processed before inline code to avoid nested <code><code>.
+// - Bold/strike/italic are processed before headings to avoid nested <b><b>.
+func MarkdownToHTML(md string) string {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__29[0], 24) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__29[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__29[2], 29) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[3], 1);
+	if md == "" {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[15], 1);
+		return ""
+	}
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[4], 1);var placeholders []string
+	stash := func(htmlFragment string) string {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[16], 1);
+		idx := len(placeholders)
+		placeholders = append(placeholders, htmlFragment)
+		return fmt.Sprintf("\x00PH%d\x00", idx)
+	}
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[5], 1);stashFence := func(re *regexp.Regexp, s string) string {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[17], 1);
+		return re.ReplaceAllStringFunc(s, func(match string) string {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[18], 1);
+			sub := re.FindStringSubmatch(match)
+			lang := strings.TrimSpace(sub[1])
+			body := html.EscapeString(strings.TrimSuffix(sub[2], "\n"))
+			if lang != "" {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[20], 1);
+				return stash(fmt.Sprintf(`<pre><code class="language-%s">%s</code></pre>`, html.EscapeString(lang), body))
+			}
+			_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[19], 1);return stash(fmt.Sprintf(`<pre>%s</pre>`, body))
+		})
+	}
+
+	// 1. Stash 4-backtick then 3-backtick fenced code blocks so inner markdown is untouched.
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[6], 1);out := stashFence(reFourFence, md)
+	out = stashFence(reFencedCode, out)
+
+	// 2. Stash links BEFORE inline code to avoid nested <code><code>...</code></code>.
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[7], 1);out = reLink.ReplaceAllStringFunc(out, func(match string) string {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[21], 1);
+		sub := reLink.FindStringSubmatch(match)
+		rawLabel := strings.TrimSpace(sub[1])
+		url := strings.TrimSpace(sub[2])
+		cleanLabel := html.EscapeString(strings.Trim(rawLabel, "`"))
+		if strings.HasPrefix(url, "http://") || strings.HasPrefix(url, "https://") {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[23], 1);
+			return stash(fmt.Sprintf(`<a href="%s">%s</a>`, html.EscapeString(url), cleanLabel))
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[22], 1);return stash("<code>" + cleanLabel + "</code>")
+	})
+
+	// 3. Stash remaining inline code spans.
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[8], 1);out = reInlineCode.ReplaceAllStringFunc(out, func(match string) string {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[24], 1);
+		sub := reInlineCode.FindStringSubmatch(match)
+		return stash("<code>" + html.EscapeString(sub[1]) + "</code>")
+	})
+
+	// 4. Escape all remaining raw HTML characters.
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[9], 1);out = html.EscapeString(out)
+
+	// 5. Inline formatting (**bold**, ~~strike~~, *italic*) BEFORE headings.
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[10], 1);out = reBold.ReplaceAllString(out, "<b>$1</b>")
+	out = reStrike.ReplaceAllString(out, "<s>$1</s>")
+	out = convertItalics(out)
+
+	// 6. Headings -> bold lines without nested <b><b>.
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[11], 1);out = reHeading.ReplaceAllStringFunc(out, func(match string) string {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[25], 1);
+		sub := reHeading.FindStringSubmatch(match)
+		inner := strings.ReplaceAll(strings.ReplaceAll(sub[1], "<b>", ""), "</b>", "")
+		return "<b>" + inner + "</b>"
+	})
+
+	// 7. Blockquotes (`> text`).
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[12], 1);out = convertBlockquotes(out)
+
+	// 8. Restore placeholders in reverse order.
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[13], 1);for i := len(placeholders) - 1; i >= 0; i-- {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[26], 1);
+		out = strings.ReplaceAll(out, fmt.Sprintf("\x00PH%d\x00", i), placeholders[i])
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__29[14], 1);return out
+}
+
+func convertBlockquotes(s string) string {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__30[0], 10) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__30[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__30[2], 30) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__30[3], 1);
+	lines := strings.Split(s, "\n")
+	var out []string
+	var quoteBuf []string
+	flushQuote := func() {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__30[6], 1);
+		if len(quoteBuf) == 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__30[8], 1);
+			return
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__30[7], 1);out = append(out, "<blockquote>"+strings.Join(quoteBuf, "\n")+"</blockquote>")
+		quoteBuf = nil
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__30[4], 1);for _, line := range lines {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__30[9], 1);
+		switch {
+		case strings.HasPrefix(line, "&gt; "):_cover_atomic_.AddUint32(&goCover_23d846acdcb3__30[10], 1);
+			quoteBuf = append(quoteBuf, strings.TrimPrefix(line, "&gt; "))
+		case line == "&gt;":_cover_atomic_.AddUint32(&goCover_23d846acdcb3__30[11], 1);
+			quoteBuf = append(quoteBuf, "")
+		default:_cover_atomic_.AddUint32(&goCover_23d846acdcb3__30[12], 1);
+			flushQuote()
+			out = append(out, line)
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__30[5], 1);flushQuote()
+	return strings.Join(out, "\n")
+}
+
+func isItalicOpenPrev(r rune, atStart bool) bool {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__31[0], 3) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__31[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__31[2], 31) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__31[3], 1);
+	if atStart {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__31[5], 1);
+		return true
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__31[4], 1);return unicode.IsSpace(r) || strings.ContainsRune(`(["'>`, r)
+}
+
+func isItalicCloseNext(r rune, atEnd bool) bool {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__32[0], 3) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__32[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__32[2], 32) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__32[3], 1);
+	if atEnd {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__32[5], 1);
+		return true
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__32[4], 1);return unicode.IsSpace(r) || strings.ContainsRune(`)]"',.!?:;<`, r)
+}
+
+func convertItalics(s string) string {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__33[0], 5) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__33[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__33[2], 33) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__33[3], 1);
+	lines := strings.Split(s, "\n")
+	for li, line := range lines {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__33[5], 1);
+		if !strings.ContainsRune(line, '*') {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__33[7], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__33[6], 1);lines[li] = convertItalicsLine(line)
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__33[4], 1);return strings.Join(lines, "\n")
+}
+
+func isGlobExtAfter(line string, starIdx int) bool {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__34[0], 3) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__34[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__34[2], 34) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__34[3], 1);
+	if starIdx+2 >= len(line) || line[starIdx+1] != '.' {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__34[5], 1);
+		return false
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__34[4], 1);r, _ := utf8.DecodeRuneInString(line[starIdx+2:])
+	return unicode.IsLetter(r) || unicode.IsDigit(r)
+}
+
+func convertItalicsLine(line string) string {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__35[0], 20) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__35[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__35[2], 35) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[3], 1);
+	type replacement struct {
+		start int
+		end   int
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[4], 1);var reps []replacement
+	openPos := -1
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[5], 1);for i := 0; i < len(line); i++ {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[9], 1);
+		if line[i] != '*' {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[15], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[10], 1);prevRune, atStart := rune(0), i == 0
+		if !atStart {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[16], 1);
+			prevRune, _ = utf8.DecodeLastRuneInString(line[:i])
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[11], 1);nextRune, atEnd := rune(0), i+1 >= len(line)
+		if !atEnd {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[17], 1);
+			nextRune, _ = utf8.DecodeRuneInString(line[i+1:])
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[12], 1);if prevRune == '*' || nextRune == '*' || prevRune == '/' || isGlobExtAfter(line, i) {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[18], 1);
+			continue
+		}
+
+		// Close match if we have a pending opener and boundaries are clean.
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[13], 1);if openPos >= 0 && i > openPos+1 && !atStart && !unicode.IsSpace(prevRune) && isItalicCloseNext(nextRune, atEnd) {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[19], 1);
+			reps = append(reps, replacement{start: openPos, end: i})
+			openPos = -1
+			continue
+		}
+
+		// Otherwise treat as a candidate opener only on clean word/punctuation boundaries.
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[14], 1);if !atEnd && !unicode.IsSpace(nextRune) && isItalicOpenPrev(prevRune, atStart) {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[20], 1);
+			openPos = i
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[6], 1);if len(reps) == 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[21], 1);
+		return line
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[7], 1);var b strings.Builder
+	b.Grow(len(line) + len(reps)*5)
+	pos := 0
+	for _, rep := range reps {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[22], 1);
+		b.WriteString(line[pos:rep.start])
+		b.WriteString("<i>")
+		b.WriteString(line[rep.start+1 : rep.end])
+		b.WriteString("</i>")
+		pos = rep.end + 1
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__35[8], 1);b.WriteString(line[pos:])
+	return b.String()
+}
+
+// SplitText splits long Markdown messages under limit runes while preserving
+// fenced code blocks (and indentation inside them) cleanly across chunk boundaries.
+func SplitText(text string, limit int) []string {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__36[0], 56) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__36[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__36[2], 36) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[3], 1);
+	if limit <= 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[11], 1);
+		limit = 3500
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[4], 1);if len([]rune(text)) <= limit {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[12], 1);
+		return []string{text}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[5], 1);var chunks []string
+	rem := text
+	openFenceLang := ""
+	inFence := false
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[6], 1);for {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[13], 1);
+		effLimit := limit
+		if inFence {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[25], 1);
+			effLimit -= len([]rune("```" + openFenceLang + "\n\n```"))
+			if effLimit < 200 && limit >= 400 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[26], 1);
+				effLimit = limit / 2
+			} else{ _cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[27], 1);if effLimit < 1 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[28], 1);
+				effLimit = 1
+			}}
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[14], 1);if len([]rune(rem)) <= effLimit {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[29], 1);
+			break
+		}
+
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[15], 1);runes := []rune(rem)
+		windowLimit := limit
+		if inFence {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[30], 1);
+			windowLimit -= len([]rune("```" + openFenceLang + "\n\n```"))
+			if windowLimit < 200 && limit >= 400 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[31], 1);
+				windowLimit = limit / 2
+			} else{ _cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[32], 1);if windowLimit < 1 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[33], 1);
+				windowLimit = 1
+			}}
+		} else{ _cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[34], 1);if windowLimit > 20 && strings.Contains(string(runes[:minInt(windowLimit, len(runes))]), "```") {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[35], 1);
+			// Reserve 4 runes for closing "\n```" in case this chunk opens an unclosed fence.
+			windowLimit -= 4
+		}}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[16], 1);if windowLimit >= len(runes) {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[36], 1);
+			windowLimit = len(runes) - 1
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[17], 1);if windowLimit <= 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[37], 1);
+			windowLimit = len(runes)
+		}
+
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[18], 1);window := string(runes[:windowLimit])
+		cut := windowLimit
+		if idx := strings.LastIndex(window, "\n\n"); idx >= 0 && len([]rune(window[:idx])) > windowLimit/3 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[38], 1);
+			cut = len([]rune(window[:idx]))
+		} else{ _cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[39], 1);if idx := strings.LastIndex(window, "\n"); idx >= 0 && len([]rune(window[:idx])) > windowLimit/3 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[40], 1);
+			cut = len([]rune(window[:idx]))
+		} else{ _cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[41], 1);if !inFence {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[42], 1);
+			if idx := strings.LastIndex(window, " "); idx >= 0 && len([]rune(window[:idx])) > windowLimit/2 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[43], 1);
+				cut = len([]rune(window[:idx]))
+			}
+		}}}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[19], 1);if cut <= 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[44], 1);
+			cut = windowLimit
+		}
+
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[20], 1);var piece string
+		if inFence {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[45], 1);
+			piece = strings.TrimRight(strings.Trim(string(runes[:cut]), "\r\n"), " \t")
+			if piece != "" {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[46], 1);
+				piece = "```" + openFenceLang + "\n" + piece
+			}
+		} else{ _cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[47], 1);{
+			piece = strings.TrimSpace(string(runes[:cut]))
+		}}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[21], 1);nextInFence, nextLang := trackFenceState(piece, false, "")
+		if nextInFence {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[48], 1);
+			piece += "\n```"
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[22], 1);inFence = nextInFence
+		openFenceLang = nextLang
+
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[23], 1);if piece != "" {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[49], 1);
+			chunks = append(chunks, piece)
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[24], 1);if inFence {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[50], 1);
+			rem = strings.TrimLeft(string(runes[cut:]), "\r\n")
+		} else{ _cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[51], 1);{
+			rem = strings.TrimLeft(string(runes[cut:]), " \r\n")
+		}}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[7], 1);var tail string
+	if inFence {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[52], 1);
+		tail = strings.TrimRight(strings.Trim(rem, "\r\n"), " \t")
+	} else{ _cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[53], 1);{
+		tail = strings.TrimSpace(rem)
+	}}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[8], 1);if tail != "" {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[54], 1);
+		if inFence {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[56], 1);
+			tail = "```" + openFenceLang + "\n" + tail
+			stillOpen, _ := trackFenceState(tail, false, "")
+			if stillOpen {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[57], 1);
+				tail += "\n```"
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[55], 1);chunks = append(chunks, tail)
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[9], 1);if len(chunks) == 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[58], 1);
+		return []string{text}
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__36[10], 1);return chunks
+}
+
+func minInt(a, b int) int {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__37[0], 3) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__37[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__37[2], 37) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__37[3], 1);
+	if a < b {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__37[5], 1);
+		return a
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__37[4], 1);return b
+}
+
+func trackFenceState(s string, inFence bool, lang string) (bool, string) {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__38[0], 6) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__38[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__38[2], 38) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__38[3], 1);
+	for _, line := range strings.Split(s, "\n") {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__38[5], 1);
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "```") {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__38[6], 1);
+			if !inFence {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__38[7], 1);
+				inFence = true
+				lang = strings.TrimSpace(strings.TrimPrefix(trimmed, "```"))
+			} else{ _cover_atomic_.AddUint32(&goCover_23d846acdcb3__38[8], 1);{
+				inFence = false
+				lang = ""
+			}}
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__38[4], 1);return inFence, lang
+}
+
+var _ = _cover_atomic_.LoadUint32

@@ -1,0 +1,511 @@
+//line /home/agentops/.hermes/agy-tg/internal/state/store.go:1:1
+package state; import _cover_atomic_ "sync/atomic"
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sync"
+)
+
+// ErrNotFound is returned when a requested session or record does not exist.
+var ErrNotFound = errors.New("record not found")
+
+const currentStateVersion = 1
+
+type topicState struct {
+	Enabled    *bool  `json:"enabled,omitempty"`
+	Model      string `json:"model,omitempty"`
+	ProjectDir string `json:"project_dir,omitempty"`
+	Reasoning  *bool  `json:"reasoning,omitempty"`
+}
+
+type jobRecord struct {
+	Key    string `json:"key"`
+	Status string `json:"status"`
+}
+
+type stateData struct {
+	Version     int                   `json:"version"`
+	Topics      map[string]topicState `json:"topics,omitempty"`
+	TopicTitles map[string]string     `json:"topic_titles,omitempty"`
+	Sessions    map[string][]string   `json:"sessions,omitempty"`
+	Active      map[string]string     `json:"active,omitempty"`
+	KV          map[string]string     `json:"kv,omitempty"`
+	Processed   []string              `json:"processed,omitempty"`
+	Jobs        []jobRecord           `json:"jobs,omitempty"`
+}
+
+// Store persists lightweight Telegram-to-AGY bridge state in an atomic JSON file.
+// Actual conversation transcripts and workspace memory stay inside AGY's own storage.
+type Store struct {
+	mu           sync.Mutex
+	path         string
+	data         stateData
+	processedSet map[string]struct{}
+	jobIndex     map[string]int
+}
+
+func topicKey(user, chat, thread string) string {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__0[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__0[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__0[2], 0) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__0[3], 1);
+	return user + "\x00" + chat + "\x00" + thread
+}
+
+func chatThreadKey(chat, thread string) string {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__1[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__1[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__1[2], 1) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__1[3], 1);
+	return chat + "\x00" + thread
+}
+
+func msgKey(chat, message string) string {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__2[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__2[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__2[2], 2) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__2[3], 1);
+	return chat + "\x00" + message
+}
+
+// Open loads an existing JSON state file at path or initializes an empty one.
+func Open(path string) (*Store, error) {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__3[0], 14) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__3[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__3[2], 3) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__3[3], 1);
+	if dir := filepath.Dir(path); dir != "" && dir != "." {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__3[8], 1);
+		if err := os.MkdirAll(dir, 0o700); err != nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__3[9], 1);
+			return nil, fmt.Errorf("create state dir: %w", err)
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__3[4], 1);s := &Store{
+		path: path,
+		data: stateData{
+			Version:     currentStateVersion,
+			Topics:      make(map[string]topicState),
+			TopicTitles: make(map[string]string),
+			Sessions:    make(map[string][]string),
+			Active:      make(map[string]string),
+			KV:          make(map[string]string),
+		},
+		processedSet: make(map[string]struct{}),
+		jobIndex:     make(map[string]int),
+	}
+
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__3[5], 1);raw, err := os.ReadFile(path)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__3[10], 1);
+		if !os.IsNotExist(err) {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__3[13], 1);
+			return nil, fmt.Errorf("read state file: %w", err)
+		}
+		_cover_atomic_.AddUint32(&goCover_9bd29e179bde__3[11], 1);if err := s.saveLocked(); err != nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__3[14], 1);
+			return nil, err
+		}
+		_cover_atomic_.AddUint32(&goCover_9bd29e179bde__3[12], 1);return s, nil
+	}
+
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__3[6], 1);trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) > 0 {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__3[15], 1);
+		if err := json.Unmarshal(trimmed, &s.data); err != nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__3[16], 1);
+			return nil, fmt.Errorf("parse state json: %w", err)
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__3[7], 1);s.ensureMapsLocked()
+	s.rebuildIndexesLocked()
+	return s, nil
+}
+
+func (s *Store) ensureMapsLocked() {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__4[0], 12) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__4[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__4[2], 4) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__4[3], 1);
+	if s.data.Version == 0 {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__4[9], 1);
+		s.data.Version = currentStateVersion
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__4[4], 1);if s.data.Topics == nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__4[10], 1);
+		s.data.Topics = make(map[string]topicState)
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__4[5], 1);if s.data.TopicTitles == nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__4[11], 1);
+		s.data.TopicTitles = make(map[string]string)
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__4[6], 1);if s.data.Sessions == nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__4[12], 1);
+		s.data.Sessions = make(map[string][]string)
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__4[7], 1);if s.data.Active == nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__4[13], 1);
+		s.data.Active = make(map[string]string)
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__4[8], 1);if s.data.KV == nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__4[14], 1);
+		s.data.KV = make(map[string]string)
+	}
+}
+
+func (s *Store) rebuildIndexesLocked() {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__5[0], 4) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__5[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__5[2], 5) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__5[3], 1);
+	s.processedSet = make(map[string]struct{}, len(s.data.Processed))
+	for _, k := range s.data.Processed {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__5[5], 1);
+		s.processedSet[k] = struct{}{}
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__5[4], 1);s.jobIndex = make(map[string]int, len(s.data.Jobs))
+	for i, j := range s.data.Jobs {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__5[6], 1);
+		s.jobIndex[j.Key] = i
+	}
+}
+
+func (s *Store) saveLocked() error {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__6[0], 16) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__6[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__6[2], 6) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__6[3], 1);
+	s.ensureMapsLocked()
+	payload, err := json.MarshalIndent(&s.data, "", "  ")
+	if err != nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__6[12], 1);
+		return fmt.Errorf("marshal state json: %w", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__6[4], 1);payload = append(payload, '\n')
+
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__6[5], 1);dir := filepath.Dir(s.path)
+	tmp, err := os.CreateTemp(dir, ".state-*.tmp")
+	if err != nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__6[13], 1);
+		return fmt.Errorf("create temp state: %w", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__6[6], 1);tmpPath := tmp.Name()
+	cleanup := func() {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__6[14], 1);
+		_ = tmp.Close()
+		_ = os.Remove(tmpPath)
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__6[7], 1);if _, err := tmp.Write(payload); err != nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__6[15], 1);
+		cleanup()
+		return fmt.Errorf("write temp state: %w", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__6[8], 1);_ = tmp.Chmod(0o600)
+	if err := tmp.Sync(); err != nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__6[16], 1);
+		cleanup()
+		return fmt.Errorf("sync temp state: %w", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__6[9], 1);if err := tmp.Close(); err != nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__6[17], 1);
+		_ = os.Remove(tmpPath)
+		return fmt.Errorf("close temp state: %w", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__6[10], 1);if err := os.Rename(tmpPath, s.path); err != nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__6[18], 1);
+		_ = os.Remove(tmpPath)
+		return fmt.Errorf("rename state json: %w", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__6[11], 1);_ = os.Chmod(s.path, 0o600)
+	return nil
+}
+
+// Close flushes and releases the store handle cleanly.
+func (s *Store) Close() error {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__7[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__7[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__7[2], 7) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__7[3], 1);
+	return nil
+}
+
+func (s *Store) SetEnabled(user, chat, thread string, enabled bool) error {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__8[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__8[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__8[2], 8) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__8[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := topicKey(user, chat, thread)
+	ts := s.data.Topics[k]
+	v := enabled
+	ts.Enabled = &v
+	s.data.Topics[k] = ts
+	return s.saveLocked()
+}
+
+func (s *Store) IsEnabled(user, chat, thread string) (bool, error) {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__9[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__9[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__9[2], 9) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__9[3], 1);
+	return s.IsEnabledDefault(user, chat, thread, false)
+}
+
+func (s *Store) IsEnabledDefault(user, chat, thread string, def bool) (bool, error) {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__10[0], 3) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__10[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__10[2], 10) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__10[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ts, ok := s.data.Topics[topicKey(user, chat, thread)]
+	if !ok || ts.Enabled == nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__10[5], 1);
+		return def, nil
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__10[4], 1);return *ts.Enabled, nil
+}
+
+func (s *Store) SetReasoning(user, chat, thread string, enabled *bool) error {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__11[0], 4) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__11[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__11[2], 11) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__11[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := topicKey(user, chat, thread)
+	ts := s.data.Topics[k]
+	if enabled == nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__11[5], 1);
+		ts.Reasoning = nil
+	} else{ _cover_atomic_.AddUint32(&goCover_9bd29e179bde__11[6], 1);{
+		v := *enabled
+		ts.Reasoning = &v
+	}}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__11[4], 1);s.data.Topics[k] = ts
+	return s.saveLocked()
+}
+
+func (s *Store) IsReasoningDefault(user, chat, thread string, def bool) (bool, error) {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__12[0], 3) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__12[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__12[2], 12) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__12[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ts, ok := s.data.Topics[topicKey(user, chat, thread)]
+	if !ok || ts.Reasoning == nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__12[5], 1);
+		return def, nil
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__12[4], 1);return *ts.Reasoning, nil
+}
+
+func (s *Store) SetModel(user, chat, thread string, model *string) error {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__13[0], 4) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__13[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__13[2], 13) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__13[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := topicKey(user, chat, thread)
+	ts := s.data.Topics[k]
+	if model != nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__13[5], 1);
+		ts.Model = *model
+	} else{ _cover_atomic_.AddUint32(&goCover_9bd29e179bde__13[6], 1);{
+		ts.Model = ""
+	}}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__13[4], 1);s.data.Topics[k] = ts
+	return s.saveLocked()
+}
+
+func (s *Store) GetModel(user, chat, thread string) (string, error) {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__14[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__14[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__14[2], 14) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__14[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.data.Topics[topicKey(user, chat, thread)].Model, nil
+}
+
+func (s *Store) SetProjectDir(user, chat, thread, dir string) error {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__15[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__15[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__15[2], 15) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__15[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := topicKey(user, chat, thread)
+	ts := s.data.Topics[k]
+	ts.ProjectDir = dir
+	s.data.Topics[k] = ts
+	return s.saveLocked()
+}
+
+func (s *Store) GetProjectDir(user, chat, thread string) (string, error) {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__16[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__16[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__16[2], 16) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__16[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.data.Topics[topicKey(user, chat, thread)].ProjectDir, nil
+}
+
+func (s *Store) SetTopicTitle(chat, thread, title string) error {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__17[0], 5) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__17[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__17[2], 17) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__17[3], 1);
+	if title == "" {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__17[6], 1);
+		return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__17[4], 1);s.mu.Lock()
+	defer s.mu.Unlock()
+	k := chatThreadKey(chat, thread)
+	if s.data.TopicTitles[k] == title {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__17[7], 1);
+		return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__17[5], 1);s.data.TopicTitles[k] = title
+	return s.saveLocked()
+}
+
+func (s *Store) GetTopicTitle(chat, thread string) (string, error) {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__18[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__18[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__18[2], 18) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__18[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.data.TopicTitles[chatThreadKey(chat, thread)], nil
+}
+
+func (s *Store) ClaimMessage(chat, message string) (bool, error) {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__19[0], 7) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__19[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__19[2], 19) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__19[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := msgKey(chat, message)
+	if _, exists := s.processedSet[k]; exists {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__19[7], 1);
+		return false, nil
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__19[4], 1);s.processedSet[k] = struct{}{}
+	s.data.Processed = append(s.data.Processed, k)
+	if len(s.data.Processed) > 12000 {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__19[8], 1);
+		s.trimProcessedLocked(10000)
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__19[5], 1);if err := s.saveLocked(); err != nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__19[9], 1);
+		return false, err
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__19[6], 1);return true, nil
+}
+
+func (s *Store) StartJob(chat, message string) error {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__20[0], 6) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__20[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__20[2], 20) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__20[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := msgKey(chat, message)
+	if _, exists := s.processedSet[k]; !exists {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__20[6], 1);
+		s.processedSet[k] = struct{}{}
+		s.data.Processed = append(s.data.Processed, k)
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__20[4], 1);if idx, ok := s.jobIndex[k]; ok {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__20[7], 1);
+		s.data.Jobs[idx].Status = "running"
+	} else{ _cover_atomic_.AddUint32(&goCover_9bd29e179bde__20[8], 1);{
+		s.jobIndex[k] = len(s.data.Jobs)
+		s.data.Jobs = append(s.data.Jobs, jobRecord{Key: k, Status: "running"})
+	}}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__20[5], 1);return s.saveLocked()
+}
+
+func (s *Store) FinishJob(chat, message, status string) error {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__21[0], 5) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__21[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__21[2], 21) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__21[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := msgKey(chat, message)
+	idx, ok := s.jobIndex[k]
+	if !ok {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__21[6], 1);
+		return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__21[4], 1);if s.data.Jobs[idx].Status == status {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__21[7], 1);
+		return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__21[5], 1);s.data.Jobs[idx].Status = status
+	return s.saveLocked()
+}
+
+func (s *Store) MarkInterrupted() (int64, error) {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__22[0], 7) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__22[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__22[2], 22) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__22[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var n int64
+	for i := range s.data.Jobs {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__22[6], 1);
+		if s.data.Jobs[i].Status == "running" {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__22[7], 1);
+			s.data.Jobs[i].Status = "interrupted"
+			n++
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__22[4], 1);if n > 0 {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__22[8], 1);
+		if err := s.saveLocked(); err != nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__22[9], 1);
+			return 0, err
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__22[5], 1);return n, nil
+}
+
+func (s *Store) InterruptedCount() (int64, error) {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__23[0], 4) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__23[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__23[2], 23) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__23[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var n int64
+	for _, j := range s.data.Jobs {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__23[5], 1);
+		if j.Status == "interrupted" {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__23[6], 1);
+			n++
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__23[4], 1);return n, nil
+}
+
+func (s *Store) Record(user, chat, thread, conversation string) error {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__24[0], 6) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__24[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__24[2], 24) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__24[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := topicKey(user, chat, thread)
+	existing := s.data.Sessions[k]
+	found := false
+	for _, cid := range existing {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__24[6], 1);
+		if cid == conversation {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__24[7], 1);
+			found = true
+			break
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__24[4], 1);if !found {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__24[8], 1);
+		s.data.Sessions[k] = append(existing, conversation)
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__24[5], 1);s.data.Active[k] = conversation
+	return s.saveLocked()
+}
+
+func (s *Store) Current(user, chat, thread string) (string, error) {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__25[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__25[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__25[2], 25) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__25[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.data.Active[topicKey(user, chat, thread)], nil
+}
+
+func (s *Store) ClearCurrent(user, chat, thread string) error {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__26[0], 3) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__26[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__26[2], 26) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__26[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := topicKey(user, chat, thread)
+	if _, ok := s.data.Active[k]; !ok {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__26[5], 1);
+		return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__26[4], 1);delete(s.data.Active, k)
+	return s.saveLocked()
+}
+
+func (s *Store) Sessions(user, chat, thread string) ([]string, error) {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__27[0], 5) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__27[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__27[2], 27) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__27[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	list := s.data.Sessions[topicKey(user, chat, thread)]
+	if len(list) == 0 {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__27[6], 1);
+		return nil, nil
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__27[4], 1);out := make([]string, len(list))
+	for i := range list {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__27[7], 1);
+		out[i] = list[len(list)-1-i]
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__27[5], 1);return out, nil
+}
+
+func (s *Store) Resume(user, chat, thread, conversation string) error {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__28[0], 6) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__28[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__28[2], 28) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__28[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := topicKey(user, chat, thread)
+	found := false
+	for _, cid := range s.data.Sessions[k] {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__28[6], 1);
+		if cid == conversation {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__28[7], 1);
+			found = true
+			break
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__28[4], 1);if !found {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__28[8], 1);
+		return ErrNotFound
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__28[5], 1);s.data.Active[k] = conversation
+	return s.saveLocked()
+}
+
+func (s *Store) GetKV(key string) (string, error) {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__29[0], 1) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__29[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__29[2], 29) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__29[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.data.KV[key], nil
+}
+
+func (s *Store) SetKV(key, val string) error {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__30[0], 3) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__30[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__30[2], 30) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__30[3], 1);
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if cur, ok := s.data.KV[key]; ok && cur == val {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__30[5], 1);
+		return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__30[4], 1);s.data.KV[key] = val
+	return s.saveLocked()
+}
+
+func (s *Store) trimProcessedLocked(keep int) int64 {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__31[0], 5) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__31[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__31[2], 31) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__31[3], 1);
+	if len(s.data.Processed) <= keep {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__31[6], 1);
+		return 0
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__31[4], 1);drop := len(s.data.Processed) - keep
+	s.data.Processed = append([]string(nil), s.data.Processed[drop:]...)
+	s.processedSet = make(map[string]struct{}, len(s.data.Processed))
+	for _, k := range s.data.Processed {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__31[7], 1);
+		s.processedSet[k] = struct{}{}
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__31[5], 1);return int64(drop)
+}
+
+// PruneOldRows trims oldest `processed` and non-running `jobs` records beyond `keep`
+// entries so state.json stays compact over months.
+func (s *Store) PruneOldRows(keep int) (int64, error) {_cover_atomic_.StoreUint32(&goCover_9bd29e179bde__32[0], 19) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__32[1], goCover_9bd29e179bde_P) ; _cover_atomic_.StoreUint32(&goCover_9bd29e179bde__32[2], 32) ; _cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[3], 1);
+	if keep <= 0 {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[10], 1);
+		return 0, nil
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[4], 1);s.mu.Lock()
+	defer s.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[5], 1);total := s.trimProcessedLocked(keep)
+
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[6], 1);var nonRunningCount int
+	for _, j := range s.data.Jobs {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[11], 1);
+		if j.Status != "running" {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[12], 1);
+			nonRunningCount++
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[7], 1);if nonRunningCount > keep {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[13], 1);
+		toDrop := nonRunningCount - keep
+		kept := make([]jobRecord, 0, len(s.data.Jobs)-toDrop)
+		var dropped int64
+		for _, j := range s.data.Jobs {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[16], 1);
+			if j.Status != "running" && int(dropped) < toDrop {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[18], 1);
+				dropped++
+				continue
+			}
+			_cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[17], 1);kept = append(kept, j)
+		}
+		_cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[14], 1);s.data.Jobs = kept
+		s.jobIndex = make(map[string]int, len(kept))
+		for i, j := range kept {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[19], 1);
+			s.jobIndex[j.Key] = i
+		}
+		_cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[15], 1);total += dropped
+	}
+
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[8], 1);if total > 0 {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[20], 1);
+		if err := s.saveLocked(); err != nil {_cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[21], 1);
+			return total, err
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_9bd29e179bde__32[9], 1);return total, nil
+}
+
+var _ = _cover_atomic_.LoadUint32

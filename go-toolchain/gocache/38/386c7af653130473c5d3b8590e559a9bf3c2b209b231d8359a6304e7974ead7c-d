@@ -1,0 +1,346 @@
+//line /home/agentops/.hermes/agy-tg/internal/router/usage.go:1:1
+package router; import _cover_atomic_ "sync/atomic"
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"math"
+	"os/exec"
+	"strings"
+	"time"
+
+	"agy-tg/internal/acp"
+)
+
+const maxAgyCLIOutputBytes = 512 * 1024
+
+type limitedBuffer struct {
+	buf   bytes.Buffer
+	limit int
+}
+
+func (b *limitedBuffer) Write(p []byte) (int, error) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__39[0], 7) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__39[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__39[2], 39) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__39[3], 1);
+	n := len(p)
+	if b.limit <= 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__39[6], 1);
+		return n, nil
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__39[4], 1);if rem := b.limit - b.buf.Len(); rem > 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__39[7], 1);
+		if len(p) > rem {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__39[9], 1);
+			p = p[:rem]
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__39[8], 1);_, _ = b.buf.Write(p)
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__39[5], 1);return n, nil
+}
+
+func (b *limitedBuffer) Bytes() []byte  {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__40[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__40[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__40[2], 40) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__40[3], 1); return b.buf.Bytes() }
+func (b *limitedBuffer) String() string {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__41[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__41[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__41[2], 41) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__41[3], 1); return b.buf.String() }
+
+func runAgyBounded(ctx context.Context, agyBin, homeDir string, args ...string) ([]byte, []byte, error) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__42[0], 3) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__42[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__42[2], 42) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__42[3], 1);
+	cmd := exec.CommandContext(ctx, agyBin, args...)
+	if homeDir != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__42[5], 1);
+		cmd.Dir = homeDir
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__42[4], 1);stdout := &limitedBuffer{limit: maxAgyCLIOutputBytes}
+	stderr := &limitedBuffer{limit: maxAgyCLIOutputBytes}
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
+	err := cmd.Run()
+	return stdout.Bytes(), stderr.Bytes(), err
+}
+
+type usageJSONEnvelope struct {
+	Response string `json:"response"`
+	Command  *struct {
+		Name string `json:"name"`
+		Data *struct {
+			Groups []usageGroup `json:"groups"`
+		} `json:"data"`
+	} `json:"command"`
+}
+
+type usageGroup struct {
+	Name        string        `json:"name"`
+	Description string        `json:"description"`
+	Buckets     []usageBucket `json:"buckets"`
+}
+
+type usageBucket struct {
+	ID                string  `json:"id"`
+	Name              string  `json:"name"`
+	Window            string  `json:"window"`
+	Disabled          bool    `json:"disabled"`
+	RemainingFraction float64 `json:"remaining_fraction"`
+	ResetTime         string  `json:"reset_time"`
+}
+
+var idShortMonths = [...]string{
+	"", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+}
+
+func wibLocation() *time.Location {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__43[0], 3) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__43[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__43[2], 43) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__43[3], 1);
+	loc, err := time.LoadLocation("Asia/Jakarta")
+	if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__43[5], 1);
+		return time.FixedZone("WIB", 7*3600)
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__43[4], 1);return loc
+}
+
+func usageBar(pct int, width int) string {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__44[0], 9) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__44[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__44[2], 44) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__44[3], 1);
+	if pct < 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__44[8], 1);
+		pct = 0
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__44[4], 1);if pct > 100 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__44[9], 1);
+		pct = 100
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__44[5], 1);filled := int(math.Round(float64(pct) * float64(width) / 100.0))
+	if filled < 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__44[10], 1);
+		filled = 0
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__44[6], 1);if filled > width {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__44[11], 1);
+		filled = width
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__44[7], 1);return strings.Repeat("█", filled) + strings.Repeat("░", width-filled)
+}
+
+func bucketWindowLabel(b usageBucket) string {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__45[0], 10) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__45[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__45[2], 45) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[3], 1);
+	switch strings.ToLower(strings.TrimSpace(b.Window)) {
+	case "5h", "five_hour", "five-hour":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[8], 1);
+		return "5-Jam"
+	case "weekly", "week":_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[9], 1);
+		return "Mingguan"
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[4], 1);low := strings.ToLower(b.Name)
+	if strings.Contains(low, "five hour") || strings.Contains(low, "5-hour") || strings.Contains(low, "5h") {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[10], 1);
+		return "5-Jam"
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[5], 1);if strings.Contains(low, "weekly") {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[11], 1);
+		return "Mingguan"
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[6], 1);if strings.TrimSpace(b.Name) != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[12], 1);
+		return strings.TrimSpace(b.Name)
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__45[7], 1);return "Limit"
+}
+
+func formatResetCountdown(rawRFC3339 string, pct int, now time.Time) string {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__46[0], 23) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__46[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__46[2], 46) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[3], 1);
+	raw := strings.TrimSpace(rawRFC3339)
+	if raw == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[11], 1);
+		if pct >= 100 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[13], 1);
+			return "Penuh (belum terpakai)"
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[12], 1);return "Reset tidak diketahui"
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[4], 1);t, err := time.Parse(time.RFC3339, raw)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[14], 1);
+		return "Reset: " + raw
+	}
+	// Epoch 1970-01-01 means bucket window has not started consuming yet.
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[5], 1);if t.Year() <= 1971 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[15], 1);
+		if pct >= 100 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[17], 1);
+			return "Penuh (reset otomatis saat mulai dipakai)"
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[16], 1);return "Belum terjadwal"
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[6], 1);wib := t.In(wibLocation())
+	stamp := fmt.Sprintf("%02d %s %02d:%02d WIB", wib.Day(), idShortMonths[wib.Month()], wib.Hour(), wib.Minute())
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[7], 1);diff := t.Sub(now)
+	if diff <= 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[18], 1);
+		return fmt.Sprintf("Reset segera · %s", stamp)
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[8], 1);totalMin := int(diff.Minutes())
+	days := totalMin / (24 * 60)
+	hours := (totalMin % (24 * 60)) / 60
+	mins := totalMin % 60
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[9], 1);var rel string
+	switch {
+	case days > 0 && hours > 0:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[19], 1);
+		rel = fmt.Sprintf("%d hari %d jam", days, hours)
+	case days > 0:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[20], 1);
+		rel = fmt.Sprintf("%d hari", days)
+	case hours > 0 && mins > 0:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[21], 1);
+		rel = fmt.Sprintf("%d jam %d mnt", hours, mins)
+	case hours > 0:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[22], 1);
+		rel = fmt.Sprintf("%d jam", hours)
+	default:_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[23], 1);
+		if mins < 1 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[25], 1);
+			mins = 1
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[24], 1);rel = fmt.Sprintf("%d mnt", mins)
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__46[10], 1);return fmt.Sprintf("Reset %s lagi · %s", rel, stamp)
+}
+
+func cleanGroupSubtitle(desc string) string {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__47[0], 4) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__47[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__47[2], 47) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__47[3], 1);
+	d := strings.TrimSpace(desc)
+	for _, prefix := range []string{"Models within this group:", "Models in this group:"} {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__47[5], 1);
+		if strings.HasPrefix(d, prefix) {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__47[6], 1);
+			d = strings.TrimSpace(strings.TrimPrefix(d, prefix))
+			break
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__47[4], 1);return d
+}
+
+// FormatWIBClock formats a timestamp as "15:04 WIB" in Asia/Jakarta.
+func FormatWIBClock(t time.Time) string {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__48[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__48[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__48[2], 48) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__48[3], 1);
+	wib := t.In(wibLocation())
+	return fmt.Sprintf("%02d:%02d WIB", wib.Hour(), wib.Minute())
+}
+
+// FormatWIBClockSec formats a timestamp as "15:04:05 WIB" in Asia/Jakarta.
+func FormatWIBClockSec(t time.Time) string {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__49[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__49[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__49[2], 49) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__49[3], 1);
+	wib := t.In(wibLocation())
+	return fmt.Sprintf("%02d:%02d:%02d WIB", wib.Hour(), wib.Minute(), wib.Second())
+}
+
+func bucketRemainingPct(bk usageBucket) int {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__50[0], 5) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__50[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__50[2], 50) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__50[3], 1);
+	pct := int(math.Round(bk.RemainingFraction * 100.0))
+	if pct < 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__50[6], 1);
+		pct = 0
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__50[4], 1);if pct > 100 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__50[7], 1);
+		pct = 100
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__50[5], 1);return pct
+}
+
+// UsageFingerprint returns a compact signature of quota buckets (or raw text fallback)
+// so callers can detect real quota changes even before countdown text shifts.
+func UsageFingerprint(outBytes []byte) string {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__51[0], 8) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__51[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__51[2], 51) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__51[3], 1);
+	var env usageJSONEnvelope
+	if err := json.Unmarshal(outBytes, &env); err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__51[6], 1);
+		return string(bytes.TrimSpace(outBytes))
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__51[4], 1);if env.Command != nil && env.Command.Data != nil && len(env.Command.Data.Groups) > 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__51[7], 1);
+		var b strings.Builder
+		for _, g := range env.Command.Data.Groups {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__51[9], 1);
+			b.WriteString(strings.TrimSpace(g.Name))
+			b.WriteByte('|')
+			for _, bk := range g.Buckets {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__51[10], 1);
+				fmt.Fprintf(&b, "%s:%v:%d:%s;", bucketWindowLabel(bk), bk.Disabled, bucketRemainingPct(bk), strings.TrimSpace(bk.ResetTime))
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__51[8], 1);return b.String()
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__51[5], 1);return strings.TrimSpace(env.Response)
+}
+
+// FormatUsageOutput formats `agy -p /usage --output-format json` into a clean,
+// Antigravity-CLI-inspired Telegram view with visual progress bars, clear
+// remaining vs used percentages, and WIB reset countdowns.
+func FormatUsageOutput(outBytes []byte, now time.Time) (string, error) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__52[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__52[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__52[2], 52) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__52[3], 1);
+	return FormatLiveUsageOutput(outBytes, now, "")
+}
+
+// FormatLiveUsageOutput formats `agy -p /usage --output-format json` with an optional
+// status footer line (e.g. live indicator or paused timestamp).
+func FormatLiveUsageOutput(outBytes []byte, now time.Time, footer string) (string, error) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__53[0], 33) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__53[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__53[2], 53) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[3], 1);
+	var env usageJSONEnvelope
+	if err := json.Unmarshal(outBytes, &env); err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[8], 1);
+		return "", fmt.Errorf("Output AGY /usage tidak valid.")
+	}
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[4], 1);var body string
+	if env.Command != nil && env.Command.Data != nil && len(env.Command.Data.Groups) > 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[9], 1);
+		var b strings.Builder
+		b.WriteString("📊 **AGY Quota** *(persen = sisa kuota tersedia)*\n")
+
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[10], 1);for _, g := range env.Command.Data.Groups {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[12], 1);
+			b.WriteString("\n**")
+			b.WriteString(strings.TrimSpace(g.Name))
+			b.WriteString("**\n")
+			if sub := cleanGroupSubtitle(g.Description); sub != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[16], 1);
+				fmt.Fprintf(&b, "*%s*\n", sub)
+			}
+
+			// Show 5-hour limit before weekly limit (most actionable first), preserving relative order otherwise.
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[13], 1);ordered := make([]usageBucket, 0, len(g.Buckets))
+			for _, bk := range g.Buckets {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[17], 1);
+				if bucketWindowLabel(bk) == "5-Jam" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[18], 1);
+					ordered = append(ordered, bk)
+				}
+			}
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[14], 1);for _, bk := range g.Buckets {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[19], 1);
+				if bucketWindowLabel(bk) != "5-Jam" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[20], 1);
+					ordered = append(ordered, bk)
+				}
+			}
+
+			_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[15], 1);for _, bk := range ordered {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[21], 1);
+				label := bucketWindowLabel(bk)
+				if bk.Disabled {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[25], 1);
+					fmt.Fprintf(&b, "• **%s:** *(nonaktif, menunggu reset)*\n", label)
+					continue
+				}
+				_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[22], 1);pct := bucketRemainingPct(bk)
+				used := 100 - pct
+				bar := usageBar(pct, 16)
+				resetStr := formatResetCountdown(bk.ResetTime, pct, now)
+
+				_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[23], 1);statusNote := fmt.Sprintf("terpakai %d%%", used)
+				if pct >= 100 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[26], 1);
+					statusNote = "penuh"
+				} else{ _cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[27], 1);if pct == 0 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[28], 1);
+					statusNote = "habis"
+				}}
+
+				_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[24], 1);fmt.Fprintf(&b, "• **%s:** `%s` **%d%% sisa** *(%s)*\n", label, bar, pct, statusNote)
+				fmt.Fprintf(&b, "  ↻ %s\n", resetStr)
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[11], 1);body = strings.TrimSpace(b.String())
+	} else{ _cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[29], 1);if strings.TrimSpace(env.Response) != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[30], 1);
+		body = strings.TrimSpace(env.Response)
+	} else{ _cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[31], 1);{
+		var val map[string]any
+		if err := json.Unmarshal(outBytes, &val); err == nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[32], 1);
+			if pretty, err := json.MarshalIndent(val, "", "  "); err == nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[33], 1);
+				body = string(pretty)
+			}
+		}
+	}}}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[5], 1);if body == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[34], 1);
+		body = "OK"
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[6], 1);if footer = strings.TrimSpace(footer); footer != "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[35], 1);
+		return body + "\n\n" + footer, nil
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__53[7], 1);return body, nil
+}
+
+// FetchUsageRaw executes `agy -p /usage --output-format json` and returns the raw stdout JSON.
+func FetchUsageRaw(ctx context.Context, agyBin, homeDir string) ([]byte, error) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__54[0], 8) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__54[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__54[2], 54) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__54[3], 1);
+	tctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__54[4], 1);outBytes, errBytes, err := runAgyBounded(tctx, agyBin, homeDir, "-p", "/usage", "--output-format", "json")
+	if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__54[6], 1);
+		errTxt := strings.TrimSpace(string(errBytes))
+		if errTxt == "" {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__54[9], 1);
+			errTxt = err.Error()
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__54[7], 1);errTxt = acp.RedactSensitive(errTxt)
+		runes := []rune(errTxt)
+		if len(runes) > 160 {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__54[10], 1);
+			errTxt = string(runes[len(runes)-160:])
+		}
+		_cover_atomic_.AddUint32(&goCover_4563a3cb104d__54[8], 1);return nil, fmt.Errorf("AGY /usage gagal (%s).", errTxt)
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__54[5], 1);return outBytes, nil
+}
+
+// RunUsage executes `agy -p /usage --output-format json` and formats the quota nicely.
+func RunUsage(ctx context.Context, agyBin, homeDir string) (string, error) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__55[0], 3) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__55[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__55[2], 55) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__55[3], 1);
+	outBytes, err := FetchUsageRaw(ctx, agyBin, homeDir)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_4563a3cb104d__55[5], 1);
+		return "", err
+	}
+	_cover_atomic_.AddUint32(&goCover_4563a3cb104d__55[4], 1);return FormatUsageOutput(outBytes, time.Now())
+}
+
+var _ = _cover_atomic_.LoadUint32

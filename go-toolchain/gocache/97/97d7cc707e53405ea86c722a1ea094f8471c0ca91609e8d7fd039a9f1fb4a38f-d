@@ -1,0 +1,280 @@
+//line /home/agentops/.hermes/agy-tg/internal/telegram/progress.go:1:1
+package telegram; import _cover_atomic_ "sync/atomic"
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"sync"
+	"time"
+)
+
+// ProgressBubble implements Hermes-style single-bubble live tool progress:
+// throttled editMessageText (500ms), consecutive dedup (×N), auto-split >3500 chars,
+// and periodic typing indicator (4.5s). HTTP send/edit operations are serialized
+// with sendMu so rapid sub-millisecond tool calls can never emit duplicate bubbles.
+type ProgressBubble struct {
+	sender       Sender
+	chatID       string
+	threadID     string
+	editInterval time.Duration
+	charLimit    int
+	typingEvery  time.Duration
+
+	mu           sync.Mutex
+	sendMu       sync.Mutex
+	msgID        int64
+	lines        []string
+	shown        string
+	lastEdit     time.Time
+	lastRaw      string
+	repeatCount  int
+	flushTimer   *time.Timer
+	typingCancel context.CancelFunc
+	closed       bool
+}
+
+// NewProgressBubble creates a progress bubble tracker for one active turn.
+func NewProgressBubble(sender Sender, chatID, threadID string, editInterval time.Duration, charLimit int, typingEvery time.Duration) *ProgressBubble {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__59[0], 7) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__59[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__59[2], 59) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__59[3], 1);
+	if editInterval <= 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__59[7], 1);
+		editInterval = 500 * time.Millisecond
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__59[4], 1);if charLimit <= 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__59[8], 1);
+		charLimit = 3500
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__59[5], 1);if typingEvery <= 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__59[9], 1);
+		typingEvery = 4500 * time.Millisecond
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__59[6], 1);return &ProgressBubble{
+		sender:       sender,
+		chatID:       chatID,
+		threadID:     threadID,
+		editInterval: editInterval,
+		charLimit:    charLimit,
+		typingEvery:  typingEvery,
+	}
+}
+
+// StartTyping begins the periodic typing indicator loop.
+func (p *ProgressBubble) StartTyping(parent context.Context) {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__60[0], 8) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__60[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__60[2], 60) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__60[3], 1);
+	p.mu.Lock()
+	if p.typingCancel != nil || p.closed {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__60[6], 1);
+		p.mu.Unlock()
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__60[4], 1);ctx, cancel := context.WithCancel(parent)
+	p.typingCancel = cancel
+	p.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__60[5], 1);go func() {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__60[7], 1);
+		_ = p.sender.SendTyping(ctx, p.chatID, p.threadID)
+		ticker := time.NewTicker(p.typingEvery)
+		defer ticker.Stop()
+		for {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__60[8], 1);
+			select {
+			case <-ctx.Done():_cover_atomic_.AddUint32(&goCover_23d846acdcb3__60[9], 1);
+				return
+			case <-ticker.C:_cover_atomic_.AddUint32(&goCover_23d846acdcb3__60[10], 1);
+				_ = p.sender.SendTyping(ctx, p.chatID, p.threadID)
+			}
+		}
+	}()
+}
+
+// StopTyping halts the typing indicator loop.
+func (p *ProgressBubble) StopTyping() {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__61[0], 2) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__61[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__61[2], 61) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__61[3], 1);
+	p.mu.Lock()
+	cancel := p.typingCancel
+	p.typingCancel = nil
+	p.mu.Unlock()
+	if cancel != nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__61[4], 1);
+		cancel()
+	}
+}
+
+// AddLine appends a tool progress line (deduplicating consecutive repeats as (×N))
+// and schedules/executes a throttled Telegram edit.
+func (p *ProgressBubble) AddLine(ctx context.Context, text string) {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__62[0], 17) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__62[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__62[2], 62) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__62[3], 1);
+	text = strings.TrimSpace(text)
+	if text == "" {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__62[12], 1);
+		return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__62[4], 1);p.mu.Lock()
+	if p.closed {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__62[13], 1);
+		p.mu.Unlock()
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__62[5], 1);if text == p.lastRaw && len(p.lines) > 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__62[14], 1);
+		p.repeatCount++
+		p.lines[len(p.lines)-1] = fmt.Sprintf("%s (×%d)", text, p.repeatCount+1)
+		p.mu.Unlock()
+		p.flush(ctx, false)
+		return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__62[6], 1);if !wouldExceedLimit(p.lines, text, p.charLimit) {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__62[15], 1);
+		p.lastRaw = text
+		p.repeatCount = 0
+		p.lines = append(p.lines, text)
+		p.mu.Unlock()
+		p.flush(ctx, false)
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__62[7], 1);p.mu.Unlock()
+
+	// Always acquire sendMu BEFORE mu (consistent lock order with flush/Finalize)
+	// so a delayed flush timer cannot race and overwrite the overflowing bubble.
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__62[8], 1);p.sendMu.Lock()
+	p.mu.Lock()
+	if p.closed {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__62[16], 1);
+		p.mu.Unlock()
+		p.sendMu.Unlock()
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__62[9], 1);if wouldExceedLimit(p.lines, text, p.charLimit) {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__62[17], 1);
+		p.stopTimerLocked()
+		body := strings.Join(p.lines, "\n")
+		oldID := p.msgID
+		p.msgID = 0
+		p.lines = []string{text}
+		p.shown = ""
+		p.lastRaw = text
+		p.repeatCount = 0
+		p.mu.Unlock()
+
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__62[18], 1);p.deliverLive(ctx, oldID, body)
+		p.sendMu.Unlock()
+
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__62[19], 1);p.flush(ctx, false)
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__62[10], 1);p.lastRaw = text
+	p.repeatCount = 0
+	p.lines = append(p.lines, text)
+	p.mu.Unlock()
+	p.sendMu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__62[11], 1);p.flush(ctx, false)
+}
+
+func wouldExceedLimit(lines []string, next string, limit int) bool {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__63[0], 3) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__63[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__63[2], 63) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__63[3], 1);
+	if len(lines) == 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__63[5], 1);
+		return false
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__63[4], 1);candidate := strings.Join(append(append([]string(nil), lines...), next), "\n")
+	return len([]rune(candidate)) > limit
+}
+
+// Finalize stops typing/timers and ensures any pending tool progress lines are flushed.
+func (p *ProgressBubble) Finalize(ctx context.Context) {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__64[0], 8) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__64[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__64[2], 64) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__64[3], 1);
+	p.StopTyping()
+	p.mu.Lock()
+	p.closed = true
+	p.stopTimerLocked()
+	p.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__64[4], 1);p.sendMu.Lock()
+	defer p.sendMu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__64[5], 1);p.mu.Lock()
+	body := strings.Join(p.lines, "\n")
+	needFlush := len(p.lines) > 0 && (p.msgID == 0 || body != p.shown)
+	msgID := p.msgID
+	p.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__64[6], 1);if needFlush {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__64[7], 1);
+		if newID, ok := p.deliverSerialized(ctx, msgID, body); ok {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__64[8], 1);
+			p.mu.Lock()
+			p.shown = body
+			if newID > 0 && p.msgID == 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__64[10], 1);
+				p.msgID = newID
+			}
+			_cover_atomic_.AddUint32(&goCover_23d846acdcb3__64[9], 1);p.mu.Unlock()
+		}
+	}
+}
+
+func (p *ProgressBubble) stopTimerLocked() {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__65[0], 2) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__65[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__65[2], 65) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__65[3], 1);
+	if p.flushTimer != nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__65[4], 1);
+		p.flushTimer.Stop()
+		p.flushTimer = nil
+	}
+}
+
+func (p *ProgressBubble) flush(ctx context.Context, force bool) {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__66[0], 20) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__66[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__66[2], 66) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[3], 1);
+	p.sendMu.Lock()
+	defer p.sendMu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[4], 1);p.mu.Lock()
+	if p.closed || len(p.lines) == 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[10], 1);
+		p.mu.Unlock()
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[5], 1);body := strings.Join(p.lines, "\n")
+	if p.msgID == 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[11], 1);
+		p.mu.Unlock()
+		if id, ok := p.deliverLive(ctx, 0, body); ok {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[13], 1);
+			p.mu.Lock()
+			p.shown = body
+			p.lastEdit = time.Now()
+			if id > 0 && p.msgID == 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[15], 1);
+				p.msgID = id
+			}
+			_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[14], 1);p.mu.Unlock()
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[12], 1);return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[6], 1);if body == p.shown && !force {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[16], 1);
+		p.mu.Unlock()
+		return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[7], 1);remaining := p.editInterval - time.Since(p.lastEdit)
+	if !force && remaining > 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[17], 1);
+		if p.flushTimer == nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[19], 1);
+			p.flushTimer = time.AfterFunc(remaining, func() {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[20], 1);
+				p.mu.Lock()
+				p.flushTimer = nil
+				closed := p.closed
+				p.mu.Unlock()
+				if !closed {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[21], 1);
+					p.flush(ctx, true)
+				}
+			})
+		}
+		_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[18], 1);p.mu.Unlock()
+		return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[8], 1);msgID := p.msgID
+	p.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[9], 1);if _, ok := p.deliverLive(ctx, msgID, body); ok {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__66[22], 1);
+		p.mu.Lock()
+		p.shown = body
+		p.lastEdit = time.Now()
+		p.mu.Unlock()
+	}
+}
+
+func (p *ProgressBubble) deliverLive(ctx context.Context, msgID int64, body string) (int64, bool) {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__67[0], 1) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__67[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__67[2], 67) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__67[3], 1);
+	liveCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	return p.deliverSerialized(liveCtx, msgID, body)
+}
+
+func (p *ProgressBubble) deliverSerialized(ctx context.Context, msgID int64, body string) (int64, bool) {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__68[0], 5) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__68[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__68[2], 68) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__68[3], 1);
+	if strings.TrimSpace(body) == "" {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__68[6], 1);
+		return 0, false
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__68[4], 1);if msgID == 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__68[7], 1);
+		id, err := p.sender.SendMessage(ctx, p.chatID, p.threadID, body, false, false)
+		return id, err == nil
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__68[5], 1);err := p.sender.EditMessage(ctx, p.chatID, msgID, body, false)
+	return msgID, err == nil
+}
+
+var _ = _cover_atomic_.LoadUint32

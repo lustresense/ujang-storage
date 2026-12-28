@@ -1,0 +1,225 @@
+//line /home/agentops/.hermes/agy-tg/internal/config/config.go:1:1
+package config; import _cover_atomic_ "sync/atomic"
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const (
+	DefaultOwnerID         = "931592129"
+	DefaultBotUsername     = "agentsensebot"
+	DefaultFallbackBaseURL = "http://100.115.156.202:20128/v1"
+	DefaultFallbackModel   = "advisor-or-reviewer"
+	DefaultMaxAttachBytes  = 50 * 1024 * 1024 // 50 MiB (Telegram Bot API limit)
+	DefaultMaxInboundBytes = 20 * 1024 * 1024 // 20 MiB (Telegram Bot API getFile limit)
+)
+
+// Config holds all runtime settings loaded from environment variables.
+// Secrets are never hardcoded; they are read strictly from env at runtime.
+type Config struct {
+	HomeDir         string
+	HermesDir       string
+	RuntimeDir      string
+	SocketPath      string
+	DBPath          string
+	CacheDir        string
+	AgyBinary       string
+	TelegramToken   string
+	TelegramAPIBase string
+	BotUsername     string
+	OwnerID         string
+	AllowedChats    map[string]struct{}
+
+	TurnTimeout          time.Duration
+	SessionIdleTTL       time.Duration
+	ProgressEditInterval time.Duration
+	ProgressCharLimit    int
+	TypingInterval       time.Duration
+	PollTimeout          time.Duration
+	MaxAttachBytes       int64
+	MaxInboundBytes      int64
+
+	FallbackMode    string // "ninerouter" or "pause"
+	FallbackBaseURL string
+	FallbackModel   string
+	FallbackAPIKey  string
+	DefaultStickyOn bool
+
+	CronEnabled    bool
+	CronJobsPath   string
+	CronScriptsDir string
+}
+
+// Load constructs Config from environment variables with cross-platform defaults
+// (preserving VM 111 paths when HOME/USERPROFILE point there).
+func Load() Config {_cover_atomic_.StoreUint32(&goCover_32f5bb68913e__0[0], 12) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__0[1], goCover_32f5bb68913e_P) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__0[2], 0) ; _cover_atomic_.AddUint32(&goCover_32f5bb68913e__0[3], 1);
+	loadDotEnvDefaults()
+	home := resolveHomeDir()
+	hermesDir := envOr("HERMES_HOME", filepath.Join(home, ".hermes"))
+	defaultRuntimeDir := filepath.Join(hermesDir, "agy-tg", "runtime")
+	legacyRuntimeDir := filepath.Join(hermesDir, "agy-telegram-router", "runtime")
+	if _, err := os.Stat(filepath.Join(defaultRuntimeDir, "sessions.sqlite")); err != nil {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__0[10], 1);
+		if _, lerr := os.Stat(filepath.Join(legacyRuntimeDir, "sessions.sqlite")); lerr == nil {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__0[11], 1);
+			defaultRuntimeDir = legacyRuntimeDir
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__0[4], 1);runtimeDir := expandTilde(envOr("AGY_TG_RUNTIME_DIR", defaultRuntimeDir), home)
+	socketPath := expandTilde(envOr("AGY_TG_SOCKET_PATH", filepath.Join(runtimeDir, "router.sock")), home)
+	dbPath := expandTilde(envOr("AGY_TG_DB_PATH", filepath.Join(runtimeDir, "sessions.sqlite")), home)
+	cacheDir := expandTilde(envOr("AGY_TG_CACHE_DIR", filepath.Join(hermesDir, "cache")), home)
+
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__0[5], 1);allowed := parseSet(envOr("AGY_TG_ALLOWED_CHATS", "-1004325835124,-1004421355449,-5327996327,931592129"))
+	ownerID := envOr("AGY_TG_OWNER_ID", DefaultOwnerID)
+	allowed[ownerID] = struct{}{}
+
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__0[6], 1);fallbackKey := firstNonEmpty(
+		os.Getenv("AGY_TG_FALLBACK_API_KEY"),
+		os.Getenv("HERMES_CUSTOM_100_115_156_202_20128_API_KEY"),
+		os.Getenv("OPENAI_API_KEY"),
+	)
+	fallbackMode := strings.ToLower(strings.TrimSpace(envOr("AGY_TG_FALLBACK_MODE", "ninerouter")))
+	if fallbackMode != "pause" && fallbackMode != "ninerouter" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__0[12], 1);
+		fallbackMode = "ninerouter"
+	}
+
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__0[7], 1);cronEnabled := strings.ToLower(strings.TrimSpace(envOr("AGY_TG_CRON_ENABLED", "true"))) != "false"
+	defaultStickyOn := strings.ToLower(strings.TrimSpace(envOr("AGY_TG_DEFAULT_ON", "false"))) == "true"
+
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__0[8], 1);idleTTL := 30 * time.Minute
+	if rawMin := strings.TrimSpace(os.Getenv("AGY_TG_IDLE_TTL_MIN")); rawMin != "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__0[13], 1);
+		if m, err := strconv.Atoi(rawMin); err == nil && m >= 0 {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__0[14], 1);
+			idleTTL = time.Duration(m) * time.Minute
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__0[9], 1);return Config{
+		HomeDir:              home,
+		HermesDir:            hermesDir,
+		RuntimeDir:           runtimeDir,
+		SocketPath:           socketPath,
+		DBPath:               dbPath,
+		CacheDir:             cacheDir,
+		AgyBinary:            expandTilde(resolveAgyBinary(), home),
+		TelegramToken:        strings.TrimSpace(os.Getenv("TELEGRAM_BOT_TOKEN")),
+		TelegramAPIBase:      strings.TrimRight(envOr("TELEGRAM_API_BASE", "https://api.telegram.org"), "/"),
+		BotUsername:          strings.TrimPrefix(envOr("AGY_TG_BOT_USERNAME", DefaultBotUsername), "@"),
+		OwnerID:              ownerID,
+		AllowedChats:         allowed,
+		TurnTimeout:          30 * time.Minute,
+		SessionIdleTTL:       idleTTL,
+		ProgressEditInterval: 500 * time.Millisecond,
+		ProgressCharLimit:    3500,
+		TypingInterval:       4500 * time.Millisecond,
+		PollTimeout:          30 * time.Second,
+		MaxAttachBytes:       DefaultMaxAttachBytes,
+		MaxInboundBytes:      DefaultMaxInboundBytes,
+		FallbackMode:         fallbackMode,
+		FallbackBaseURL:      strings.TrimRight(envOr("AGY_TG_FALLBACK_BASE_URL", DefaultFallbackBaseURL), "/"),
+		FallbackModel:        envOr("AGY_TG_FALLBACK_MODEL", DefaultFallbackModel),
+		FallbackAPIKey:       fallbackKey,
+		DefaultStickyOn:      defaultStickyOn,
+		CronEnabled:          cronEnabled,
+		CronJobsPath:         envOr("AGY_TG_CRON_JOBS_PATH", filepath.Join(hermesDir, "cron", "jobs.json")),
+		CronScriptsDir:       envOr("AGY_TG_CRON_SCRIPTS_DIR", filepath.Join(hermesDir, "scripts")),
+	}
+}
+
+func envOr(key, def string) string {_cover_atomic_.StoreUint32(&goCover_32f5bb68913e__1[0], 3) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__1[1], goCover_32f5bb68913e_P) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__1[2], 1) ; _cover_atomic_.AddUint32(&goCover_32f5bb68913e__1[3], 1);
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__1[5], 1);
+		return v
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__1[4], 1);return def
+}
+
+func resolveHomeDir() string {_cover_atomic_.StoreUint32(&goCover_32f5bb68913e__2[0], 3) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__2[1], goCover_32f5bb68913e_P) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__2[2], 2) ; _cover_atomic_.AddUint32(&goCover_32f5bb68913e__2[3], 1);
+	if h := resolveHomeDirRaw(); h != "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__2[5], 1);
+		return h
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__2[4], 1);return "/home/agentops"
+}
+
+func expandTilde(p, home string) string {_cover_atomic_.StoreUint32(&goCover_32f5bb68913e__3[0], 7) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__3[1], goCover_32f5bb68913e_P) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__3[2], 3) ; _cover_atomic_.AddUint32(&goCover_32f5bb68913e__3[3], 1);
+	if home == "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__3[7], 1);
+		return p
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__3[4], 1);if p == "~" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__3[8], 1);
+		return home
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__3[5], 1);if strings.HasPrefix(p, "~/") || strings.HasPrefix(p, `~\`) {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__3[9], 1);
+		return filepath.Join(home, p[2:])
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__3[6], 1);return p
+}
+
+func resolveAgyBinary() string {_cover_atomic_.StoreUint32(&goCover_32f5bb68913e__4[0], 21) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__4[1], goCover_32f5bb68913e_P) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__4[2], 4) ; _cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[3], 1);
+	if v := strings.TrimSpace(os.Getenv("AGY_ROUTER_BINARY")); v != "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[8], 1);
+		return v
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[4], 1);if runtime.GOOS == "windows" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[9], 1);
+		for _, cand := range []string{"agy.exe", "agy.cmd", "agy"} {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[15], 1);
+			if p, err := exec.LookPath(cand); err == nil && strings.TrimSpace(p) != "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[16], 1);
+				return p
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[10], 1);home := resolveHomeDirRaw()
+		localApp := strings.TrimSpace(os.Getenv("LOCALAPPDATA"))
+		appData := strings.TrimSpace(os.Getenv("APPDATA"))
+		var winCands []string
+		if home != "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[17], 1);
+			winCands = append(winCands,
+				filepath.Join(home, ".local", "bin", "agy.exe"),
+				filepath.Join(home, ".antigravity", "bin", "agy.exe"),
+			)
+		}
+		_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[11], 1);if localApp != "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[18], 1);
+			winCands = append(winCands,
+				filepath.Join(localApp, "Programs", "Antigravity", "bin", "agy.exe"),
+				filepath.Join(localApp, "Programs", "Antigravity", "bin", "agy.cmd"),
+				filepath.Join(localApp, "Programs", "agy", "agy.exe"),
+			)
+		}
+		_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[12], 1);if appData != "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[19], 1);
+			winCands = append(winCands, filepath.Join(appData, "npm", "agy.cmd"))
+		}
+		_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[13], 1);for _, p := range winCands {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[20], 1);
+			if info, err := os.Stat(p); err == nil && !info.IsDir() {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[21], 1);
+				return p
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[14], 1);return "agy.exe"
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[5], 1);if _, err := os.Stat("/usr/local/bin/agy"); err == nil {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[22], 1);
+		return "/usr/local/bin/agy"
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[6], 1);if p, err := exec.LookPath("agy"); err == nil && strings.TrimSpace(p) != "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[23], 1);
+		return p
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__4[7], 1);return "/usr/local/bin/agy"
+}
+
+func firstNonEmpty(vals ...string) string {_cover_atomic_.StoreUint32(&goCover_32f5bb68913e__5[0], 4) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__5[1], goCover_32f5bb68913e_P) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__5[2], 5) ; _cover_atomic_.AddUint32(&goCover_32f5bb68913e__5[3], 1);
+	for _, v := range vals {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__5[5], 1);
+		if t := strings.TrimSpace(v); t != "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__5[6], 1);
+			return t
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__5[4], 1);return ""
+}
+
+func parseSet(csv string) map[string]struct{} {_cover_atomic_.StoreUint32(&goCover_32f5bb68913e__6[0], 4) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__6[1], goCover_32f5bb68913e_P) ; _cover_atomic_.StoreUint32(&goCover_32f5bb68913e__6[2], 6) ; _cover_atomic_.AddUint32(&goCover_32f5bb68913e__6[3], 1);
+	out := make(map[string]struct{})
+	for _, part := range strings.Split(csv, ",") {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__6[5], 1);
+		if t := strings.TrimSpace(part); t != "" {_cover_atomic_.AddUint32(&goCover_32f5bb68913e__6[6], 1);
+			out[t] = struct{}{}
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_32f5bb68913e__6[4], 1);return out
+}
+
+var _ = _cover_atomic_.LoadUint32

@@ -1,0 +1,172 @@
+//line /home/agentops/.hermes/agy-tg/internal/cron/callback.go:1:1
+package cron; import _cover_atomic_ "sync/atomic"
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	"agy-tg/internal/redact"
+	"agy-tg/internal/telegram"
+)
+
+type daVerbSpec struct {
+	script       string
+	arg          string
+	successLabel string
+}
+
+var daVerbDispatch = map[string]daVerbSpec{
+	"start":      {script: "da-task-action.py", arg: "start", successLabel: "⚡ In progress"},
+	"done":       {script: "da-task-action.py", arg: "done", successLabel: "✅ Selesai"},
+	"snooze":     {script: "da-task-action.py", arg: "snooze", successLabel: "⏳ Di-snooze +15m"},
+	"reschedule": {script: "da-task-action.py", arg: "reschedule", successLabel: "📅 Digeser +1 jam"},
+	"pause":      {script: "da-task-action.py", arg: "pause", successLabel: "⏸️ Dijeda"},
+}
+
+// CallbackHandler handles Daily Assistant inline keyboard callbacks (`da:<verb>:<task_id>`),
+// matching Hermes TelegramAdapter._handle_daily_assistant_callback 1:1.
+type CallbackHandler struct {
+	ownerID    string
+	scriptsDir string
+	homeDir    string
+	sender     telegram.Sender
+}
+
+// NewCallbackHandler constructs an owner-only Daily Assistant callback handler.
+func NewCallbackHandler(ownerID, scriptsDir, homeDir string, sender telegram.Sender) *CallbackHandler {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__0[0], 1) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__0[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__0[2], 0) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__0[3], 1);
+	return &CallbackHandler{
+		ownerID:    ownerID,
+		scriptsDir: scriptsDir,
+		homeDir:    homeDir,
+		sender:     sender,
+	}
+}
+
+// Handle processes one Telegram callback_query update.
+func (h *CallbackHandler) Handle(ctx context.Context, cb *telegram.CallbackQuery) {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__1[0], 44) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__1[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__1[2], 1) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[3], 1);
+	if cb == nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[19], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[4], 1);if !strings.HasPrefix(cb.Data, "da:") {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[20], 1);
+		if cb.From != nil && strconv.FormatInt(cb.From.ID, 10) == h.ownerID {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[22], 1);
+			_ = h.sender.AnswerCallbackQuery(ctx, cb.ID, "", false)
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[21], 1);return
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[5], 1);parts := strings.SplitN(cb.Data, ":", 3)
+	if len(parts) != 3 {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[23], 1);
+		_ = h.sender.AnswerCallbackQuery(ctx, cb.ID, "Invalid daily-assistant data.", false)
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[6], 1);verb, taskID := parts[1], strings.TrimSpace(parts[2])
+	if taskID == "" || strings.HasPrefix(taskID, "-") || strings.ContainsAny(taskID, " \t\r\n") {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[24], 1);
+		_ = h.sender.AnswerCallbackQuery(ctx, cb.ID, "Invalid task ID.", false)
+		return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[7], 1);if cb.From == nil || strconv.FormatInt(cb.From.ID, 10) != h.ownerID {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[25], 1);
+		_ = h.sender.AnswerCallbackQuery(ctx, cb.ID, "⛔ Kamu tidak diizinkan mengubah task ini.", false)
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[8], 1);if verb == "locked" {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[26], 1);
+		_ = h.sender.AnswerCallbackQuery(ctx, cb.ID, "⚠️ Tenggat kurang dari 2 jam. Snooze dikunci, wajib segera dikerjakan!", true)
+		return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[9], 1);spec, ok := daVerbDispatch[verb]
+	if !ok {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[27], 1);
+		_ = h.sender.AnswerCallbackQuery(ctx, cb.ID, "Unknown action: "+verb, false)
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[10], 1);scriptPath := filepath.Join(h.scriptsDir, spec.script)
+	if _, err := os.Stat(scriptPath); err != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[28], 1);
+		_ = h.sender.AnswerCallbackQuery(ctx, cb.ID, "❌ "+spec.script+" missing", false)
+		return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[11], 1);tctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(tctx, cronPythonAbs(), scriptPath, taskID, spec.arg)
+	configureCronCmd(cmd)
+	if h.homeDir != "" {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[29], 1);
+		cmd.Dir = h.homeDir
+		env := SetEnv(os.Environ(), "HOME", h.homeDir)
+		env = SetEnv(env, "HERMES_HOME", filepath.Join(h.homeDir, ".hermes"))
+		cmd.Env = env
+	}
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[12], 1);stdout := &cappedBuffer{limit: maxCronOutputBytes}
+	stderr := &cappedBuffer{limit: maxCronOutputBytes}
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
+	err := cmd.Run()
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[13], 1);label := spec.successLabel
+	var newText string
+	var newKeyboard [][]map[string]string
+	success := false
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[14], 1);if err == nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[30], 1);
+		success = true
+		if outStr := strings.TrimSpace(stdout.String()); outStr != "" {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[31], 1);
+			var parsed struct {
+				Label          string                `json:"label"`
+				Text           string                `json:"text"`
+				InlineKeyboard [][]map[string]string `json:"inline_keyboard"`
+			}
+			_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[32], 1);if json.Unmarshal([]byte(outStr), &parsed) == nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[33], 1);
+				if parsed.Label != "" {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[35], 1);
+					label = parsed.Label
+				}
+				_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[34], 1);newText = parsed.Text
+				newKeyboard = parsed.InlineKeyboard
+			}
+		}
+	} else{ _cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[36], 1);{
+		errMsg := strings.TrimSpace(stderr.String())
+		if errMsg != "" {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[39], 1);
+			lines := strings.Split(errMsg, "\n")
+			errMsg = lines[len(lines)-1]
+		} else{ _cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[40], 1);{
+			errMsg = err.Error()
+		}}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[37], 1);errMsg = redact.RedactSensitive(errMsg)
+		if runes := []rune(errMsg); len(runes) > 80 {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[41], 1);
+			errMsg = string(runes[:80])
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[38], 1);label = fmt.Sprintf("❌ %s gagal: %s", verb, errMsg)
+		log.Printf("daily-assistant callback failed: verb=%s task=%s err=%s", verb, taskID, redact.RedactSensitive(err.Error()))
+	}}
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[15], 1);_ = h.sender.AnswerCallbackQuery(ctx, cb.ID, label, false)
+	if !success || cb.Message == nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[42], 1);
+		return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[16], 1);chatID := strconv.FormatInt(cb.Message.Chat.ID, 10)
+	if newText != "" {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[43], 1);
+		markup := any(map[string]any{"inline_keyboard": [][]any{}})
+		if len(newKeyboard) > 0 {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[45], 1);
+			markup = map[string]any{"inline_keyboard": newKeyboard}
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[44], 1);_ = h.sender.EditMessageRaw(ctx, chatID, cb.Message.MessageID, newText, "HTML", markup)
+		return
+	}
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[17], 1);userDisplay := cb.From.FirstName
+	if userDisplay == "" {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[46], 1);
+		userDisplay = "User"
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__1[18], 1);updated := fmt.Sprintf("%s\n\n— %s oleh %s", cb.Message.Text, label, userDisplay)
+	_ = h.sender.EditMessageRaw(ctx, chatID, cb.Message.MessageID, updated, "", map[string]any{"inline_keyboard": [][]any{}})
+}
+
+var _ = _cover_atomic_.LoadUint32

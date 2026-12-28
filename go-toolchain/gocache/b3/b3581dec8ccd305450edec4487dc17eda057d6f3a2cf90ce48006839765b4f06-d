@@ -1,0 +1,104 @@
+//line /home/agentops/.hermes/agy-tg/internal/telegram/auth.go:1:1
+package telegram; import _cover_atomic_ "sync/atomic"
+
+import (
+	"strconv"
+	"strings"
+)
+
+// NormalizeThread maps Telegram's message_thread_id consistently with v0.0.8:
+// forum General topic (message_thread_id == 0 on is_forum chat) -> "1",
+// non-forum / DM -> "0", otherwise decimal thread ID.
+func NormalizeThread(msg *Message) string {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__0[0], 7) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__0[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__0[2], 0) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__0[3], 1);
+	if msg == nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__0[7], 1);
+		return "0"
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__0[4], 1);if msg.MessageThreadID > 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__0[8], 1);
+		return strconv.FormatInt(msg.MessageThreadID, 10)
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__0[5], 1);if msg.Chat.IsForum {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__0[9], 1);
+		return "1"
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__0[6], 1);return "0"
+}
+
+// Authorized verifies strict owner-only Telegram ingress:
+// non-bot owner user ID, allowlisted chat, non-forwarded, non-sender_chat.
+func Authorized(msg *Message, ownerID string, allowedChats map[string]struct{}) bool {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__1[0], 15) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__1[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__1[2], 1) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__1[3], 1);
+	if msg == nil || msg.From == nil || msg.From.IsBot {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__1[11], 1);
+		return false
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__1[4], 1);if strconv.FormatInt(msg.From.ID, 10) != ownerID {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__1[12], 1);
+		return false
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__1[5], 1);chatID := strconv.FormatInt(msg.Chat.ID, 10)
+	if _, ok := allowedChats[chatID]; !ok {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__1[13], 1);
+		return false
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__1[6], 1);if msg.SenderChat != nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__1[14], 1);
+		return false
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__1[7], 1);if len(msg.ForwardOrigin) > 0 && string(msg.ForwardOrigin) != "null" {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__1[15], 1);
+		return false
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__1[8], 1);if msg.ForwardDate > 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__1[16], 1);
+		return false
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__1[9], 1);if strings.TrimSpace(msg.Text) != "" || strings.TrimSpace(msg.Caption) != "" || msg.HasMedia() {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__1[17], 1);
+		return true
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__1[10], 1);return false
+}
+
+// FirstTokenCommand returns the lowercased slash token with @botname stripped.
+func FirstTokenCommand(text string) string {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__2[0], 5) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__2[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__2[2], 2) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__2[3], 1);
+	fields := strings.Fields(text)
+	if len(fields) == 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__2[6], 1);
+		return ""
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__2[4], 1);first := fields[0]
+	if idx := strings.IndexByte(first, '@'); idx >= 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__2[7], 1);
+		first = first[:idx]
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__2[5], 1);return strings.ToLower(first)
+}
+
+// MatchesAgyCommand reports whether text or media caption starts with /agy.
+func MatchesAgyCommand(msg *Message) bool {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__3[0], 5) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__3[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__3[2], 3) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__3[3], 1);
+	if msg == nil {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__3[6], 1);
+		return false
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__3[4], 1);if FirstTokenCommand(msg.Text) == "/agy" {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__3[7], 1);
+		return true
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__3[5], 1);return FirstTokenCommand(msg.Caption) == "/agy"
+}
+
+// StripAgyCommand removes the leading /agy (or /agy@botname) token from text.
+func StripAgyCommand(text string) string {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__4[0], 5) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__4[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__4[2], 4) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__4[3], 1);
+	trimmed := strings.TrimSpace(text)
+	if trimmed == "" || FirstTokenCommand(trimmed) != "/agy" {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__4[6], 1);
+		return trimmed
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__4[4], 1);idx := strings.IndexAny(trimmed, " \t\r\n")
+	if idx < 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__4[7], 1);
+		return ""
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__4[5], 1);return strings.TrimSpace(trimmed[idx+1:])
+}
+
+// StripBotMention removes one leading/inline @botUsername mention (case-insensitive) if present.
+func StripBotMention(text, botUsername string) string {_cover_atomic_.StoreUint32(&goCover_23d846acdcb3__5[0], 5) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__5[1], goCover_23d846acdcb3_P) ; _cover_atomic_.StoreUint32(&goCover_23d846acdcb3__5[2], 5) ; _cover_atomic_.AddUint32(&goCover_23d846acdcb3__5[3], 1);
+	trimmed := strings.TrimPrefix(strings.TrimSpace(botUsername), "@")
+	if trimmed == "" {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__5[6], 1);
+		return text
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__5[4], 1);mention := "@" + strings.ToLower(trimmed)
+	idx := strings.Index(strings.ToLower(text), mention)
+	if idx < 0 {_cover_atomic_.AddUint32(&goCover_23d846acdcb3__5[7], 1);
+		return text
+	}
+	_cover_atomic_.AddUint32(&goCover_23d846acdcb3__5[5], 1);return text[:idx] + text[idx+len(mention):]
+}
+
+var _ = _cover_atomic_.LoadUint32

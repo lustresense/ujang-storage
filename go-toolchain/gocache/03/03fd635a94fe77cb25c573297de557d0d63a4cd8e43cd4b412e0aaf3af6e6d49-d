@@ -1,0 +1,17 @@
+# test log
+getenv GOTMPDIR
+getenv TMPDIR
+open /tmp/TestSessionSpawnPromptAndMidTurnSteering717626033/001/fake-agy
+stat /tmp/TestSessionSpawnPromptAndMidTurnSteering717626033
+open /tmp/TestSessionSpawnPromptAndMidTurnSteering717626033/001/fake-agy
+open /tmp
+getenv GOTMPDIR
+getenv TMPDIR
+open /tmp/TestSessionHardeningServerRequestSteerBarrierErrTailAndSpawnCanc3837397516/001/slow-init
+stat /tmp/TestSessionHardeningServerRequestSteerBarrierErrTailAndSpawnCanc3837397516
+open /tmp/TestSessionHardeningServerRequestSteerBarrierErrTailAndSpawnCanc3837397516/001/slow-init
+stat /tmp/TestSessionHardeningServerRequestSteerBarrierErrTailAndSpawnCanc3837397516
+open /tmp/TestSessionHardeningServerRequestSteerBarrierErrTailAndSpawnCanc3837397516/003/hard-agy
+stat /tmp/TestSessionHardeningServerRequestSteerBarrierErrTailAndSpawnCanc3837397516
+open /tmp/TestSessionHardeningServerRequestSteerBarrierErrTailAndSpawnCanc3837397516/003/hard-agy
+open /tmp

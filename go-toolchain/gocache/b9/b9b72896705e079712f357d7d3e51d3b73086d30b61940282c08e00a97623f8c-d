@@ -1,0 +1,10 @@
+//line /home/agentops/.hermes/agy-tg/internal/router/cmd_unix.go:1:1
+//go:build !windows
+
+package router; import _cover_atomic_ "sync/atomic"
+
+import "os/exec"
+
+func configureUtilCmd(_ *exec.Cmd) {_cover_atomic_.StoreUint32(&goCover_4563a3cb104d__2[0], 1) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__2[1], goCover_4563a3cb104d_P) ; _cover_atomic_.StoreUint32(&goCover_4563a3cb104d__2[2], 2) ; _cover_atomic_.AddUint32(&goCover_4563a3cb104d__2[3], 1);}
+
+var _ = _cover_atomic_.LoadUint32

@@ -1,0 +1,9 @@
+# test log
+getenv GOTMPDIR
+getenv TMPDIR
+stat /tmp/TestStoreLifecycle1650120907/001
+open /tmp
+getenv GOTMPDIR
+getenv TMPDIR
+stat /tmp/TestLegacyRustSchemaCompatibility722322126/001
+open /tmp

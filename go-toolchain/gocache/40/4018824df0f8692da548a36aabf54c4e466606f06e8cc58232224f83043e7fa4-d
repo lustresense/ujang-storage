@@ -1,0 +1,9 @@
+covervars.go
+auth.cover.go
+client.cover.go
+format.cover.go
+media.cover.go
+poller.cover.go
+progress.cover.go
+types.cover.go
+./telegram_test.go

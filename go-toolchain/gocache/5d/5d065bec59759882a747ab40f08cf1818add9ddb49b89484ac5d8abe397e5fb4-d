@@ -1,0 +1,204 @@
+//line /home/agentops/.hermes/agy-tg/cmd/agy-tg/main.go:1:1
+package main; import _cover_atomic_ "sync/atomic"; import _ "runtime/coverage"
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"log"
+	"os"
+	"os/exec"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"agy-tg/internal/config"
+	"agy-tg/internal/cron"
+	"agy-tg/internal/fallback"
+	"agy-tg/internal/hook"
+	"agy-tg/internal/router"
+	"agy-tg/internal/socket"
+	"agy-tg/internal/state"
+	"agy-tg/internal/telegram"
+)
+
+const version = "0.0.14"
+
+func main() {_cover_atomic_.StoreUint32(&goCover_3b90083df16e__0[0], 2) ; _cover_atomic_.StoreUint32(&goCover_3b90083df16e__0[1], goCover_3b90083df16e_P) ; _cover_atomic_.StoreUint32(&goCover_3b90083df16e__0[2], 0) ; _cover_atomic_.AddUint32(&goCover_3b90083df16e__0[3], 1);
+	if code := runCLI(os.Args[1:], os.Stdout, os.Stderr); code != 0 {_cover_atomic_.AddUint32(&goCover_3b90083df16e__0[4], 1);
+		os.Exit(code)
+	}
+}
+
+func runCLI(args []string, stdout, stderr io.Writer) int {_cover_atomic_.StoreUint32(&goCover_3b90083df16e__1[0], 10) ; _cover_atomic_.StoreUint32(&goCover_3b90083df16e__1[1], goCover_3b90083df16e_P) ; _cover_atomic_.StoreUint32(&goCover_3b90083df16e__1[2], 1) ; _cover_atomic_.AddUint32(&goCover_3b90083df16e__1[3], 1);
+	sub := "serve"
+	if len(args) > 0 {_cover_atomic_.AddUint32(&goCover_3b90083df16e__1[5], 1);
+		sub = args[0]
+	}
+
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__1[4], 1);switch sub {
+	case "version", "--version", "-v":_cover_atomic_.AddUint32(&goCover_3b90083df16e__1[6], 1);
+		_, _ = fmt.Fprintf(stdout, "agy-tg %s\n", version)
+		return 0
+	case "hook-session-start":_cover_atomic_.AddUint32(&goCover_3b90083df16e__1[7], 1);
+		return runHookSessionStart(stdout, stderr)
+	case "check":_cover_atomic_.AddUint32(&goCover_3b90083df16e__1[8], 1);
+		return runCheck(stdout, stderr)
+	case "cron":_cover_atomic_.AddUint32(&goCover_3b90083df16e__1[9], 1);
+		return runCron(args[1:], stdout, stderr)
+	case "serve":_cover_atomic_.AddUint32(&goCover_3b90083df16e__1[10], 1);
+		runServe()
+		return 0
+	case "serve-socket":_cover_atomic_.AddUint32(&goCover_3b90083df16e__1[11], 1);
+		runServeSocket()
+		return 0
+	default:_cover_atomic_.AddUint32(&goCover_3b90083df16e__1[12], 1);
+		_, _ = fmt.Fprintf(stderr, "Usage: agy-tg [serve|serve-socket|hook-session-start|check|cron|version]\n")
+		return 2
+	}
+}
+
+func runCron(args []string, stdout, stderr io.Writer) int {_cover_atomic_.StoreUint32(&goCover_3b90083df16e__2[0], 5) ; _cover_atomic_.StoreUint32(&goCover_3b90083df16e__2[1], goCover_3b90083df16e_P) ; _cover_atomic_.StoreUint32(&goCover_3b90083df16e__2[2], 2) ; _cover_atomic_.AddUint32(&goCover_3b90083df16e__2[3], 1);
+	if len(args) < 1 || args[0] != "create" {_cover_atomic_.AddUint32(&goCover_3b90083df16e__2[6], 1);
+		_, _ = fmt.Fprintf(stderr, "Usage: agy-tg cron create <schedule> --name <name> --script <script> [--no-agent] [--deliver <target>]\n")
+		return 2
+	}
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__2[4], 1);cfg := config.Load()
+	job, err := cron.RunCreateCLI(cfg.CronJobsPath, args[1:])
+	if err != nil {_cover_atomic_.AddUint32(&goCover_3b90083df16e__2[7], 1);
+		_, _ = fmt.Fprintf(stderr, "cron create error: %v\n", err)
+		return 1
+	}
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__2[5], 1);out, _ := json.Marshal(job)
+	_, _ = fmt.Fprintln(stdout, string(out))
+	return 0
+}
+
+func runHookSessionStart(stdout, stderr io.Writer) int {_cover_atomic_.StoreUint32(&goCover_3b90083df16e__3[0], 3) ; _cover_atomic_.StoreUint32(&goCover_3b90083df16e__3[1], goCover_3b90083df16e_P) ; _cover_atomic_.StoreUint32(&goCover_3b90083df16e__3[2], 3) ; _cover_atomic_.AddUint32(&goCover_3b90083df16e__3[3], 1);
+	cfg := config.Load()
+	out, err := hook.BuildSessionStartJSON(cfg.HermesDir)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_3b90083df16e__3[5], 1);
+		_, _ = fmt.Fprintf(stderr, "hook-session-start error: %v\n", err)
+		return 1
+	}
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__3[4], 1);_, _ = stdout.Write(out)
+	_, _ = stdout.Write([]byte("\n"))
+	return 0
+}
+
+func runCheck(stdout, stderr io.Writer) int {_cover_atomic_.StoreUint32(&goCover_3b90083df16e__4[0], 9) ; _cover_atomic_.StoreUint32(&goCover_3b90083df16e__4[1], goCover_3b90083df16e_P) ; _cover_atomic_.StoreUint32(&goCover_3b90083df16e__4[2], 4) ; _cover_atomic_.AddUint32(&goCover_3b90083df16e__4[3], 1);
+	cfg := config.Load()
+	_, _ = fmt.Fprintf(stdout, "agy-tg %s preflight check\n", version)
+	_, _ = fmt.Fprintf(stdout, "  DBPath:          %s\n", cfg.DBPath)
+	_, _ = fmt.Fprintf(stdout, "  SocketPath:      %s\n", cfg.SocketPath)
+	_, _ = fmt.Fprintf(stdout, "  CacheDir:        %s\n", cfg.CacheDir)
+	_, _ = fmt.Fprintf(stdout, "  AgyBinary:       %s\n", cfg.AgyBinary)
+	_, _ = fmt.Fprintf(stdout, "  FallbackMode:    %s (%s / %s)\n", cfg.FallbackMode, cfg.FallbackBaseURL, cfg.FallbackModel)
+	_, _ = fmt.Fprintf(stdout, "  CronEnabled:     %v (%s)\n", cfg.CronEnabled, cfg.CronJobsPath)
+	_, _ = fmt.Fprintf(stdout, "  TokenConfigured: %v\n", cfg.TelegramToken != "")
+
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__4[4], 1);if _, err := os.Stat(cfg.AgyBinary); err != nil {_cover_atomic_.AddUint32(&goCover_3b90083df16e__4[7], 1);
+		if _, lpErr := exec.LookPath(cfg.AgyBinary); lpErr != nil {_cover_atomic_.AddUint32(&goCover_3b90083df16e__4[8], 1);
+			_, _ = fmt.Fprintf(stderr, "FAIL: AGY binary not found: %v\n", err)
+			return 1
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__4[5], 1);if cfg.CronEnabled {_cover_atomic_.AddUint32(&goCover_3b90083df16e__4[9], 1);
+		jobs, err := cron.LoadJobs(cfg.CronJobsPath)
+		if err != nil {_cover_atomic_.AddUint32(&goCover_3b90083df16e__4[10], 1);
+			_, _ = fmt.Fprintf(stdout, "  CronJobs:        unavailable (%v)\n", err)
+		} else{ _cover_atomic_.AddUint32(&goCover_3b90083df16e__4[11], 1);{
+			_, _ = fmt.Fprintf(stdout, "  CronJobs:        %d enabled script jobs\n", len(jobs))
+		}}
+	}
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__4[6], 1);_, _ = fmt.Fprintln(stdout, "OK")
+	return 0
+}
+
+func runServe() {_cover_atomic_.StoreUint32(&goCover_3b90083df16e__5[0], 21) ; _cover_atomic_.StoreUint32(&goCover_3b90083df16e__5[1], goCover_3b90083df16e_P) ; _cover_atomic_.StoreUint32(&goCover_3b90083df16e__5[2], 5) ; _cover_atomic_.AddUint32(&goCover_3b90083df16e__5[3], 1);
+	cfg := config.Load()
+	if cfg.TelegramToken == "" {_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[15], 1);
+		log.Fatal("TELEGRAM_BOT_TOKEN is required to run agy-tg serve")
+	}
+
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[4], 1);store, err := state.Open(cfg.DBPath)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[16], 1);
+		log.Fatalf("open state db: %v", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[5], 1);defer store.Close()
+
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[6], 1);if n, err := store.MarkInterrupted(); err == nil && n > 0 {_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[17], 1);
+		log.Printf("marked %d previously running jobs as interrupted", n)
+	}
+
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[7], 1);tgClient := telegram.NewClient(cfg.TelegramToken, cfg.TelegramAPIBase)
+	fb := fallback.NewClient(cfg.FallbackMode, cfg.FallbackBaseURL, cfg.FallbackModel, cfg.FallbackAPIKey, cfg.HermesDir)
+	disp := router.NewDispatcher(cfg, store, tgClient, fb)
+
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[8], 1);ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	// Terminate all live non-ACP stream-json child process trees cleanly on SIGTERM/SIGINT
+	// BEFORE poller finishes draining and BEFORE store.Close() runs.
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[9], 1);shutdownDone := make(chan struct{})
+	go func() {_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[18], 1);
+		<-ctx.Done()
+		disp.Shutdown()
+		close(shutdownDone)
+	}()
+
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[10], 1);disp.StartIdleReaper(ctx, cfg.SessionIdleTTL)
+	disp.StartLiveUsage(ctx)
+
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[11], 1);var runner *cron.Runner
+	if cfg.CronEnabled {_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[19], 1);
+		runner = cron.NewRunner(cfg.CronJobsPath, cfg.CronScriptsDir, cfg.HomeDir, tgClient)
+		if count, err := runner.Start(ctx); err != nil {_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[20], 1);
+			log.Printf("cron scheduler disabled (load error): %v", err)
+			runner = nil
+		} else{ _cover_atomic_.AddUint32(&goCover_3b90083df16e__5[21], 1);{
+			log.Printf("cron scheduler started with %d enabled script jobs", count)
+		}}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[12], 1);cbHandler := cron.NewCallbackHandler(cfg.OwnerID, cfg.CronScriptsDir, cfg.HomeDir, tgClient)
+	poller := telegram.NewPoller(tgClient, store, cfg.PollTimeout, disp.HandleMessage, cbHandler.Handle)
+	poller.SetOrderedDispatch(disp.StartOrdered, disp.IsFastStop)
+	log.Printf("agy-tg %s serving Telegram -> AGY non-ACP stream-json (fallback=%s, db=%s)", version, cfg.FallbackMode, cfg.DBPath)
+	err = poller.Run(ctx)
+	stop()
+	<-shutdownDone
+	if runner != nil {_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[22], 1);
+		runner.Wait(5 * time.Second)
+	}
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[13], 1);if err != nil && err != context.Canceled {_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[23], 1);
+		log.Fatalf("poller exited with error: %v", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__5[14], 1);log.Println("agy-tg stopped cleanly")
+}
+
+func runServeSocket() {_cover_atomic_.StoreUint32(&goCover_3b90083df16e__6[0], 10) ; _cover_atomic_.StoreUint32(&goCover_3b90083df16e__6[1], goCover_3b90083df16e_P) ; _cover_atomic_.StoreUint32(&goCover_3b90083df16e__6[2], 6) ; _cover_atomic_.AddUint32(&goCover_3b90083df16e__6[3], 1);
+	cfg := config.Load()
+
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__6[4], 1);store, err := state.Open(cfg.DBPath)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_3b90083df16e__6[10], 1);
+		log.Fatalf("open state db: %v", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__6[5], 1);defer store.Close()
+
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__6[6], 1);if n, err := store.MarkInterrupted(); err == nil && n > 0 {_cover_atomic_.AddUint32(&goCover_3b90083df16e__6[11], 1);
+		log.Printf("marked %d previously running jobs as interrupted", n)
+	}
+
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__6[7], 1);ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__6[8], 1);srv := socket.NewServer(cfg, store)
+	if err := srv.Serve(ctx); err != nil && err != context.Canceled {_cover_atomic_.AddUint32(&goCover_3b90083df16e__6[12], 1);
+		log.Fatalf("serve-socket exited with error: %v", err)
+	}
+	_cover_atomic_.AddUint32(&goCover_3b90083df16e__6[9], 1);log.Println("agy-tg serve-socket stopped cleanly")
+}
+
+var _ = _cover_atomic_.LoadUint32

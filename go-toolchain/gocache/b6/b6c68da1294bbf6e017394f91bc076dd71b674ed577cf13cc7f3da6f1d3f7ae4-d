@@ -1,0 +1,611 @@
+//line /home/agentops/.hermes/agy-tg/internal/cron/runner.go:1:1
+package cron; import _cover_atomic_ "sync/atomic"
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	"agy-tg/internal/acp"
+	"agy-tg/internal/telegram"
+
+	robcron "github.com/robfig/cron/v3"
+)
+
+const maxCronOutputBytes = 512 * 1024
+
+type cappedBuffer struct {
+	buf       bytes.Buffer
+	limit     int
+	truncated bool
+}
+
+func (c *cappedBuffer) Write(p []byte) (int, error) {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__12[0], 9) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__12[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__12[2], 12) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__12[3], 1);
+	n := len(p)
+	if c.limit <= 0 {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__12[6], 1);
+		return n, nil
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__12[4], 1);rem := c.limit - c.buf.Len()
+	if rem > 0 {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__12[7], 1);
+		if len(p) > rem {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__12[8], 1);
+			_, _ = c.buf.Write(p[:rem])
+			c.truncated = true
+		} else{ _cover_atomic_.AddUint32(&goCover_63f4248b61e2__12[9], 1);{
+			_, _ = c.buf.Write(p)
+		}}
+	} else{ _cover_atomic_.AddUint32(&goCover_63f4248b61e2__12[10], 1);if len(p) > 0 {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__12[11], 1);
+		c.truncated = true
+	}}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__12[5], 1);return n, nil
+}
+
+func (c *cappedBuffer) String() string {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__13[0], 3) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__13[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__13[2], 13) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__13[3], 1);
+	if !c.truncated {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__13[5], 1);
+		return c.buf.String()
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__13[4], 1);return c.buf.String() + "\n...[truncated]"
+}
+
+// Job mirrors the relevant fields of ~/.hermes/cron/jobs.json for script jobs.
+type Job struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Script   string `json:"script"`
+	Enabled  bool   `json:"enabled"`
+	Workdir  string `json:"workdir"`
+	Deliver  string `json:"deliver"` // "telegram" / "origin" delivers stdout; "local" only logs locally
+	State    string `json:"state"`
+	Schedule struct {
+		Kind    string `json:"kind"` // "cron", "interval", or "once"
+		Expr    string `json:"expr"`
+		Minutes int    `json:"minutes"`
+		RunAt   string `json:"run_at"`
+	} `json:"schedule"`
+	Repeat *struct {
+		Times     *int `json:"times"`
+		Completed int  `json:"completed"`
+	} `json:"repeat"`
+	Origin *struct {
+		Platform string `json:"platform"`
+		ChatID   string `json:"chat_id"`
+		ThreadID string `json:"thread_id"`
+	} `json:"origin"`
+}
+
+// Runner loads enabled script jobs from jobs.json, watches for dynamic updates,
+// supports recurring (cron/interval) and one-shot (`once`) jobs, and runs them safely.
+type Runner struct {
+	jobsPath       string
+	scriptsDir     string
+	homeDir        string
+	sender         telegram.Sender
+	sched          *robcron.Cron
+	loc            *time.Location
+	reloadInterval time.Duration
+
+	mu            sync.Mutex
+	activeJobs    map[string]bool
+	cronEntries   map[string]robcron.EntryID
+	onceTimers    map[string]*time.Timer
+	jobSignatures map[string]string
+	lastMod       time.Time
+	lastSize      int64
+	done          chan struct{}
+}
+
+// NewRunner builds a lightweight cron scheduler compatible with Hermes jobs.json.
+func NewRunner(jobsPath, scriptsDir, homeDir string, sender telegram.Sender) *Runner {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__14[0], 1) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__14[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__14[2], 14) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__14[3], 1);
+	loc := jakartaLoc()
+	return &Runner{
+		jobsPath:       jobsPath,
+		scriptsDir:     scriptsDir,
+		homeDir:        homeDir,
+		sender:         sender,
+		sched:          robcron.New(robcron.WithLocation(loc)),
+		loc:            loc,
+		reloadInterval: 15 * time.Second,
+		activeJobs:     make(map[string]bool),
+		cronEntries:    make(map[string]robcron.EntryID),
+		onceTimers:     make(map[string]*time.Timer),
+		jobSignatures:  make(map[string]string),
+	}
+}
+
+// SetReloadInterval overrides the jobs.json watch interval (for tests).
+func (r *Runner) SetReloadInterval(d time.Duration) {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__15[0], 3) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__15[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__15[2], 15) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__15[3], 1);
+	r.mu.Lock()
+	if d > 0 {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__15[5], 1);
+		r.reloadInterval = d
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__15[4], 1);r.mu.Unlock()
+}
+
+// LoadJobs reads enabled script jobs from jobsPath.
+func LoadJobs(jobsPath string) ([]Job, error) {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__16[0], 14) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__16[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__16[2], 16) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__16[3], 1);
+	raw, err := os.ReadFile(jobsPath)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__16[7], 1);
+		return nil, err
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__16[4], 1);var jobs []Job
+	if err := json.Unmarshal(raw, &jobs); err != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__16[8], 1);
+		var wrapper struct {
+			Jobs []Job `json:"jobs"`
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__16[9], 1);if err2 := json.Unmarshal(raw, &wrapper); err2 != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__16[11], 1);
+			return nil, fmt.Errorf("parse cron jobs.json: %w", err)
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__16[10], 1);jobs = wrapper.Jobs
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__16[5], 1);var out []Job
+	for _, j := range jobs {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__16[12], 1);
+		if !j.Enabled || strings.TrimSpace(j.Script) == "" {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__16[15], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__16[13], 1);if j.Repeat != nil && j.Repeat.Times != nil && *j.Repeat.Times > 0 && j.Repeat.Completed >= *j.Repeat.Times {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__16[16], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__16[14], 1);out = append(out, j)
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__16[6], 1);return out, nil
+}
+
+// Start loads jobs, starts the scheduler + jobs.json live watcher, and runs until ctx is cancelled.
+func (r *Runner) Start(ctx context.Context) (int, error) {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__17[0], 11) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__17[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__17[2], 17) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__17[3], 1);
+	count, err := r.reconcile(ctx, true)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__17[8], 1);
+		return 0, err
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__17[4], 1);r.sched.Start()
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__17[5], 1);r.mu.Lock()
+	interval := r.reloadInterval
+	done := make(chan struct{})
+	r.done = done
+	r.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__17[6], 1);go func() {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__17[9], 1);
+		defer close(done)
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__17[10], 1);
+			select {
+			case <-ctx.Done():_cover_atomic_.AddUint32(&goCover_63f4248b61e2__17[11], 1);
+				r.stopAllOnceTimers()
+				stopCtx := r.sched.Stop()
+				<-stopCtx.Done()
+				return
+			case <-ticker.C:_cover_atomic_.AddUint32(&goCover_63f4248b61e2__17[12], 1);
+				r.touchHeartbeat(false)
+				if _, err := r.reconcile(ctx, false); err != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__17[13], 1);
+					log.Printf("cron reload error: %v", err)
+				}
+			}
+		}
+	}()
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__17[7], 1);return count, nil
+}
+
+// Wait blocks until the cron scheduler and in-flight jobs finish stopping or timeout elapses.
+func (r *Runner) Wait(timeout time.Duration) {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__18[0], 7) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__18[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__18[2], 18) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__18[3], 1);
+	r.mu.Lock()
+	done := r.done
+	r.mu.Unlock()
+	if done == nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__18[6], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__18[4], 1);if timeout <= 0 {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__18[7], 1);
+		<-done
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__18[5], 1);select {
+	case <-done:_cover_atomic_.AddUint32(&goCover_63f4248b61e2__18[8], 1);
+	case <-time.After(timeout):_cover_atomic_.AddUint32(&goCover_63f4248b61e2__18[9], 1);
+	}
+}
+
+func (r *Runner) stopAllOnceTimers() {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__19[0], 3) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__19[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__19[2], 19) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__19[3], 1);
+	r.mu.Lock()
+	for id, t := range r.onceTimers {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__19[5], 1);
+		t.Stop()
+		delete(r.onceTimers, id)
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__19[4], 1);r.mu.Unlock()
+}
+
+func jobSignature(j Job) string {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__20[0], 5) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__20[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__20[2], 20) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__20[3], 1);
+	origin := ""
+	if j.Origin != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__20[6], 1);
+		origin = j.Origin.Platform + ":" + j.Origin.ChatID + ":" + j.Origin.ThreadID
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__20[4], 1);repTimes := ""
+	if j.Repeat != nil && j.Repeat.Times != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__20[7], 1);
+		repTimes = strconv.Itoa(*j.Repeat.Times)
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__20[5], 1);return strings.Join([]string{
+		j.ID, j.Name, j.Script, j.Workdir, j.Deliver,
+		j.Schedule.Kind, j.Schedule.Expr, strconv.Itoa(j.Schedule.Minutes), j.Schedule.RunAt,
+		repTimes, origin,
+	}, "|")
+}
+
+func (r *Runner) reconcile(ctx context.Context, force bool) (int, error) {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__21[0], 43) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__21[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__21[2], 21) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[3], 1);
+	info, err := os.Stat(r.jobsPath)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[12], 1);
+		return 0, err
+	}
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[4], 1);r.mu.Lock()
+	unchanged := !force && info.ModTime().Equal(r.lastMod) && info.Size() == r.lastSize
+	r.mu.Unlock()
+	if unchanged {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[13], 1);
+		return 0, nil
+	}
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[5], 1);jobs, err := LoadJobs(r.jobsPath)
+	if err != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[14], 1);
+		return 0, err
+	}
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[6], 1);r.mu.Lock()
+	r.lastMod = info.ModTime()
+	r.lastSize = info.Size()
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[7], 1);wanted := make(map[string]Job, len(jobs))
+	wantedSigs := make(map[string]string, len(jobs))
+	for _, j := range jobs {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[15], 1);
+		id := j.ID
+		if id == "" {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[17], 1);
+			id = j.Name
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[16], 1);wanted[id] = j
+		wantedSigs[id] = jobSignature(j)
+	}
+
+	// Remove deleted, disabled, or modified jobs
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[8], 1);for id, oldSig := range r.jobSignatures {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[18], 1);
+		newSig, ok := wantedSigs[id]
+		if !ok || newSig != oldSig {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[19], 1);
+			if eid, hasCron := r.cronEntries[id]; hasCron {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[22], 1);
+				r.sched.Remove(eid)
+				delete(r.cronEntries, id)
+			}
+			_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[20], 1);if tm, hasOnce := r.onceTimers[id]; hasOnce {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[23], 1);
+				tm.Stop()
+				delete(r.onceTimers, id)
+			}
+			_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[21], 1);delete(r.jobSignatures, id)
+		}
+	}
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[9], 1);activeCount := 0
+	var staleOnceIDs []string
+	for id, j := range wanted {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[24], 1);
+		if _, already := r.jobSignatures[id]; already {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[30], 1);
+			activeCount++
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[25], 1);jobCopy := j
+		jobID := id
+		kind := strings.ToLower(strings.TrimSpace(jobCopy.Schedule.Kind))
+		if kind == "once" {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[31], 1);
+			runAt, ok := parseRunAt(jobCopy.Schedule.RunAt, r.loc)
+			if !ok {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[36], 1);
+				log.Printf("cron skip once job %s: invalid run_at %q", jobCopy.Name, jobCopy.Schedule.RunAt)
+				continue
+			}
+			_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[32], 1);delay := time.Until(runAt)
+			if delay < -time.Duration(oneShotGraceSeconds)*time.Second {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[37], 1);
+				log.Printf("cron skip stale once job %s (%s)", jobCopy.Name, jobCopy.Schedule.RunAt)
+				r.jobSignatures[jobID] = wantedSigs[jobID]
+				staleOnceIDs = append(staleOnceIDs, jobID)
+				continue
+			}
+			_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[33], 1);if delay < 0 {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[38], 1);
+				delay = 10 * time.Millisecond
+			}
+			_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[34], 1);tm := time.AfterFunc(delay, func() {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[39], 1);
+				if ctx.Err() != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[41], 1);
+					return
+				}
+				_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[40], 1);r.executeOnceJob(ctx, jobID, jobCopy)
+			})
+			_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[35], 1);r.onceTimers[jobID] = tm
+			r.jobSignatures[jobID] = wantedSigs[jobID]
+			activeCount++
+			log.Printf("cron scheduled once job=%s id=%s at=%s", jobCopy.Name, jobID, runAt.Format(time.RFC3339))
+			continue
+		}
+
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[26], 1);spec, ok := cronSpec(jobCopy)
+		if !ok {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[42], 1);
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[27], 1);eid, addErr := r.sched.AddFunc(spec, func() {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[43], 1);
+			r.executeRecurringJob(ctx, jobID, jobCopy)
+		})
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[28], 1);if addErr != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[44], 1);
+			log.Printf("cron skip job %s (%s): %v", jobCopy.Name, spec, addErr)
+			continue
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[29], 1);r.cronEntries[jobID] = eid
+		r.jobSignatures[jobID] = wantedSigs[jobID]
+		activeCount++
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[10], 1);r.mu.Unlock()
+	if len(staleOnceIDs) > 0 {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[45], 1);
+		r.markOnceMissed(staleOnceIDs)
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__21[11], 1);return activeCount, nil
+}
+
+func (r *Runner) executeOnceJob(ctx context.Context, jobID string, job Job) {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__22[0], 4) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__22[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__22[2], 22) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__22[3], 1);
+	r.mu.Lock()
+	delete(r.onceTimers, jobID)
+	r.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__22[4], 1);ran, err := r.runProtected(ctx, jobID, job)
+	if ran {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__22[6], 1);
+		_ = r.persistJobCompletion(jobID, true, err)
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__22[5], 1);r.mu.Lock()
+	delete(r.jobSignatures, jobID)
+	r.mu.Unlock()
+}
+
+func (r *Runner) executeRecurringJob(ctx context.Context, jobID string, job Job) {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__23[0], 7) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__23[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__23[2], 23) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__23[3], 1);
+	ran, err := r.runProtected(ctx, jobID, job)
+	if !ran {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__23[5], 1);
+		return
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__23[4], 1);if job.Repeat != nil && job.Repeat.Times != nil && *job.Repeat.Times > 0 {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__23[6], 1);
+		exhausted := r.persistJobCompletion(jobID, false, err)
+		if exhausted {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__23[7], 1);
+			r.mu.Lock()
+			if eid, ok := r.cronEntries[jobID]; ok {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__23[9], 1);
+				r.sched.Remove(eid)
+				delete(r.cronEntries, jobID)
+			}
+			_cover_atomic_.AddUint32(&goCover_63f4248b61e2__23[8], 1);delete(r.jobSignatures, jobID)
+			r.mu.Unlock()
+		}
+	}
+}
+
+func (r *Runner) persistJobCompletion(jobID string, forceComplete bool, runErr error) bool {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__24[0], 18) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__24[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__24[2], 24) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__24[3], 1);
+	nowStr := time.Now().In(r.loc).Format(time.RFC3339Nano)
+	status := "ok"
+	var errText any
+	if runErr != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__24[6], 1);
+		status = "error"
+		errText = acp.RedactSensitive(runErr.Error())
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__24[4], 1);exhausted := false
+	_ = withJobsLock(r.jobsPath, func() error {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__24[7], 1);
+		entries, wrapped, err := readRawJobsDoc(r.jobsPath)
+		if err != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__24[11], 1);
+			return err
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__24[8], 1);changed := false
+		for _, entry := range entries {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__24[12], 1);
+			if id, _ := entry["id"].(string); id == jobID {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__24[13], 1);
+				entry["last_run_at"] = nowStr
+				entry["last_status"] = status
+				entry["last_error"] = errText
+
+				_cover_atomic_.AddUint32(&goCover_63f4248b61e2__24[14], 1);nextCompleted := 1
+				var repeatTimes int
+				if rep, ok := entry["repeat"].(map[string]any); ok {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__24[17], 1);
+					cur, _ := rep["completed"].(float64)
+					nextCompleted = int(cur) + 1
+					rep["completed"] = nextCompleted
+					if tVal, ok := rep["times"].(float64); ok {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__24[18], 1);
+						repeatTimes = int(tVal)
+					}
+				}
+				_cover_atomic_.AddUint32(&goCover_63f4248b61e2__24[15], 1);if forceComplete || (repeatTimes > 0 && nextCompleted >= repeatTimes) {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__24[19], 1);
+					entry["enabled"] = false
+					entry["state"] = "completed"
+					entry["next_run_at"] = nil
+					exhausted = true
+				}
+				_cover_atomic_.AddUint32(&goCover_63f4248b61e2__24[16], 1);changed = true
+				break
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__24[9], 1);if !changed {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__24[20], 1);
+			return nil
+		}
+		// Do not overwrite r.lastMod/r.lastSize here so any concurrent external
+		// edits to jobs.json (e.g. `agy-tg cron create`) are picked up cleanly
+		// on the next reconcile tick.
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__24[10], 1);return writeRawJobsDocAtomic(r.jobsPath, entries, wrapped)
+	})
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__24[5], 1);return exhausted
+}
+
+func (r *Runner) markOnceMissed(jobIDs []string) {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__25[0], 12) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__25[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__25[2], 25) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__25[3], 1);
+	target := make(map[string]struct{}, len(jobIDs))
+	for _, id := range jobIDs {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__25[5], 1);
+		target[id] = struct{}{}
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__25[4], 1);_ = withJobsLock(r.jobsPath, func() error {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__25[6], 1);
+		entries, wrapped, err := readRawJobsDoc(r.jobsPath)
+		if err != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__25[10], 1);
+			return err
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__25[7], 1);changed := false
+		for _, entry := range entries {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__25[11], 1);
+			if id, _ := entry["id"].(string); id != "" {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__25[12], 1);
+				if _, hit := target[id]; hit {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__25[13], 1);
+					entry["enabled"] = false
+					entry["state"] = "missed"
+					entry["next_run_at"] = nil
+					entry["last_error"] = "missed one-shot window (>300s stale)"
+					changed = true
+				}
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__25[8], 1);if !changed {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__25[14], 1);
+			return nil
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__25[9], 1);return writeRawJobsDocAtomic(r.jobsPath, entries, wrapped)
+	})
+}
+
+func (r *Runner) runProtected(ctx context.Context, jobID string, job Job) (bool, error) {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__26[0], 8) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__26[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__26[2], 26) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__26[3], 1);
+	r.mu.Lock()
+	if r.activeJobs[jobID] {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__26[8], 1);
+		r.mu.Unlock()
+		log.Printf("cron skip overlap job=%s id=%s", job.Name, jobID)
+		return false, nil
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__26[4], 1);r.activeJobs[jobID] = true
+	r.mu.Unlock()
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__26[5], 1);defer func() {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__26[9], 1);
+		r.mu.Lock()
+		delete(r.activeJobs, jobID)
+		r.mu.Unlock()
+	}()
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__26[6], 1);err := r.RunOne(ctx, job)
+	if err == nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__26[10], 1);
+		r.touchHeartbeat(true)
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__26[7], 1);return true, err
+}
+
+func writeAtomicFile(target string, data []byte) error {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__27[0], 11) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__27[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__27[2], 27) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__27[3], 1);
+	dir := filepath.Dir(target)
+	tmp, err := os.CreateTemp(dir, "."+filepath.Base(target)+".tmp-*")
+	if err != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__27[9], 1);
+		return err
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__27[4], 1);tmpName := tmp.Name()
+	if _, err := tmp.Write(data); err != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__27[10], 1);
+		_ = tmp.Close()
+		_ = os.Remove(tmpName)
+		return err
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__27[5], 1);if err := tmp.Close(); err != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__27[11], 1);
+		_ = os.Remove(tmpName)
+		return err
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__27[6], 1);if err := os.Chmod(tmpName, 0o600); err != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__27[12], 1);
+		_ = os.Remove(tmpName)
+		return err
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__27[7], 1);if err := os.Rename(tmpName, target); err != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__27[13], 1);
+		_ = os.Remove(tmpName)
+		return err
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__27[8], 1);return nil
+}
+
+func (r *Runner) touchHeartbeat(success bool) {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__28[0], 2) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__28[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__28[2], 28) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__28[3], 1);
+	dir := filepath.Dir(r.jobsPath)
+	val := []byte(fmt.Sprintf("%.6f", float64(time.Now().UnixNano())/1e9))
+	_ = writeAtomicFile(filepath.Join(dir, "ticker_heartbeat"), val)
+	if success {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__28[4], 1);
+		_ = writeAtomicFile(filepath.Join(dir, "ticker_last_success"), val)
+	}
+}
+
+// RunOne executes a single script job and delivers non-empty stdout to Telegram
+// when deliver is "telegram" or "origin".
+func (r *Runner) RunOne(ctx context.Context, job Job) error {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__29[0], 29) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__29[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__29[2], 29) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[3], 1);
+	scriptPath := job.Script
+	if !filepath.IsAbs(scriptPath) {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[15], 1);
+		scriptPath = filepath.Join(r.scriptsDir, scriptPath)
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[4], 1);if _, err := os.Stat(scriptPath); err != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[16], 1);
+		log.Printf("cron job=%s missing_script=%s err=%v", job.Name, scriptPath, err)
+		return fmt.Errorf("cron script missing %s: %w", scriptPath, err)
+	}
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[5], 1);t0 := time.Now()
+	tctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[6], 1);var cmd *exec.Cmd
+	if strings.HasSuffix(scriptPath, ".py") {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[17], 1);
+		cmd = exec.CommandContext(tctx, "python3", scriptPath)
+	} else{ _cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[18], 1);{
+		cmd = exec.CommandContext(tctx, "bash", scriptPath)
+	}}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[7], 1);cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[19], 1);
+		if cmd.Process != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[21], 1);
+			return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[20], 1);return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[8], 1);cmd.WaitDelay = 3 * time.Second
+	if job.Workdir != "" {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[22], 1);
+		cmd.Dir = job.Workdir
+	} else{ _cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[23], 1);if r.homeDir != "" {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[24], 1);
+		cmd.Dir = r.homeDir
+	}}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[9], 1);env := os.Environ()
+	if r.homeDir != "" {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[25], 1);
+		env = SetEnv(env, "HOME", r.homeDir)
+		env = SetEnv(env, "HERMES_HOME", filepath.Join(r.homeDir, ".hermes"))
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[10], 1);cmd.Env = env
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[11], 1);stdout := &cappedBuffer{limit: maxCronOutputBytes}
+	stderr := &cappedBuffer{limit: maxCronOutputBytes}
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
+	err := cmd.Run()
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[12], 1);out := strings.TrimSpace(stdout.String())
+	if err != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[26], 1);
+		errTail := acp.RedactSensitive(strings.TrimSpace(stderr.String()))
+		if runes := []rune(errTail); len(runes) > 512 {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[28], 1);
+			errTail = string(runes[:512]) + "…"
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[27], 1);log.Printf("cron job=%s status=error elapsed=%s err=%s stderr=%s", job.Name, time.Since(t0).Round(time.Millisecond), acp.RedactSensitive(err.Error()), errTail)
+		return err
+	}
+
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[13], 1);deliver := strings.ToLower(strings.TrimSpace(job.Deliver))
+	shouldDeliver := deliver == "telegram" || deliver == "origin"
+	if out != "" && shouldDeliver && r.sender != nil && job.Origin != nil && job.Origin.Platform == "telegram" && job.Origin.ChatID != "" {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[29], 1);
+		if _, sendErr := r.sender.SendMessage(ctx, job.Origin.ChatID, job.Origin.ThreadID, out, true, true); sendErr != nil {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[31], 1);
+			log.Printf("cron job=%s status=delivery_error elapsed=%s err=%v", job.Name, time.Since(t0).Round(time.Millisecond), sendErr)
+			return sendErr
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[30], 1);log.Printf("cron job=%s status=ok delivered=true bytes=%d elapsed=%s", job.Name, len(out), time.Since(t0).Round(time.Millisecond))
+		return nil
+	}
+	_cover_atomic_.AddUint32(&goCover_63f4248b61e2__29[14], 1);log.Printf("cron job=%s status=ok delivered=false bytes=%d elapsed=%s", job.Name, len(out), time.Since(t0).Round(time.Millisecond))
+	return nil
+}
+
+func cronSpec(j Job) (string, bool) {_cover_atomic_.StoreUint32(&goCover_63f4248b61e2__30[0], 6) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__30[1], goCover_63f4248b61e2_P) ; _cover_atomic_.StoreUint32(&goCover_63f4248b61e2__30[2], 30) ; _cover_atomic_.AddUint32(&goCover_63f4248b61e2__30[3], 1);
+	switch strings.ToLower(strings.TrimSpace(j.Schedule.Kind)) {
+	case "cron":_cover_atomic_.AddUint32(&goCover_63f4248b61e2__30[4], 1);
+		expr := strings.TrimSpace(j.Schedule.Expr)
+		return expr, expr != ""
+	case "interval":_cover_atomic_.AddUint32(&goCover_63f4248b61e2__30[5], 1);
+		if j.Schedule.Minutes <= 0 {_cover_atomic_.AddUint32(&goCover_63f4248b61e2__30[8], 1);
+			return "", false
+		}
+		_cover_atomic_.AddUint32(&goCover_63f4248b61e2__30[6], 1);return "@every " + strconv.Itoa(j.Schedule.Minutes) + "m", true
+	default:_cover_atomic_.AddUint32(&goCover_63f4248b61e2__30[7], 1);
+		return "", false
+	}
+}
+
+var _ = _cover_atomic_.LoadUint32

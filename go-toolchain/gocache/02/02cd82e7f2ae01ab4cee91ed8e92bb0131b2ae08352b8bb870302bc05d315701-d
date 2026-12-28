@@ -1,0 +1,270 @@
+//line /home/agentops/.hermes/agy-tg/internal/acp/parser.go:1:1
+package acp; import _cover_atomic_ "sync/atomic"
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+)
+
+// EventKind identifies parsed ACP stream events.
+type EventKind int
+
+const (
+	EventNone EventKind = iota
+	EventRPCResponse
+	EventServerRequest
+	EventProgress
+	EventDelta
+)
+
+// ParsedLine represents one NDJSON line emitted by `agy acp --stdio`.
+type ParsedLine struct {
+	Kind EventKind
+
+	// RPCResponse fields
+	RPCID     uint64
+	RPCResult map[string]any
+	RPCError  string
+
+	// ServerRequest fields (server-initiated JSON-RPC request needing a response)
+	RawID  json.RawMessage
+	Method string
+
+	// Progress fields
+	ToolCallID string
+	ItemKind   string // "tool" or "subagent"
+	State      string // "ACTIVE" or "ERROR"
+	Name       string
+	Detail     string
+	Text       string
+
+	// Delta fields
+	DeltaText string
+}
+
+// Args returns the canonical CLI arguments to start an AGY ACP stdio session.
+func Args() []string {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__0[0], 1) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__0[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__0[2], 0) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__0[3], 1);
+	return []string{"acp", "--stdio", "--dangerously-skip-permissions"}
+}
+
+func toolEmoji(name string) string {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__1[0], 8) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__1[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__1[2], 1) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__1[3], 1);
+	switch name {
+	case "run_command", "send_command_input", "command_status":_cover_atomic_.AddUint32(&goCover_1d1478f36963__1[4], 1);
+		return "💻"
+	case "view_file", "read_file", "read_resource", "list_resources":_cover_atomic_.AddUint32(&goCover_1d1478f36963__1[5], 1);
+		return "📖"
+	case "write_to_file", "write_file", "edit_file", "replace_file_content", "multi_replace_file_content", "sed_file":_cover_atomic_.AddUint32(&goCover_1d1478f36963__1[6], 1);
+		return "✏️"
+	case "grep_search", "find_by_name", "list_dir":_cover_atomic_.AddUint32(&goCover_1d1478f36963__1[7], 1);
+		return "🔍"
+	case "search_web", "read_url_content", "open_browser_url", "browser_subagent":_cover_atomic_.AddUint32(&goCover_1d1478f36963__1[8], 1);
+		return "🌐"
+	case "invoke_subagent", "define_subagent", "manage_subagents", "send_message", "swarm", "run_workflow":_cover_atomic_.AddUint32(&goCover_1d1478f36963__1[9], 1);
+		return "🤖"
+	default:_cover_atomic_.AddUint32(&goCover_1d1478f36963__1[10], 1);
+		return "⚙️"
+	}
+}
+
+var detailPriority = []string{
+	"toolSummary",
+	"CommandLine",
+	"Path",
+	"TargetFile",
+	"AbsolutePath",
+	"SearchPath",
+	"DirectoryPath",
+	"Query",
+	"query",
+	"Url",
+	"url",
+	"Description",
+	"Prompt",
+}
+
+func extractToolDetailFromParams(params map[string]any) string {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__2[0], 7) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__2[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__2[2], 2) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__2[3], 1);
+	if params == nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__2[6], 1);
+		return ""
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__2[4], 1);for _, key := range detailPriority {_cover_atomic_.AddUint32(&goCover_1d1478f36963__2[7], 1);
+		if raw, ok := params[key].(string); ok {_cover_atomic_.AddUint32(&goCover_1d1478f36963__2[8], 1);
+			if cleaned := cleanSingleLine(raw, 60); cleaned != "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__2[9], 1);
+				return cleaned
+			}
+		}
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__2[5], 1);return ""
+}
+
+// ParseLine parses one JSON-RPC line from `agy acp --stdio` stdout.
+// Returns (ParsedLine{}, false) for ignored notifications (e.g. thought chunks,
+// completed tool_call_update).
+func ParseLine(line string) (ParsedLine, bool) {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__3[0], 54) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__3[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__3[2], 3) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__3[3], 1);
+	trimmed := strings.TrimSpace(line)
+	if trimmed == "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[11], 1);
+		return ParsedLine{}, false
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[4], 1);var root map[string]any
+	if err := json.Unmarshal([]byte(trimmed), &root); err != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[12], 1);
+		return ParsedLine{}, false
+	}
+
+	// JSON-RPC 2.0 response has "id" and NO "method".
+	// Messages with BOTH "id" (non-null) and "method" are server-initiated requests.
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[5], 1);method, hasMethod := root["method"].(string)
+	if !hasMethod {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[13], 1);
+		if idVal, ok := root["id"]; ok {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[14], 1);
+			if id, okID := asUint64(idVal); okID {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[15], 1);
+				if errObj, hasErr := root["error"].(map[string]any); hasErr {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[17], 1);
+					msg, _ := errObj["message"].(string)
+					if msg == "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[19], 1);
+						msg = "ACP error"
+					}
+					_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[18], 1);return ParsedLine{
+						Kind:     EventRPCResponse,
+						RPCID:    id,
+						RPCError: msg,
+					}, true
+				}
+				_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[16], 1);resObj, _ := root["result"].(map[string]any)
+				return ParsedLine{
+					Kind:      EventRPCResponse,
+					RPCID:     id,
+					RPCResult: resObj,
+				}, true
+			}
+		}
+	} else{ _cover_atomic_.AddUint32(&goCover_1d1478f36963__3[20], 1);if idVal, hasID := root["id"]; hasID && idVal != nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[21], 1);
+		if rawID, err := json.Marshal(idVal); err == nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[22], 1);
+			return ParsedLine{
+				Kind:   EventServerRequest,
+				RawID:  rawID,
+				Method: method,
+			}, true
+		}
+	}}
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[6], 1);if method != "session/update" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[23], 1);
+		return ParsedLine{}, false
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[7], 1);params, _ := root["params"].(map[string]any)
+	if params == nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[24], 1);
+		return ParsedLine{}, false
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[8], 1);update, _ := params["update"].(map[string]any)
+	if update == nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[25], 1);
+		return ParsedLine{}, false
+	}
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[9], 1);su, _ := update["sessionUpdate"].(string)
+
+	_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[10], 1);switch su {
+	case "agent_message_chunk":_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[26], 1);
+		content, _ := update["content"].(map[string]any)
+		if content == nil {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[40], 1);
+			return ParsedLine{}, false
+		}
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[27], 1);if ctype, ok := content["type"].(string); ok && ctype != "text" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[41], 1);
+			return ParsedLine{}, false
+		}
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[28], 1);text, _ := content["text"].(string)
+		if text == "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[42], 1);
+			return ParsedLine{}, false
+		}
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[29], 1);return ParsedLine{
+			Kind:      EventDelta,
+			DeltaText: text,
+		}, true
+
+	case "tool_call", "tool_call_update":_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[30], 1);
+		statusStr, _ := update["status"].(string)
+		statusLower := strings.ToLower(statusStr)
+		isErr := statusLower == "failed" || statusLower == "error" || statusLower == "cancelled"
+		// Match Hermes single-bubble behavior: ignore non-error tool_call_update.
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[31], 1);if su == "tool_call_update" && !isErr {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[43], 1);
+			return ParsedLine{}, false
+		}
+
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[32], 1);rawName, _ := update["name"].(string)
+		if rawName == "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[44], 1);
+			rawName = "tool"
+		}
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[33], 1);name := cleanSingleLine(rawName, 48)
+
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[34], 1);argsMap, _ := update["args"].(map[string]any)
+		detail := extractToolDetailFromParams(argsMap)
+		if detail == "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[45], 1);
+			if title, ok := update["title"].(string); ok {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[46], 1);
+				detail = cleanSingleLine(title, 60)
+			}
+		}
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[35], 1);if detail == "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[47], 1);
+			if errObj, ok := update["error"].(map[string]any); ok {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[48], 1);
+				if em, ok := errObj["message"].(string); ok {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[49], 1);
+					detail = cleanSingleLine(em, 60)
+				}
+			}
+		}
+
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[36], 1);kindStr, _ := update["kind"].(string)
+		isSubagent := strings.EqualFold(kindStr, "subagent")
+		itemKind := "tool"
+		icon := toolEmoji(name)
+		if isSubagent {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[50], 1);
+			itemKind = "subagent"
+			icon = "🤖"
+		}
+
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[37], 1);var normState, text string
+		if isErr {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[51], 1);
+			normState = "ERROR"
+			if detail == "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[52], 1);
+				text = fmt.Sprintf("❌ %s gagal", name)
+			} else{ _cover_atomic_.AddUint32(&goCover_1d1478f36963__3[53], 1);{
+				text = fmt.Sprintf("❌ %s gagal: \"%s\"", name, detail)
+			}}
+		} else{ _cover_atomic_.AddUint32(&goCover_1d1478f36963__3[54], 1);{
+			normState = "ACTIVE"
+			if detail == "" {_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[55], 1);
+				text = fmt.Sprintf("%s %s", icon, name)
+			} else{ _cover_atomic_.AddUint32(&goCover_1d1478f36963__3[56], 1);{
+				text = fmt.Sprintf("%s %s: \"%s\"", icon, name, detail)
+			}}
+		}}
+
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[38], 1);toolCallID, _ := update["toolCallId"].(string)
+		return ParsedLine{
+			Kind:       EventProgress,
+			ToolCallID: toolCallID,
+			ItemKind:   itemKind,
+			State:      normState,
+			Name:       name,
+			Detail:     detail,
+			Text:       text,
+		}, true
+
+	default:_cover_atomic_.AddUint32(&goCover_1d1478f36963__3[39], 1);
+		return ParsedLine{}, false
+	}
+}
+
+func asUint64(v any) (uint64, bool) {_cover_atomic_.StoreUint32(&goCover_1d1478f36963__4[0], 9) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__4[1], goCover_1d1478f36963_P) ; _cover_atomic_.StoreUint32(&goCover_1d1478f36963__4[2], 4) ; _cover_atomic_.AddUint32(&goCover_1d1478f36963__4[3], 1);
+	switch n := v.(type) {
+	case float64:_cover_atomic_.AddUint32(&goCover_1d1478f36963__4[4], 1);
+		if n < 0 {_cover_atomic_.AddUint32(&goCover_1d1478f36963__4[10], 1);
+			return 0, false
+		}
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__4[5], 1);return uint64(n), true
+	case int:_cover_atomic_.AddUint32(&goCover_1d1478f36963__4[6], 1);
+		if n < 0 {_cover_atomic_.AddUint32(&goCover_1d1478f36963__4[11], 1);
+			return 0, false
+		}
+		_cover_atomic_.AddUint32(&goCover_1d1478f36963__4[7], 1);return uint64(n), true
+	case uint64:_cover_atomic_.AddUint32(&goCover_1d1478f36963__4[8], 1);
+		return n, true
+	default:_cover_atomic_.AddUint32(&goCover_1d1478f36963__4[9], 1);
+		return 0, false
+	}
+}
+
+var _ = _cover_atomic_.LoadUint32

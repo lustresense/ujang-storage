@@ -1,0 +1,4 @@
+./parser.go
+./proc_windows.go
+./session.go
+./streamcli_test.go

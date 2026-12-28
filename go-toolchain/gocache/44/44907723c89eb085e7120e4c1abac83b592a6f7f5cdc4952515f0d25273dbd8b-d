@@ -1,0 +1,6 @@
+covervars.go
+parser.cover.go
+proc_unix.cover.go
+session.cover.go
+transcript.cover.go
+./streamcli_test.go
