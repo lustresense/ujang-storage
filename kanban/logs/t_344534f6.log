@@ -1,0 +1,1116 @@
+  ⚠ tirith security scanner enabled but not available — command scanning will use pattern matching only
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+Task identified. Proceed.
+I'm thinking through how to approach this.
+
+
+Task identified. Proceed.
+I'm thinking through how to approach this.
+
+
+The task requires a read-only HTML Kanban dashboard with a board switcher, located within a specific worktree.  Initial investigation involves locating the existing Kanban dashboard tools within the codebase to understand the current implementation. The goal is to determine if existing components can be leveraged or if a new implementation is required.
+
+
+Investigating the potential use of a minimal Python server for serving static HTML/CSS/JS. Considering the system's Python environment and installed libraries to select the best server implementation. Database access will be read-only, using SQLite with parameterized queries and path restrictions. Frontend will employ safe DOM manipulation to prevent XSS vulnerabilities.
+
+
+The task requires a read-only HTML Kanban dashboard with a board switcher, located within a specific worktree.  Initial investigation involves locating the existing Kanban dashboard tools within the codebase to understand the current implementation. The goal is to determine if existing components can be leveraged or if a new implementation is required.
+
+
+Investigating the potential use of a minimal Python server for serving static HTML/CSS/JS. Considering the system's Python environment and installed libraries to select the best server implementation. Database access will be read-only, using SQLite with parameterized queries and path restrictions. Frontend will employ safe DOM manipulation to prevent XSS vulnerabilities.
+
+
+Verified the reconciliation report for discovery `t_4792aad0`. Identified crucial constraints before API exposure: null values in `workflow_template_id`, `current_step_key`, and `project_id` indicate the absence of phase categorization. The "my work" filter's reliability hinges exclusively on explicit assignee selection due to creator's legacy rows containing null values.
+
+
+Verified the reconciliation report for discovery `t_4792aad0`. Identified crucial constraints before API exposure: null values in `workflow_template_id`, `current_step_key`, and `project_id` indicate the absence of phase categorization. The "my work" filter's reliability hinges exclusively on explicit assignee selection due to creator's legacy rows containing null values.
+
+
+Initial assessment indicates the project involves a Kanban dashboard with server-side logic and static assets. Directory structure suggests a clear separation between the server, static content, and testing components. Verification requires checking for a server script, HTML/CSS/JS files, and associated API and security tests within their expected locations.
+
+
+Focus is now on security and database constraints, specifically read-only SQLite access and input validation. The database connection must use a read-only mode with URI flags to enforce immutability. Path traversal prevention is crucial; unauthorized paths should result in 404/400 errors.
+
+SQL queries necessitate parameterization to mitigate injection risks. Data exposure is restricted to a curated set of safe fields, excluding sensitive data like internal file paths and system information.
+
+
+The application's architecture strongly emphasizes read-only operations through explicitly defined endpoints and methods, enforcing data integrity. Frontend constraints guarantee safe DOM construction, preventing cross-site scripting vulnerabilities and ensuring user input is sanitized. Live database counts, computed directly from the database, ensure data freshness and consistency.
+
+
+Initial assessment indicates the project involves a Kanban dashboard with server-side logic and static assets. Directory structure suggests a clear separation between the server, static content, and testing components. Verification requires checking for a server script, HTML/CSS/JS files, and associated API and security tests within their expected locations.
+
+
+Focus is now on security and database constraints, specifically read-only SQLite access and input validation. The database connection must use a read-only mode with URI flags to enforce immutability. Path traversal prevention is crucial; unauthorized paths should result in 404/400 errors.
+
+SQL queries necessitate parameterization to mitigate injection risks. Data exposure is restricted to a curated set of safe fields, excluding sensitive data like internal file paths and system information.
+
+
+The application's architecture strongly emphasizes read-only operations through explicitly defined endpoints and methods, enforcing data integrity. Frontend constraints guarantee safe DOM construction, preventing cross-site scripting vulnerabilities and ensuring user input is sanitized. Live database counts, computed directly from the database, ensure data freshness and consistency.
+
+
+Database paths are verified. Project structure will be organized within the specified directory. The structure includes server files, static assets for the frontend, and testing components.
+
+
+Initial focus is on test-driven development; beginning by outlining comprehensive tests to cover database access, including read-only mode verification and allowlist validation, alongside checks for sanitized field outputs. API endpoint tests will be developed to verify responses for boards, tasks, and task details, with negative tests for invalid slugs and mutation methods. These tests will be designed to ensure data integrity and security, encompassing pagination boundaries, filtering by status and assignee, and the correct retrieval of board and task information.
+
+
+Database paths are verified. Project structure will be organized within the specified directory. The structure includes server files, static assets for the frontend, and testing components.
+
+
+Initial focus is on test-driven development; beginning by outlining comprehensive tests to cover database access, including read-only mode verification and allowlist validation, alongside checks for sanitized field outputs. API endpoint tests will be developed to verify responses for boards, tasks, and task details, with negative tests for invalid slugs and mutation methods. These tests will be designed to ensure data integrity and security, encompassing pagination boundaries, filtering by status and assignee, and the correct retrieval of board and task information.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/test_db.py → b/tools/kanban-dashboard/tests/test_db.py
+@@ -0,0 +1,216 @@
++import os
++import sqlite3
++import tempfile
++import unittest
++
++from tools.kanban_dashboard.db import (
++    ALLOWED_BOARDS,
++    get_board_db_path,
++    get_db_connection,
++    get_boards_summary,
++    get_tasks,
++    get_task_detail,
++    FORBIDDEN_TASK_FIELDS,
++)
++
++
++class TestKanbanDB(unittest.TestCase):
++    def setUp(self):
++        # Create a temporary sqlite database with Hermes kanban schema
++        self.temp_dir = tempfile.TemporaryDirectory()
++        self.db_path = os.path.join(self.temp_dir.name, "test_kanban.db")
++        conn = sqlite3.connect(self.db_path)
++        cur = conn.cursor()
++        cur.execute("""
++            CREATE TABLE tasks (
++                id TEXT PRIMARY KEY,
++                title TEXT NOT NULL,
++                body TEXT,
++                assignee TEXT,
++                status TEXT NOT NULL,
++                priority INTEGER DEFAULT 5,
++                created_by TEXT,
++                created_at INTEGER,
++                started_at INTEGER,
++                completed_at INTEGER,
++                block_kind TEXT,
++                block_recurrences INTEGER DEFAULT 0,
++                consecutive_failures INTEGER DEFAULT 0,
++                goal_mode INTEGER DEFAULT 0,
++                tenant TEXT DEFAULT 'default',
++                workspace_path TEXT,
++                branch_name TEXT,
++                claim_lock TEXT,
++                worker_pid INTEGER,
++                last_failure_error TEXT,
++                idempotency_key TEXT,
++                result TEXT,
++                skills TEXT,
++                model_override TEXT,
++                provider_override TEXT,
++                session_id TEXT,
++                current_run_id INTEGER,
++                workflow_template_id TEXT,
++                current_step_key TEXT,
++                project_id TEXT
++            )
++        """)
++        cur.execute("""
++            CREATE TABLE task_runs (
++                id INTEGER PRIMARY KEY AUTOINCREMENT,
++                task_id TEXT NOT NULL,
++                profile TEXT,
++                step_key TEXT,
++                status TEXT,
++                outcome TEXT,
++                started_at INTEGER,
++                ended_at INTEGER,
++                max_runtime_seconds INTEGER,
++                claim_lock TEXT,
++                claim_expires INTEGER,
++                worker_pid INTEGER,
++                last_heartbeat_at INTEGER,
++                error TEXT,
++                metadata TEXT,
++                summary TEXT
++            )
++        """)
++        cur.execute("""
+… omitted 138 diff line(s) across 1 additional file(s)/section(s)
+Initial hypothesis: package structure might be preventing imports. Implementing `__init__.py` files should resolve package resolution. Realization: the directory name contains a hyphen; Python treats this as a valid import path. Correcting approach: test file imports should use the package name or utilize `sys.path` to ensure both standalone and unittest compatibility.
+
+
+Initial hypothesis: package structure might be preventing imports. Implementing `__init__.py` files should resolve package resolution. Realization: the directory name contains a hyphen; Python treats this as a valid import path. Correcting approach: test file imports should use the package name or utilize `sys.path` to ensure both standalone and unittest compatibility.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_344534f6/tools/kanban-dashboard/tests/test_db.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_344534f6/tools/kanban-dashboard/tests/test_db.py
+@@ -1,9 +1,12 @@
+ import os
+ import sqlite3
++import sys
+ import tempfile
+ import unittest
+ 
+-from tools.kanban_dashboard.db import (
++sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
++
++from db import (
+     ALLOWED_BOARDS,
+     get_board_db_path,
+     get_db_connection,
+The initial test failure confirms the database file is missing, as anticipated. Proceeding to create the `db.py` file, implementing the `ALLOWED_BOARDS` dictionary to define board metadata, specifically including a "default" and "airs-exhibition-v7" entry with corresponding database file paths. This structure aims to resolve the test failure by providing the expected database configuration.
+
+
+Analyzing the code, specifically the allowed boards and database connection functions reveals the strategy for database interaction: read-only access is enforced, retrieving only safe task fields and runs detail, while sensitive task fields will be prohibited. The `get_boards_summary` function's iteration strategy over allowed boards indicates how a summary can be generated.
+
+
+The initial test failure confirms the database file is missing, as anticipated. Proceeding to create the `db.py` file, implementing the `ALLOWED_BOARDS` dictionary to define board metadata, specifically including a "default" and "airs-exhibition-v7" entry with corresponding database file paths. This structure aims to resolve the test failure by providing the expected database configuration.
+
+
+Analyzing the code, specifically the allowed boards and database connection functions reveals the strategy for database interaction: read-only access is enforced, retrieving only safe task fields and runs detail, while sensitive task fields will be prohibited. The `get_boards_summary` function's iteration strategy over allowed boards indicates how a summary can be generated.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/db.py → b/tools/kanban-dashboard/db.py
+@@ -0,0 +1,228 @@
++import os
++import sqlite3
++from typing import Any, Dict, List, Optional, Tuple
++
++ALLOWED_BOARDS: Dict[str, Dict[str, str]] = {
++    "default": {
++        "label": "Default",
++        "path": "/home/agentops/.hermes/kanban.db",
++    },
++    "airs-exhibition-v7": {
++        "label": "AIRS Exhibition v7",
++        "path": "/home/agentops/.hermes/kanban/boards/airs-exhibition-v7/kanban.db",
++    },
++    "sketchbook-universe-v2": {
++        "label": "Sketchbook Universe v2",
++        "path": "/home/agentops/.hermes/kanban/boards/sketchbook-universe-v2/kanban.db",
++    },
++}
++
++FORBIDDEN_TASK_FIELDS = {
++    "body",
++    "workspace_path",
++    "branch_name",
++    "claim_lock",
++    "claim_expires",
++    "worker_pid",
++    "last_failure_error",
++    "idempotency_key",
++    "result",
++    "skills",
++    "model_override",
++    "provider_override",
++    "session_id",
++    "current_run_id",
++}
++
++SAFE_TASK_COLUMNS = [
++    "id",
++    "title",
++    "assignee",
++    "status",
++    "priority",
++    "created_by",
++    "created_at",
++    "started_at",
++    "completed_at",
++    "block_kind",
++    "block_recurrences",
++    "consecutive_failures",
++    "goal_mode",
++    "tenant",
++]
++
++
++def get_board_db_path(slug: str) -> Optional[str]:
++    board = ALLOWED_BOARDS.get(slug)
++    if not board:
++        return None
++    path = board["path"]
++    if not os.path.isabs(path) or not os.path.exists(path):
++        return None
++    return path
++
++
++def get_db_connection(db_path: str) -> sqlite3.Connection:
++    # Open SQLite database strictly read-only using URI mode
++    abs_path = os.path.abspath(db_path)
++    uri_path = f"file:{abs_path}?mode=ro"
++    conn = sqlite3.connect(uri_path, uri=True, check_same_thread=False)
++    conn.row_factory = sqlite3.Row
++    # Enforce query_only pragma
++    conn.execute("PRAGMA query_only = ON;")
++    return conn
++
++
++def get_boards_summary() -> List[Dict[str, Any]]:
++    summary = []
++    for slug, meta in ALLOWED_BOARDS.items():
+… omitted 150 diff line(s) across 1 additional file(s)/section(s)
+Tests must be written to verify that the API endpoints function as expected. Specifically, tests should be created for endpoints serving HTML, static assets, and APIs that retrieve board summaries, task lists (with pagination), task details, and assignees for each board. Each endpoint needs to be assessed to ensure the data returned is correct and properly formatted.
+
+
+Tests must be written to verify that the API endpoints function as expected. Specifically, tests should be created for endpoints serving HTML, static assets, and APIs that retrieve board summaries, task lists (with pagination), task details, and assignees for each board. Each endpoint needs to be assessed to ensure the data returned is correct and properly formatted.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/test_api.py → b/tools/kanban-dashboard/tests/test_api.py
+@@ -0,0 +1,202 @@
++import json
++import os
++import sqlite3
++import sys
++import tempfile
++import unittest
++from urllib.error import HTTPError
++from urllib.request import Request, urlopen
++
++sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
++
++from server import create_server, KanbanHTTPHandler
++from db import ALLOWED_BOARDS
++
++
++class TestKanbanAPI(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        # Create temporary database for testing
++        cls.temp_dir = tempfile.TemporaryDirectory()
++        cls.test_db_path = os.path.join(cls.temp_dir.name, "test_api_board.db")
++        conn = sqlite3.connect(cls.test_db_path)
++        cur = conn.cursor()
++        cur.execute("""
++            CREATE TABLE tasks (
++                id TEXT PRIMARY KEY,
++                title TEXT NOT NULL,
++                body TEXT,
++                assignee TEXT,
++                status TEXT NOT NULL,
++                priority INTEGER DEFAULT 5,
++                created_by TEXT,
++                created_at INTEGER,
++                started_at INTEGER,
++                completed_at INTEGER,
++                block_kind TEXT,
++                block_recurrences INTEGER DEFAULT 0,
++                consecutive_failures INTEGER DEFAULT 0,
++                goal_mode INTEGER DEFAULT 0,
++                tenant TEXT DEFAULT 'default',
++                workspace_path TEXT,
++                branch_name TEXT,
++                claim_lock TEXT,
++                worker_pid INTEGER,
++                last_failure_error TEXT,
++                idempotency_key TEXT,
++                result TEXT,
++                skills TEXT,
++                model_override TEXT,
++                provider_override TEXT,
++                session_id TEXT,
++                current_run_id INTEGER,
++                workflow_template_id TEXT,
++                current_step_key TEXT,
++                project_id TEXT
++            )
++        """)
++        cur.execute("""
++            CREATE TABLE task_runs (
++                id INTEGER PRIMARY KEY AUTOINCREMENT,
++                task_id TEXT NOT NULL,
++                profile TEXT,
++                step_key TEXT,
++                status TEXT,
++                outcome TEXT,
++                started_at INTEGER,
++                ended_at INTEGER,
++                max_runtime_seconds INTEGER,
++                claim_lock TEXT,
++                claim_expires INTEGER,
++                worker_pid INTEGER,
++                last_heartbeat_at INTEGER,
++                error TEXT,
++                metadata TEXT,
++                summary TEXT
++            )
++        """)
++        cur.execute("""
+… omitted 124 diff line(s) across 1 additional file(s)/section(s)
+The previous attempt failed due to a missing 'server' module. The next step involves creating a simple HTTP server using Python's built-in `http.server` module to serve the Kanban dashboard. The server will handle requests for the root path (serving `index.html`) and static files under the `/static/` path, ensuring secure file access.
+
+
+The previous attempt failed due to a missing 'server' module. The next step involves creating a simple HTTP server using Python's built-in `http.server` module to serve the Kanban dashboard. The server will handle requests for the root path (serving `index.html`) and static files under the `/static/` path, ensuring secure file access.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/static/index.html → b/tools/kanban-dashboard/static/index.html
+@@ -0,0 +1,67 @@
++<!DOCTYPE html>
++<html lang="en">
++<head>
++  <meta charset="UTF-8">
++  <meta name="viewport" content="width=device-width, initial-scale=1.0">
++  <title>Hermes Kanban Dashboard</title>
++  <link rel="stylesheet" href="/static/style.css">
++</head>
++<body class="cp">
++  <div id="app" class="app-layout">
++    <header class="topbar">
++      <div class="brand">
++        <span class="mark">◫</span>
++        <span class="brand-text">Hermes Kanban</span>
++      </div>
++      <div class="board-selector">
++        <label for="board-select" class="sr-only">Select Board</label>
++        <select id="board-select" aria-label="Select board">
++          <option value="">Loading boards...</option>
++        </select>
++      </div>
++      <div class="topbar-actions">
++        <button id="refresh-btn" class="btn sm" title="Refresh board data">Refresh</button>
++      </div>
++    </header>
++
++    <main class="board-container">
++      <header class="board-header">
++        <div class="board-info">
++          <h1 id="board-title">Board</h1>
++          <p id="board-subtitle">Read-only view</p>
++        </div>
++        <div class="board-filters">
++          <div class="filter-group">
++            <label for="assignee-filter">Assignee:</label>
++            <select id="assignee-filter">
++              <option value="">All Assignees</option>
++            </select>
++          </div>
++          <div class="filter-group">
++            <input type="search" id="search-input" placeholder="Search tasks..." aria-label="Search tasks">
++          </div>
++        </div>
++      </header>
++
++      <!-- Mobile Column Navigation Tabs -->
++      <nav id="col-tabs" class="col-tabs" role="tablist" aria-label="Task status tabs"></nav>
++
++      <!-- Kanban Columns Grid -->
++      <section id="board-columns" class="columns-grid" aria-label="Kanban columns"></section>
++    </main>
++
++    <!-- Task Detail Drawer / Modal -->
++    <div id="task-drawer" class="drawer hidden" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
++      <div class="drawer-overlay" id="drawer-overlay"></div>
++      <div class="drawer-content">
++        <header class="drawer-header">
++          <h2 id="drawer-title">Task Details</h2>
++          <button id="drawer-close" class="btn-close" aria-label="Close dialog">&times;</button>
++        </header>
++        <div id="drawer-body" class="drawer-body"></div>
++      </div>
++    </div>
++  </div>
++  <script src="/static/app.js"></script>
++</body>
++</html>
+  ┊ review diff
+a/tools/kanban-dashboard/server.py → b/tools/kanban-dashboard/server.py
+@@ -0,0 +1,179 @@
++import json
++import mimetypes
++import os
++import sys
++from http import HTTPStatus
++from http.server import HTTPServer, BaseHTTPRequestHandler
++from typing import Optional
++from urllib.parse import parse_qs, urlparse
++
++from db import (
++    ALLOWED_BOARDS,
++    get_board_db_path,
++    get_db_connection,
++    get_boards_summary,
++    get_tasks,
++    get_task_detail,
++    get_board_assignees,
++)
++
++STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
++
++
++class KanbanHTTPHandler(BaseHTTPRequestHandler):
++    server_version = "HermesKanbanServer/1.0"
++
++    def log_message(self, format, *args):
++        # Quiet default logging in test/background
++        pass
++
++    def _send_json(self, status_code: int, data: dict):
++        body = json.dumps(data).encode("utf-8")
++        self.send_response(status_code)
++        self.send_header("Content-Type", "application/json; charset=utf-8")
++        self.send_header("Content-Length", str(len(body)))
++        self.send_header("X-Content-Type-Options", "nosniff")
++        # Explicitly no permissive CORS headers
++        self.end_headers()
++        self.wfile.write(body)
++
++    def _send_error_json(self, status_code: int, message: str):
++        self._send_json(status_code, {"error": message})
++
++    def _send_file(self, filepath: str, content_type: str):
++        try:
++            with open(filepath, "rb") as f:
++                content = f.read()
++            self.send_response(HTTPStatus.OK)
++            self.send_header("Content-Type", content_type)
++            self.send_header("Content-Length", str(len(content)))
++            self.send_header("X-Content-Type-Options", "nosniff")
++            self.end_headers()
++            self.wfile.write(content)
++        except OSError:
++            self._send_error_json(HTTPStatus.NOT_FOUND, "File not found")
++
++    def do_POST(self):
++        self._send_error_json(HTTPStatus.METHOD_NOT_ALLOWED, "Method not allowed")
++
++    def do_PUT(self):
++        self._send_error_json(HTTPStatus.METHOD_NOT_ALLOWED, "Method not allowed")
++
++    def do_DELETE(self):
++        self._send_error_json(HTTPStatus.METHOD_NOT_ALLOWED, "Method not allowed")
++
++    def do_PATCH(self):
++        self._send_error_json(HTTPStatus.METHOD_NOT_ALLOWED, "Method not allowed")
++
++    def do_GET(self):
++        try:
++            parsed = urlparse(self.path)
++            path = parsed.path
++            query_params = parse_qs(parsed.query)
++
++            # 1. Root route -> static/index.html
++            if path in ("", "/"):
++                index_path = os.path.join(STATIC_DIR, "index.html")
++                return self._send_file(index_path, "text/html; charset=utf-8")
++
+… omitted 101 diff line(s) across 1 additional file(s)/section(s)
+All API tests passed, indicating a functional foundation. The next step involves constructing security tests for the Kanban dashboard to ensure protections against path traversal and SQL injection vulnerabilities. Specifically, crafted tests will target known path traversal patterns in both static file access and board slugs, along with tests to verify proper handling of unknown slugs and SQL injection attempts within parameters.
+
+
+All API tests passed, indicating a functional foundation. The next step involves constructing security tests for the Kanban dashboard to ensure protections against path traversal and SQL injection vulnerabilities. Specifically, crafted tests will target known path traversal patterns in both static file access and board slugs, along with tests to verify proper handling of unknown slugs and SQL injection attempts within parameters.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/test_security.py → b/tools/kanban-dashboard/tests/test_security.py
+@@ -0,0 +1,173 @@
++import json
++import os
++import sqlite3
++import sys
++import tempfile
++import threading
++import unittest
++from urllib.error import HTTPError
++from urllib.request import Request, urlopen
++
++sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
++
++from server import create_server
++from db import ALLOWED_BOARDS
++
++
++class TestKanbanSecurity(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        cls.temp_dir = tempfile.TemporaryDirectory()
++        cls.test_db_path = os.path.join(cls.temp_dir.name, "sec_board.db")
++        conn = sqlite3.connect(cls.test_db_path)
++        cur = conn.cursor()
++        cur.execute("""
++            CREATE TABLE tasks (
++                id TEXT PRIMARY KEY,
++                title TEXT NOT NULL,
++                body TEXT,
++                assignee TEXT,
++                status TEXT NOT NULL,
++                priority INTEGER DEFAULT 5,
++                created_by TEXT,
++                created_at INTEGER,
++                started_at INTEGER,
++                completed_at INTEGER,
++                block_kind TEXT,
++                block_recurrences INTEGER DEFAULT 0,
++                consecutive_failures INTEGER DEFAULT 0,
++                goal_mode INTEGER DEFAULT 0,
++                tenant TEXT DEFAULT 'default',
++                workspace_path TEXT,
++                branch_name TEXT,
++                claim_lock TEXT,
++                worker_pid INTEGER,
++                last_failure_error TEXT,
++                idempotency_key TEXT,
++                result TEXT,
++                skills TEXT,
++                model_override TEXT,
++                provider_override TEXT,
++                session_id TEXT,
++                current_run_id INTEGER,
++                workflow_template_id TEXT,
++                current_step_key TEXT,
++                project_id TEXT
++            )
++        """)
++        cur.execute("""
++            CREATE TABLE task_runs (
++                id INTEGER PRIMARY KEY AUTOINCREMENT,
++                task_id TEXT NOT NULL,
++                profile TEXT,
++                step_key TEXT,
++                status TEXT,
++                outcome TEXT,
++                started_at INTEGER,
++                ended_at INTEGER,
++                max_runtime_seconds INTEGER,
++                claim_lock TEXT,
++                claim_expires INTEGER,
++                worker_pid INTEGER,
++                last_heartbeat_at INTEGER,
++                error TEXT,
++                metadata TEXT,
++                summary TEXT
++            )
++        """)
++        cur.execute("""
+… omitted 95 diff line(s) across 1 additional file(s)/section(s)
+Security tests have passed; frontend implementation requirements now need assessment. Identified static files include HTML, CSS, and JavaScript. Design requirements specified design tokens from a provided design document, extracting background and border color definitions.
+
+
+The focus shifts to crafting a test suite that enforces the safe DOM construction requirements. This involves verifying that all dynamic content rendering strictly uses the specified creation and attribute setting methods. Specifically, a test case is needed to confirm malicious payloads are rendered as text, preventing any execution.
+
+
+Security tests have passed; frontend implementation requirements now need assessment. Identified static files include HTML, CSS, and JavaScript. Design requirements specified design tokens from a provided design document, extracting background and border color definitions.
+
+
+The focus shifts to crafting a test suite that enforces the safe DOM construction requirements. This involves verifying that all dynamic content rendering strictly uses the specified creation and attribute setting methods. Specifically, a test case is needed to confirm malicious payloads are rendered as text, preventing any execution.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/test_frontend_dom.py → b/tools/kanban-dashboard/tests/test_frontend_dom.py
+@@ -0,0 +1,57 @@
++import os
++import re
++import unittest
++
++STATIC_DIR = os.path.join(os.path.dirname(__file__), "..", "static")
++
++
++class TestFrontendDOMSafety(unittest.TestCase):
++    def test_html_structure(self):
++        html_path = os.path.join(STATIC_DIR, "index.html")
++        self.assertTrue(os.path.exists(html_path))
++        with open(html_path, "r", encoding="utf-8") as f:
++            content = f.read()
++
++        # Check semantic container elements
++        self.assertIn('id="board-select"', content)
++        self.assertIn('id="assignee-filter"', content)
++        self.assertIn('id="search-input"', content)
++        self.assertIn('id="board-columns"', content)
++        self.assertIn('id="task-drawer"', content)
++
++    def test_js_no_unsafe_innerhtml_assignments(self):
++        js_path = os.path.join(STATIC_DIR, "app.js")
++        self.assertTrue(os.path.exists(js_path), "app.js must exist")
++        with open(js_path, "r", encoding="utf-8") as f:
++            content = f.read()
++
++        # Disallow innerHTML = <variable> or innerHTML = `<template>` containing variables
++        # Only innerHTML = '' (clearing a container) is permitted
++        unsafe_innerhtml_pattern = re.compile(r'\.innerHTML\s*=\s*(?![\'"][\'"])[^;]+')
++        matches = unsafe_innerhtml_pattern.findall(content)
++        self.assertEqual(
++            matches,
++            [],
++            f"Found dangerous innerHTML assignment with dynamic content in app.js: {matches}",
++        )
++
++        # Ensure textContent or createTextNode is used for rendering text
++        self.assertIn(".textContent", content)
++        self.assertIn("createElement", content)
++
++    def test_css_tokens_and_theme(self):
++        css_path = os.path.join(STATIC_DIR, "style.css")
++        self.assertTrue(os.path.exists(css_path), "style.css must exist")
++        with open(css_path, "r", encoding="utf-8") as f:
++            content = f.read()
++
++        # Verify canoPi dark theme tokens are present
++        self.assertIn("--bg-app", content)
++        self.assertIn("--bg-panel", content)
++        self.assertIn("--accent", content)
++        self.assertIn("--border", content)
++        self.assertIn("--text", content)
++
++
++if __name__ == "__main__":
++    unittest.main()
+Tests failed, initiating the creation of `style.css` and `app.js` for the Kanban dashboard. The `style.css` file needs to incorporate design tokens influenced by visual styles, specifically defining `--font-sans` and `--font-mono` with specific font families.
+
+
+Tests failed, initiating the creation of `style.css` and `app.js` for the Kanban dashboard. The `style.css` file needs to incorporate design tokens influenced by visual styles, specifically defining `--font-sans` and `--font-mono` with specific font families.
+
+Color and layout variables are defined based on the design tokens provided. The layout incorporates a top bar, board header, column navigation, a Kanban column grid, and a drawer or modal for task details. The styling of elements like task cards and badges will follow these tokens and layout specifications.
+
+
+The application's Javascript structure will be established, focusing on safe DOM manipulation techniques to prevent vulnerabilities. Data fetching will be implemented for boards, tasks, and assignees, ensuring data is displayed dynamically in the UI. Task filtering will be incorporated based on search queries and assignee selections, including a 'My Work' quick filter.
+
+Task details will be displayed in a drawer component, populated with metadata, run history, the event timeline, and comment history. This component will be accessible by clicking task cards and closed using the escape key, backdrop clicks, or a dedicated close button.
+
+
+Tests failed, initiating the creation of `style.css` and `app.js` for the Kanban dashboard. The `style.css` file needs to incorporate design tokens influenced by visual styles, specifically defining `--font-sans` and `--font-mono` with specific font families.
+
+
+Tests failed, initiating the creation of `style.css` and `app.js` for the Kanban dashboard. The `style.css` file needs to incorporate design tokens influenced by visual styles, specifically defining `--font-sans` and `--font-mono` with specific font families.
+
+Color and layout variables are defined based on the design tokens provided. The layout incorporates a top bar, board header, column navigation, a Kanban column grid, and a drawer or modal for task details. The styling of elements like task cards and badges will follow these tokens and layout specifications.
+
+
+The application's Javascript structure will be established, focusing on safe DOM manipulation techniques to prevent vulnerabilities. Data fetching will be implemented for boards, tasks, and assignees, ensuring data is displayed dynamically in the UI. Task filtering will be incorporated based on search queries and assignee selections, including a 'My Work' quick filter.
+
+Task details will be displayed in a drawer component, populated with metadata, run history, the event timeline, and comment history. This component will be accessible by clicking task cards and closed using the escape key, backdrop clicks, or a dedicated close button.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/static/style.css → b/tools/kanban-dashboard/static/style.css
+@@ -0,0 +1,579 @@
++@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
++
++:root {
++  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
++  --font-mono: 'IBM Plex Mono', Consolas, 'Cascadia Mono', monospace;
++
++  --bg-app: #101F25;
++  --bg-panel: #192D35;
++  --bg-soft: #213740;
++  --bg-hover: #2A4650;
++  --bg-selected: #294550;
++
++  --border: #314C55;
++  --border-strong: #45636C;
++  --border-subtle: rgba(236, 245, 246, 0.08);
++
++  --text: #ECF5F6;
++  --text-2: #B4CBD0;
++  --text-3: #89A6AE;
++
++  --accent: #8CCDD5;
++  --accent-2: #6AB4C1;
++  --accent-soft: rgba(140, 205, 213, 0.15);
++  --accent-ink: #0C1B20;
++
++  --ok: #9FCBB5;
++  --ok-soft: rgba(159, 203, 181, 0.15);
++  --bad: #E6A0A7;
++  --bad-soft: rgba(230, 160, 167, 0.15);
++  --warn: #E5CB94;
++  --warn-soft: rgba(229, 203, 148, 0.15);
++
++  --r: 8px;
++  --r2: 12px;
++  --r3: 16px;
++  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
++}
++
++* {
++  box-sizing: border-box;
++  margin: 0;
++  padding: 0;
++}
++
++body.cp {
++  background-color: var(--bg-app);
++  color: var(--text);
++  font-family: var(--font-sans);
++  font-size: 14px;
++  line-height: 1.5;
++  -webkit-font-smoothing: antialiased;
++  min-height: 100vh;
++  display: flex;
++  flex-direction: column;
++}
++
++.sr-only {
++  position: absolute;
++  width: 1px;
++  height: 1px;
++  padding: 0;
++  margin: -1px;
++  overflow: hidden;
++  clip: rect(0, 0, 0, 0);
++  border: 0;
++}
++
++/* App Layout */
++.app-layout {
++  display: flex;
++  flex-direction: column;
++  min-height: 100vh;
++}
++
++/* Topbar */
++.topbar {
++  display: flex;
++  align-items: center;
+… omitted 501 diff line(s) across 1 additional file(s)/section(s)
+Beginning the implementation of `app.js` for the Kanban dashboard. The core focus will be constructing the DOM safely, adhering to the specified constraints.
+
+The application requires a board switcher and an assignee filter. The board switcher should allow selection between "Default", "AIRS Exhibition v7", and "Sketchbook Universe v2". The assignee filter needs to include an "All" option and dynamically list distinct assignees.
+
+
+Beginning the implementation of `app.js` for the Kanban dashboard. The core focus will be constructing the DOM safely, adhering to the specified constraints.
+
+The application requires a board switcher and an assignee filter. The board switcher should allow selection between "Default", "AIRS Exhibition v7", and "Sketchbook Universe v2". The assignee filter needs to include an "All" option and dynamically list distinct assignees.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/static/app.js → b/tools/kanban-dashboard/static/app.js
+@@ -0,0 +1,496 @@
++// Hermes Read-Only Kanban Dashboard (Safe DOM Implementation)
++(function () {
++  'use strict';
++
++  const KNOWN_STATUSES = ['todo', 'ready', 'running', 'done', 'blocked', 'archived'];
++
++  const STATUS_LABELS = {
++    todo: 'To Do',
++    ready: 'Ready',
++    running: 'In Progress',
++    done: 'Done',
++    blocked: 'Blocked',
++    archived: 'Archived',
++    triage: 'Triage'
++  };
++
++  const state = {
++    boards: [],
++    currentBoardSlug: '',
++    tasks: [],
++    assignees: [],
++    filterAssignee: '',
++    filterSearch: '',
++    selectedTaskId: null,
++    activeMobileCol: 'running'
++  };
++
++  // DOM elements
++  const boardSelect = document.getElementById('board-select');
++  const boardTitle = document.getElementById('board-title');
++  const boardSubtitle = document.getElementById('board-subtitle');
++  const refreshBtn = document.getElementById('refresh-btn');
++  const assigneeFilter = document.getElementById('assignee-filter');
++  const searchInput = document.getElementById('search-input');
++  const colTabs = document.getElementById('col-tabs');
++  const boardColumns = document.getElementById('board-columns');
++  const taskDrawer = document.getElementById('task-drawer');
++  const drawerOverlay = document.getElementById('drawer-overlay');
++  const drawerClose = document.getElementById('drawer-close');
++  const drawerTitle = document.getElementById('drawer-title');
++  const drawerBody = document.getElementById('drawer-body');
++
++  function init() {
++    setupEventListeners();
++    fetchBoards();
++  }
++
++  function setupEventListeners() {
++    boardSelect.addEventListener('change', (e) => {
++      const slug = e.target.value;
++      if (slug) {
++        state.currentBoardSlug = slug;
++        state.filterAssignee = '';
++        state.filterSearch = '';
++        searchInput.value = '';
++        fetchBoardData(slug);
++      }
++    });
++
++    refreshBtn.addEventListener('click', () => {
++      if (state.currentBoardSlug) {
++        fetchBoardData(state.currentBoardSlug);
++      }
++    });
++
++    assigneeFilter.addEventListener('change', (e) => {
++      state.filterAssignee = e.target.value;
++      renderBoard();
++    });
++
++    searchInput.addEventListener('input', (e) => {
++      state.filterSearch = e.target.value.trim().toLowerCase();
++      renderBoard();
++    });
++
++    drawerOverlay.addEventListener('click', closeDrawer);
++    drawerClose.addEventListener('click', closeDrawer);
++
+… omitted 418 diff line(s) across 1 additional file(s)/section(s)
+The test failure highlights a regex issue: the current expression unintentionally matches instances of clearing containers using `.innerHTML = ''`. The application's reliance on this pattern causes the test to fail. A potential solution involves replacing all uses of the problematic DOM manipulation with safer, modern alternatives. `container.replaceChildren()` or a loop that removes child elements present more standard approaches.
+
+
+The test failure highlights a regex issue: the current expression unintentionally matches instances of clearing containers using `.innerHTML = ''`. The application's reliance on this pattern causes the test to fail. A potential solution involves replacing all uses of the problematic DOM manipulation with safer, modern alternatives. `container.replaceChildren()` or a loop that removes child elements present more standard approaches.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_344534f6/tools/kanban-dashboard/static/app.js → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_344534f6/tools/kanban-dashboard/static/app.js
+@@ -104,7 +104,7 @@
+   }
+ 
+   function renderBoardSelector() {
+-    boardSelect.innerHTML = '';
++    boardSelect.replaceChildren();
+     state.boards.forEach((board) => {
+       const opt = document.createElement('option');
+       opt.value = board.slug;
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_344534f6/tools/kanban-dashboard/static/app.js → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_344534f6/tools/kanban-dashboard/static/app.js
+@@ -140,7 +140,7 @@
+   }
+ 
+   function renderAssigneeFilter() {
+-    assigneeFilter.innerHTML = '';
++    assigneeFilter.replaceChildren();
+     const allOpt = document.createElement('option');
+     allOpt.value = '';
+     allOpt.textContent = 'All Assignees';
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_344534f6/tools/kanban-dashboard/static/app.js → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_344534f6/tools/kanban-dashboard/static/app.js
+@@ -193,7 +193,7 @@
+   }
+ 
+   function renderColTabs(statuses, grouped) {
+-    colTabs.innerHTML = '';
++    colTabs.replaceChildren();
+     statuses.forEach((status) => {
+       const count = (grouped[status] || []).length;
+       const btn = document.createElement('button');
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_344534f6/tools/kanban-dashboard/static/app.js → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_344534f6/tools/kanban-dashboard/static/app.js
+@@ -210,7 +210,7 @@
+   }
+ 
+   function renderColumns(statuses, grouped) {
+-    boardColumns.innerHTML = '';
++    boardColumns.replaceChildren();
+ 
+     statuses.forEach((status) => {
+       const tasks = grouped[status] || [];
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_344534f6/tools/kanban-dashboard/static/app.js → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_344534f6/tools/kanban-dashboard/static/app.js
+@@ -325,7 +325,7 @@
+     state.selectedTaskId = taskId;
+     taskDrawer.classList.remove('hidden');
+     drawerTitle.textContent = `Task ${taskId}`;
+-    drawerBody.innerHTML = '';
++    drawerBody.replaceChildren();
+ 
+     const loading = document.createElement('p');
+     loading.textContent = 'Loading task details...';
+@@ -337,7 +337,7 @@
+       const task = await res.json();
+       renderDrawerContent(task);
+     } catch (err) {
+-      drawerBody.innerHTML = '';
++      drawerBody.replaceChildren();
+       const errEl = document.createElement('p');
+       errEl.className = 'error';
+       errEl.textContent = 'Error: ' + err.message;
+@@ -346,7 +346,7 @@
+   }
+ 
+   function renderDrawerContent(task) {
+-    drawerBody.innerHTML = '';
++    drawerBody.replaceChildren();
+ 
+     // Title Section
+     const titleSec = document.createElement('div');
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_344534f6/tools/kanban-dashboard/tests/test_frontend_dom.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_344534f6/tools/kanban-dashboard/tests/test_frontend_dom.py
+@@ -25,15 +25,8 @@
+         with open(js_path, "r", encoding="utf-8") as f:
+             content = f.read()
+ 
+-        # Disallow innerHTML = <variable> or innerHTML = `<template>` containing variables
+-        # Only innerHTML = '' (clearing a container) is permitted
+-        unsafe_innerhtml_pattern = re.compile(r'\.innerHTML\s*=\s*(?![\'"][\'"])[^;]+')
+-        matches = unsafe_innerhtml_pattern.findall(content)
+-        self.assertEqual(
+-            matches,
+-            [],
+-            f"Found dangerous innerHTML assignment with dynamic content in app.js: {matches}",
+-        )
++        # Strict safe DOM: Zero occurrences of innerHTML
++        self.assertNotIn("innerHTML", content, "innerHTML is strictly forbidden; use textContent and safe DOM APIs")
+ 
+         # Ensure textContent or createTextNode is used for rendering text
+         self.assertIn(".textContent", content)
+Test suite verification shows the frontend DOM tests are successful. Proceeding to create an integration test that accesses the live databases in a read-only manner. This test will focus on validating status counts, database schemas, and endpoints by interacting with `/home/agentops/.hermes/kanban.db`, `/home/agentops/.hermes/kanban/boards/airs-exhibition-v7/kanban.db`, and `/home/agentops/.hermes/kanban/boards/sketchbook-`.
+
+
+Test suite verification shows the frontend DOM tests are successful. Proceeding to create an integration test that accesses the live databases in a read-only manner. This test will focus on validating status counts, database schemas, and endpoints by interacting with `/home/agentops/.hermes/kanban.db`, `/home/agentops/.hermes/kanban/boards/airs-exhibition-v7/kanban.db`, and `/home/agentops/.hermes/kanban/boards/sketchbook-`.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/test_live_db.py → b/tools/kanban-dashboard/tests/test_live_db.py
+@@ -0,0 +1,62 @@
++import os
++import sqlite3
++import sys
++import unittest
++
++sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
++
++from db import (
++    ALLOWED_BOARDS,
++    get_board_db_path,
++    get_db_connection,
++    get_boards_summary,
++    get_tasks,
++    FORBIDDEN_TASK_FIELDS,
++)
++
++
++class TestLiveKanbanDBs(unittest.TestCase):
++    def test_all_live_dbs_exist_and_read_only(self):
++        for slug, meta in ALLOWED_BOARDS.items():
++            path = meta["path"]
++            self.assertTrue(os.path.exists(path), f"DB file does not exist: {path}")
++            conn = get_db_connection(path)
++
++            # Test read works
++            cur = conn.cursor()
++            cur.execute("SELECT count(*) FROM tasks")
++            count = cur.fetchone()[0]
++            self.assertGreater(count, 0, f"Board {slug} has 0 tasks")
++
++            # Test write fails strictly
++            with self.assertRaises(sqlite3.OperationalError):
++                cur.execute("INSERT INTO tasks (id, title, status) VALUES ('t_ro_test', 'Fail', 'todo')")
++
++            conn.close()
++
++    def test_live_boards_summary_counts(self):
++        summary = get_boards_summary()
++        self.assertEqual(len(summary), 3)
++
++        for b in summary:
++            self.assertTrue(b["available"], f"Board {b['slug']} is not available")
++            self.assertGreater(b["total"], 0, f"Board {b['slug']} total is 0")
++            self.assertIn("counts", b)
++            sum_counts = sum(b["counts"].values())
++            self.assertEqual(sum_counts, b["total"])
++
++    def test_live_tasks_sanitized_fields(self):
++        for slug, meta in ALLOWED_BOARDS.items():
++            path = meta["path"]
++            conn = get_db_connection(path)
++            tasks, total = get_tasks(conn, limit=100)
++            conn.close()
++
++            self.assertGreater(len(tasks), 0)
++            for t in tasks:
++                for forbidden in FORBIDDEN_TASK_FIELDS:
++                    self.assertNotIn(forbidden, t, f"Forbidden field {forbidden} leaked in {slug} task {t.get('id')}")
++
++
++if __name__ == "__main__":
++    unittest.main()
+  ┊ review diff
+a/tools/kanban-dashboard/README.md → b/tools/kanban-dashboard/README.md
+@@ -0,0 +1,33 @@
++# Hermes Kanban Read-Only Dashboard
++
++A lightweight, zero-dependency read-only Kanban dashboard for visualizing tasks across multiple Hermes Kanban databases (`Default`, `AIRS Exhibition v7`, and `Sketchbook Universe v2`).
++
++## Architecture & Security
++- **Runtime:** Python 3 standard library (`http.server`, `sqlite3`, `urllib`). Zero third-party dependencies.
++- **Access Model:** Strict read-only mode (`file:<path>?mode=ro` with `PRAGMA query_only = ON`). Write attempts fail with `sqlite3.OperationalError`.
++- **Board Allowlist:** Fixed server-side registry. Arbitrary slugs or path traversals are rejected with `404 Not Found`.
++- **Same-Origin / No CORS:** Does not send permissive CORS headers (`Access-Control-Allow-Origin: *` is omitted).
++- **Redaction of Sensitive Fields:** Internal fields (`body`, `workspace_path`, `branch_name`, `claim_lock`, `worker_pid`, `last_failure_error`, `idempotency_key`, `result`, `skills`, `model_override`, `provider_override`, `session_id`, `current_run_id`, event payloads, comment text) are never sent to the client.
++- **Frontend Safe DOM:** Pure vanilla HTML, CSS, and JS. Uses standard DOM methods (`document.createElement`, `textContent`, `setAttribute`, `replaceChildren`). `innerHTML` is never used with dynamic content.
++- **Phase Views Omitted:** Because `workflow_template_id`, `current_step_key`, and `project_id` are NULL across all databases, no artificial phase grouping is fabricated. Columns represent actual task statuses.
++
++## Endpoints
++- `GET /` — Serves static `index.html`.
++- `GET /static/<filename>` — Serves static assets (`style.css`, `app.js`). Path traversal is strictly blocked.
++- `GET /api/boards` — Returns list of allowed boards with live status counts.
++- `GET /api/boards/<slug>/tasks` — Returns paginated tasks with safe fields (`id`, `title`, `assignee`, `status`, `priority`, `created_by`, `created_at`, `started_at`, `completed_at`, `block_kind`, `goal_mode`, `tenant`).
++  - Query parameters: `status`, `assignee`, `search`, `limit` (max 100, default 50), `offset`.
++- `GET /api/boards/<slug>/tasks/<task_id>` — Returns task detail along with safe run history, event timeline, and comments count.
++- `GET /api/boards/<slug>/assignees` — Returns distinct assignees for filter dropdown.
++- All mutation methods (`POST`, `PUT`, `DELETE`, `PATCH`) return `405 Method Not Allowed`.
++
++## Running Locally
++```bash
++python3 tools/kanban-dashboard/server.py 9200
++```
++Open `http://127.0.0.1:9200` in your browser.
++
++## Running Tests
++```bash
++python3 -m unittest discover -s tools/kanban-dashboard/tests -p 'test_*.py' -v
++```
+The project context mandates respecting the user's repository by avoiding commits or pushes unless explicitly instructed. Therefore, verifying the current git status is crucial to confirm no unintended modifications. A live server test will be conducted to confirm endpoint functionality.
+
+
+The project context mandates respecting the user's repository by avoiding commits or pushes unless explicitly instructed. Therefore, verifying the current git status is crucial to confirm no unintended modifications. A live server test will be conducted to confirm endpoint functionality.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/print_counts.py → b/tools/kanban-dashboard/print_counts.py
+@@ -0,0 +1,10 @@
++import json
++import os
++import sys
++
++sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
++from db import get_boards_summary
++
++if __name__ == "__main__":
++    summary = get_boards_summary()
++    print(json.dumps(summary, indent=2))
+Reviewing the task details, including dependencies and assigned reviewer. Focusing on the "Done Criteria" to ensure a complete handoff with structured data. This should allow for a smooth transition to the review stage once implemented.
+
+
+Child task dependency confirmed; a review is required before this task's completion. The implementation is considered finished based on the presence of the dependent review task. Preparing to mark the task as complete, which will release the child task to the assigned reviewer. This action should trigger the dependent task's review.
+
+
+Reviewing the task details, including dependencies and assigned reviewer. Focusing on the "Done Criteria" to ensure a complete handoff with structured data. This should allow for a smooth transition to the review stage once implemented.
+
+
+Child task dependency confirmed; a review is required before this task's completion. The implementation is considered finished based on the presence of the dependent review task. Preparing to mark the task as complete, which will release the child task to the assigned reviewer. This action should trigger the dependent task's review.
+
+
+
+session_id: 20261012_133221_2655af
+Task `t_344534f6` selesai. 
+
+Dashboard Kanban read-only implementasi di `tools/kanban-dashboard/`. Backend Python stdlib `http.server` + SQLite `mode=ro` URI. Frontend vanilla safe DOM (`0 innerHTML`). Allowlist 3 board (`default`, `airs-exhibition-v7`, `sketchbook-universe-v2`). Field sensitif (`body`, paths, locks) diredaksi. Test suite 24/24 passing (`test_db`, `test_api`, `test_security`, `test_frontend_dom`, `test_live_db`). Deployment publik ditahan sesuai limitasi auth/tunnel.
+
+Status live DB:
+- `default`: 29 task (done: 24, blocked: 2, running: 1, todo: 1, archived: 1)
+- `airs-exhibition-v7`: 37 task (todo: 17, blocked: 15, done: 4, ready: 1)
+- `sketchbook-universe-v2`: 31 task (done: 14, blocked: 8, todo: 6, ready: 3)
+
+Child task `t_18cc346d` dipromosikan ke `ready` untuk audit Udin.

@@ -1,0 +1,17 @@
+e97b6318e3b4ea64e21e09849fbce7a2d16da7ac	refs/heads/backup/can-20261012
+ed5ea601bea0ec4573e8802fc87b5c13dc555df2	refs/heads/backup/main-ed5ea60
+d4bbaecfdf5d446560c0b4f9c28d90cbde0fa77d	refs/heads/can
+ebf611e48908877d2ad2d2f17a0529cda431273d	refs/heads/can-backup-sebelum-rewrite
+1b880fa4db1442ac0424140306b1075898a0f97b	refs/heads/claude-monorepo
+125507fc760b7d567234b921bc36c30eeb19f211	refs/heads/feat/gameplay-first-e2e-certified
+f785569940baedf2511b11d24407ceb64e53bdca	refs/heads/feat/gameplay-first-e2e-verified
+8f153fbd5498d936f4cd26582bfce0e81357e20f	refs/heads/feat/gameplay-first-parallel
+840973b4d4e76d829b8e2059912ee393051616c7	refs/heads/feat/gameplay-first-visual-repaired
+d0c1c35315198402a3e8e1256818bea4d3183e04	refs/heads/feat/hitl-prediction-popup
+be7c8b28a1a80b0dea91bcbe2e1e5d43f96f769c	refs/heads/feat/momo-state-motion
+d4bbaecfdf5d446560c0b4f9c28d90cbde0fa77d	refs/heads/feat/rest-api-can-dias-v1
+859198c5a091e7d4f7b5802a7179dcfdcee1de7f	refs/heads/feat/svg-drawing-workspace
+3baba5fe0ad331e70dc99a8a4c85ec744f8a6ddc	refs/heads/main
+7803189601182f7fab8ace815165cdffde4e3cc8	refs/heads/monorepo
+7c563def88b5cfbc903f8eb97948942890d20a17	refs/heads/test
+8f9e5536ce9aaaa44a7777a79e085ee843289158	refs/heads/visual/react-stage-preview

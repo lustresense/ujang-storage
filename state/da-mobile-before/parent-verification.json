@@ -1,0 +1,35 @@
+{
+  "protected_files": {
+    "config.yaml": true,
+    "cron/jobs.json": false,
+    "scripts/da-morning.sh": true,
+    "scripts/da-evening.sh": true,
+    "skills/productivity/daily-assistant/scripts/da_run.py": true,
+    "skills/productivity/daily-assistant/scripts/pending_checkin.py": true,
+    "state/daily-assistant/pending-checkin.json": true,
+    "state/daily-assistant/ledger.json": true
+  },
+  "protected_functions": {
+    "get_notion_token": true,
+    "query_data_source_paginated": true,
+    "parse_task": true,
+    "build_agenda_filter": true,
+    "run_morning_query": true,
+    "run_evening_query": true,
+    "build_message": true
+  },
+  "live": {
+    "morning": {
+      "exit": 0,
+      "chars": 415,
+      "lines": 17,
+      "stderr_empty": true
+    },
+    "evening": {
+      "exit": 0,
+      "chars": 506,
+      "lines": 19,
+      "stderr_empty": true
+    }
+  }
+}

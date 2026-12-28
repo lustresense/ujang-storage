@@ -1,0 +1,4 @@
+#!/bin/sh
+: "${HERMES_HOME:=/home/agentops/.hermes}"
+export HERMES_HOME
+exec /home/agentops/.hermes/hermes-agent/venv/bin/python /home/agentops/.hermes/plugins/watchdog/wdctl.py "$@"

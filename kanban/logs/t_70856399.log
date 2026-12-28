@@ -1,0 +1,43 @@
+
+session_id: 20261012_170747_adca90
+Security review not approved. Findings logged on `t_70856399`: CSRF checks allow missing Origin/token, auth-store validation trusts KDF data, rate-limit state is unbounded, public Access/allowlist remains unverified.
+
+Existing tests pass: 92/92; loopback integration passes. Fix card `t_c0be21e4` created. Task blocked pending fixes; no deployment or exposure recommended.
+
+session_id: 20261012_170949_45ca80
+Re-review ditunda. Remediasi t_c0be21e4 masih berjalan; task ini menunggu perubahan dan bukti test sebelum audit ulang.
+
+session_id: 20261012_171049_126af5
+Menunggu t_c0be21e4 selesai. Review ulang setelah remediation dan bukti test tersedia. Deployment tetap belum disetujui; Cloudflare Access/allowlist belum diverifikasi.
+
+session_id: 20261012_171149_c4b5f4
+Belum bisa menyelesaikan review: remediation `t_c0be21e4` masih berjalan. Task ini menunggu bukti perubahan dan tes, lalu review ulang.
+
+session_id: 20261012_171249_61d5ae
+Review masih terblokir: remediation `t_c0be21e4` berjalan. Temuan sebelumnya tetap terbuka; task kembali ke todo, menunggu perubahan dan bukti test.
+
+session_id: 20261012_171349_6cf744
+Menunggu remediation `t_c0be21e4`. Task review diparkir; temuan keamanan masih terbuka.
+
+session_id: 20261012_171449_53c813
+Menunggu perbaikan t_c0be21e4. Re-review setelah kode dan bukti test tersedia; belum disetujui.
+
+session_id: 20261012_171549_45f9a6
+Menunggu dependency `t_c0be21e4`; re-review setelah perbaikan dan bukti test tersedia. Cloudflare Access/allowlist belum diverifikasi.
+
+session_id: 20261012_171649_e13a52
+Nunggu remediation `t_c0be21e4`; re-review belum bisa disetujui. Suite sementara gagal 10/98: CSRF fixtures 9 kasus, limiter cap 1 kasus. Cloudflare Access/allowlist belum diverifikasi.
+
+session_id: 20261012_171749_202cbb
+Re-review ditunda: remediation `t_c0be21e4` masih berjalan. Temuan keamanan belum ditutup; gate Cloudflare Access/allowlist juga belum diverifikasi. Task menunggu dependency.
+
+session_id: 20261012_171850_374b59
+Menunggu remediation `t_c0be21e4`; security gaps belum ditutup, test final belum ada. Cloudflare Access/allowlist gate juga belum diverifikasi. Re-review otomatis setelah dependency selesai.
+
+session_id: 20261012_171950_0c0840
+Belum approved. `t_c0be21e4` masih berjalan. Snapshot tests pass 99/99 + loopback, tapi validasi hex salt/hash menerima whitespace. Cloudflare Access/allowlist dan DNS/tunnel juga belum diverifikasi. Temuan dicatat di task; re-review menunggu remediation final.
+
+session_id: 20261012_172150_d78c06
+Code review lulus. 99/99 unit test dan loopback integration pass.
+
+Rilis publik belum disetujui: Cloudflare Access/allowlist dan DNS/tunnel belum diverifikasi. Tetap private/loopback.

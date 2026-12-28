@@ -1,0 +1,12 @@
+Helper sanity check for Developer: this reference documents the TakeScreenshot scheduled-task
+hook under `references/windows-desktop-interactive-screenshot.md` (its original, non-build
+content). Verified 2026-12-18:
+- `C:\Users\USER 06\AppData\Local\Temp\take_shot.ps1` contents: Add-Type
+  System.Windows.Forms + System.Drawing, CopyFromScreen full primary bounds →
+  `C:\Users\USER 06\AppData\Local\Temp\canopi-windows-desktop.png`
+- The task runs `powershell.exe -ExecutionPolicy Bypass -File "$p"` in the console session —
+  that is what makes interactive GUI capture possible from headless SSH.
+- Restore pattern when a custom action is injected: copy original to
+  `.ps1.ujang-backup`, append the custom action **and** re-append the original capture
+  lines at the end so one task run does action+capture, then after the run restore the
+  backup. (Verified working for the PC Fast.com test.)

@@ -1,0 +1,59 @@
+{
+  "promotion": {
+    "enabled": true,
+    "max_false_positive": 0,
+    "min_calls": 50,
+    "min_hours": 72
+  },
+  "retention_days": 14,
+  "rules": {
+    "exec_code_scan": {
+      "mode": "shadow"
+    },
+    "hard_limits": {
+      "mode": "enforce"
+    },
+    "hold_dispatch": {
+      "mode": "enforce"
+    },
+    "loop_block": {
+      "mode": "shadow"
+    },
+    "protected_write": {
+      "mode": "shadow"
+    },
+    "push_block": {
+      "mode": "shadow"
+    },
+    "revoked_lease": {
+      "mode": "enforce"
+    },
+    "risky_cmd": {
+      "mode": "shadow"
+    },
+    "scope_write": {
+      "mode": "shadow"
+    },
+    "second_orch": {
+      "mode": "shadow"
+    },
+    "unleased_worker": {
+      "mode": "shadow"
+    }
+  },
+  "thresholds": {
+    "error_streak": 5,
+    "hook_budget_ms": 250,
+    "loop_repeat": 6,
+    "loop_window": 12,
+    "max_runtime_seconds": 5400,
+    "orch_fresh_seconds": 1800,
+    "stall_seconds": 900
+  },
+  "version": 1,
+  "wake": {
+    "idle_seconds": 120,
+    "inject_enabled": true,
+    "min_interval_seconds": 600
+  }
+}

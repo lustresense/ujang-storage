@@ -1,0 +1,3 @@
+
+session_id: 20261012_135725_f8f588
+Review failed. 45/45 tests pass, but Cloudflare mode trusts any non-empty assertion header; URL token auth leaks credentials via history/sessionStorage. Details and required fixes are on `t_80dca0fd`. Direct review transition was denied by task scope.

@@ -1,0 +1,48 @@
+{
+  "keep_ids": [
+    "3ff27120-1743-814f-bae1-fe0063c98519",
+    "3ff27120-1743-81e9-bf7d-e760935480ff"
+  ],
+  "proposed_done": [
+    {
+      "id": "3ff27120-1743-8104-abe4-e7817f5997e4",
+      "previous_status": "To-do"
+    },
+    {
+      "id": "3ff27120-1743-8147-a8cf-e4bb8c64b35f",
+      "previous_status": "To-do"
+    },
+    {
+      "id": "3ff27120-1743-8172-a724-cc7334c86ec5",
+      "previous_status": "To-do"
+    },
+    {
+      "id": "3ff27120-1743-8191-800a-f85ad74131d2",
+      "previous_status": "To-do"
+    },
+    {
+      "id": "3ff27120-1743-81e9-a19b-c2eac3ee51ba",
+      "previous_status": "To-do"
+    },
+    {
+      "id": "3e427120-1743-809c-86b9-c9cbd1d5e44a",
+      "previous_status": "To-do"
+    },
+    {
+      "id": "3e427120-1743-80d4-aa0a-f7ec116188a8",
+      "previous_status": "To-do"
+    },
+    {
+      "id": "3dc27120-1743-8039-9bb2-c7a5bcec9743",
+      "previous_status": "To-do"
+    },
+    {
+      "id": "3cf27120-1743-8020-b9d6-dd47da99ffd1",
+      "previous_status": "To-do"
+    }
+  ],
+  "telegram_message_ids": [
+    19
+  ],
+  "notion_mutated": false
+}

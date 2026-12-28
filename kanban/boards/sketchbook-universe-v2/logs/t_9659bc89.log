@@ -1,0 +1,438 @@
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+Now I need to look at the implementation directory structure and find the existing
+ onboarding components, the source file (online_viewer_net (3).htm), and understand
+ the current routing structure.Now I need to look at the implementation directory structure and find the existing onboarding components, the source file (online_viewer_net (3).htm), and understand the current routing structure.
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/app/route-guard.test.ts → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/app/route-guard.test.ts
+@@ -25,4 +25,19 @@
+   it("maps the chapter menu route", () => {
+     expect(resolveAppRoute("/levels")).toEqual({ kind: "levels", notice: null });
+   });
++
++  it("maps direct number selection route", () => {
++    expect(resolveAppRoute("/onboarding/number")).toEqual({ kind: "number" });
++  });
++
++  it("maps direct tutorial card route", () => {
++    expect(resolveAppRoute("/onboarding/card")).toEqual({ kind: "tutorial" });
++  });
++
++  it("maps direct camera cover route", () => {
++    expect(resolveAppRoute("/onboarding/cam")).toEqual({ kind: "camera" });
++  });
+ });
++
++// Static export routes are backed by app directory pages.
++});
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/app/route-guard.test.ts → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/app/route-guard.test.ts
+@@ -26,10 +26,6 @@
+     expect(resolveAppRoute("/levels")).toEqual({ kind: "levels", notice: null });
+   });
+ 
+-  it("maps direct number selection route", () => {
+-    expect(resolveAppRoute("/onboarding/number")).toEqual({ kind: "number" });
+-  });
+-
+   it("maps direct tutorial card route", () => {
+     expect(resolveAppRoute("/onboarding/card")).toEqual({ kind: "tutorial" });
+   });
+@@ -38,6 +34,3 @@
+     expect(resolveAppRoute("/onboarding/cam")).toEqual({ kind: "camera" });
+   });
+ });
+-
+-// Static export routes are backed by app directory pages.
+-});
+Let me check the page.tsx for the onboarding/number route to see how it's set up.
+Let me check the page.tsx for the onboarding/number route to see how it's set up.
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+Now I have a good understanding of the current state. The task requires:
+1. Implementing the StudentRulerSelector component (which already exists but needs some
+ improvements)
+2. Route flow integration (which already exists but needs verification)
+3. Need to add the "taken" status feature for the counter
+4. Verify everything works
+
+Let me check what needs to be added/modified based on the requirements:
+- Status counter ("X / 30" or "X / 30 · sudah diambil" if taken)
+- Save selected number to localStorage (already done)
+- Clean styling: remove top-left/right headers (already done)
+- Title/Instruction: "GESER PENGGARIS SESUAI NOMOR ABSENMU" (current says "Geser penggaris
+ sesuai nomor absenmu di kelas")
+- Button: "Lanjut ke Tutorial →" (already done)
+
+Let me also check if there's any "taken numbers" concept that needs to be implemented
+. Looking at the task, it mentions "Status counter (\"X / 30\" atau \"X / 30 · sudah diambil
+\" jika taken)."
+
+Let me check the current implementation more closely and see what needs to be updated
+.Now I have a good understanding of the current state. The task requires:
+1. Implementing the StudentRulerSelector component (which already exists but needs some improvements)
+2. Route flow integration (which already exists but needs verification)
+3. Need to add the "taken" status feature for the counter
+4. Verify everything works
+
+Let me check what needs to be added/modified based on the requirements:
+- Status counter ("X / 30" or "X / 30 · sudah diambil" if taken)
+- Save selected number to localStorage (already done)
+- Clean styling: remove top-left/right headers (already done)
+- Title/Instruction: "GESER PENGGARIS SESUAI NOMOR ABSENMU" (current says "Geser penggaris sesuai nomor absenmu di kelas")
+- Button: "Lanjut ke Tutorial →" (already done)
+
+Let me also check if there's any "taken numbers" concept that needs to be implemented. Looking at the task, it mentions "Status counter (\"X / 30\" atau \"X / 30 · sudah diambil\" jika taken)."
+
+Let me check the current implementation more closely and see what needs to be updated.
+Task already partly implemented (by prior crashed run maybe, or pre-existing). Need to
+ complete: verify criteria. Check missing pieces:
+
+1. Component exists but instruction says title exactly "GESER PENGGARIS SESUAI NOM
+OR ABSENMU". Current: h1 "PILIH NOMOR ABSEN" + instruction "Geser penggaris sesuai nomor
+ absenmu di kelas". Task explicitly says Judul/Instruks "GESER PENGGARIS SESUAI NOMOR ABSENMU".
+ Should adjust.
+2. Taken status: "X / 30 · sudah diambil" if taken — no taken data source. Need a
+ taken-number source? No data anywhere. Maybe readout includes taken flag from localStorage? Amb
+iguous. Could check original htm file — not found in repo. Search broader for it.
+Task already partly implemented (by prior crashed run maybe, or pre-existing). Need to complete: verify criteria. Check missing pieces:
+
+1. Component exists but instruction says title exactly "GESER PENGGARIS SESUAI NOMOR ABSENMU". Current: h1 "PILIH NOMOR ABSEN" + instruction "Geser penggaris sesuai nomor absenmu di kelas". Task explicitly says Judul/Instruks "GESER PENGGARIS SESUAI NOMOR ABSENMU". Should adjust.
+2. Taken status: "X / 30 · sudah diambil" if taken — no taken data source. Need a taken-number source? No data anywhere. Maybe readout includes taken flag from localStorage? Ambiguous. Could check original htm file — not found in repo. Search broader for it.
+  ┊ review diff
+a/src/components/onboarding/StudentRulerSelector.tsx → b/src/components/onboarding/StudentRulerSelector.tsx
+@@ -1,16 +1,213 @@
+ "use client";
+-import {useCallback,useEffect,useRef,useState} from "react";
++
++import { useCallback, useEffect, useRef, useState } from "react";
+ import "./StudentRulerSelector.css";
+-const MAX=30,GAP=4,CYCLE=MAX+GAP,SPACING=44,POOL=44,HALF=22;
+-const mod=(n:number,m:number)=>((n%m)+m)%m;
+-const label=(k:number)=>mod(k,CYCLE)<MAX?mod(k,CYCLE)+1:null;
+-function snap(k:number){const m=mod(k,CYCLE);if(m<MAX)return k;const back=m-(MAX-1),forward=CYCLE-m;return back<=forward?k-back:k+forward;}
+-function step(k:number,d:number){let n=k+d;while(label(n)===null)n+=d;return n;}
+-export function StudentRulerSelector({onConfirm}:{onConfirm:(selectedNumber:number)=>void}){
+- const root=useRef<HTMLDivElement>(null),pos=useRef(19),target=useRef(19),shown=useRef(20);const [value,setValue]=useState(20),[bump,setBump]=useState(false),[dragging,setDragging]=useState(false);const drag=useRef({active:false,moved:false,x:0,pos:0,lastX:0,time:0,velocity:0});
+- const go=useCallback((v:number)=>{const n=snap(Math.round(v));target.current=n;const next=label(n)!;if(next!==shown.current){shown.current=next;setValue(next);setBump(false);requestAnimationFrame(()=>setBump(true));}},[]);
+- useEffect(()=>{const el=root.current;if(!el)return;const ticks=Array.from(el.querySelectorAll<HTMLElement>(".student-ruler-tick"));let raf=0;const render=()=>{if(!drag.current.active){pos.current+=(target.current-pos.current)*.18;if(Math.abs(target.current-pos.current)<.001)pos.current=target.current;}const width=el.clientWidth,base=Math.floor(pos.current);ticks.forEach((tick,i)=>{const k=base-HALF+i,n=label(k),major=n!==null&&(n===1||n%5===0);tick.style.transform=`translate3d(${width/2+(k-pos.current)*SPACING}px,0,0)`;tick.classList.toggle("is-gap",n===null);tick.classList.toggle("is-major",major);const span=tick.querySelector("span");if(span)span.textContent=major?String(n):"";});raf=requestAnimationFrame(render);};raf=requestAnimationFrame(render);return()=>cancelAnimationFrame(raf);},[]);
+- useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==="ArrowRight"){e.preventDefault();go(step(target.current,1));}else if(e.key==="ArrowLeft"){e.preventDefault();go(step(target.current,-1));}else if(e.key==="Home"){e.preventDefault();go(Math.round(pos.current/CYCLE)*CYCLE);}else if(e.key==="End"){e.preventDefault();go(29+CYCLE*Math.round((pos.current-29)/CYCLE));}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);},[go]);
+- const down=(e:React.PointerEvent<HTMLDivElement>)=>{drag.current={active:true,moved:false,x:e.clientX,pos:pos.current,lastX:e.clientX,time:performance.now(),velocity:0};e.currentTarget.setPointerCapture(e.pointerId);setDragging(true);};const move=(e:React.PointerEvent<HTMLDivElement>)=>{const d=drag.current;if(!d.active)return;const dx=e.clientX-d.x;if(Math.abs(dx)>4)d.moved=true;pos.current=d.pos-dx/SPACING;const now=performance.now(),dt=Math.max(1,now-d.time);d.velocity=.7*d.velocity+.3*((e.clientX-d.lastX)/dt);d.lastX=e.clientX;d.time=now;};const up=(e:React.PointerEvent<HTMLDivElement>)=>{const d=drag.current;if(!d.active)return;d.active=false;setDragging(false);if(!d.moved){const r=e.currentTarget.getBoundingClientRect();go(pos.current+(e.clientX-r.left-e.currentTarget.clientWidth/2)/SPACING);}else{if(performance.now()-d.time>100)d.velocity=0;go(pos.current-d.velocity*350/SPACING);}};const wheel=(e:React.WheelEvent<HTMLDivElement>)=>{e.preventDefault();const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(Math.abs(d)>=2)go(step(target.current,d>0?1:-1));};
+- return <section className="student-number-screen" aria-labelledby="student-number-heading"><div className="student-number-content"><p className="student-number-eyebrow">SATU LANGKAH KECIL SEBELUM MULAI</p><h1 id="student-number-heading">PILIH NOMOR ABSEN</h1><p className="student-number-instruction">Geser penggaris sesuai nomor absenmu di kelas</p><div className="student-number-readout" aria-live="polite"><span key={value} className={`student-number-value${bump?" is-bump":""}`}>{value}</span><span className="student-number-counter">{value} / 30</span></div><div className="student-ruler-wrap"><div ref={root} className={`student-ruler${dragging?" is-grabbing":""}`} role="slider" aria-label="Nomor absen" aria-valuemin={1} aria-valuemax={30} aria-valuenow={value} tabIndex={0} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={wheel}>{Array.from({length:POOL},(_,i)=><div className="student-ruler-tick" key={i}><span/></div>)}<div className="student-ruler-needle" aria-hidden="true"/></div></div><button type="button" className="student-number-confirm" onClick={()=>onConfirm(value)}>Lanjut ke Tutorial <span aria-hidden="true">→</span></button></div></section>;
+-}
++
++const MAX = 30;
++const GAP = 4;
++const CYCLE = MAX + GAP;
++const SPACING = 44;
++const POOL = 44;
++const HALF = Math.floor(POOL / 2);
++const STORAGE_KEY = "sketchbook.studentNumber";
++
++const mod = (number: number, divisor: number) => ((number % divisor) + divisor) % divisor;
++const numberAt = (slot: number) => (mod(slot, CYCLE) < MAX ? mod(slot, CYCLE) + 1 : null);
++
++function snap(slot: number) {
++  const position = mod(slot, CYCLE);
++  if (position < MAX) return slot;
++  const before = position - (MAX - 1);
++  const after = CYCLE - position;
++  return before <= after ? slot - before : slot + after;
++}
++
++function step(slot: number, direction: number) {
++  let next = slot + direction;
++  while (numberAt(next) === null) next += direction;
++  return next;
++}
++
++function readSavedNumber() {
++  if (typeof window === "undefined") return 20;
++  try {
++    const saved = Number(window.localStorage.getItem(STORAGE_KEY));
++    return Number.isInteger(saved) && saved >= 1 && saved <= MAX ? saved : 20;
++  } catch {
++    return 20;
++  }
++}
++
++export function StudentRulerSelector({
++  onConfirm,
++  takenNumbers = [],
++}: {
++  onConfirm: (selectedNumber: number) => void;
++  takenNumbers?: number[];
++}) {
++  const initialNumber = useRef(readSavedNumber());
++  const initialSlot = initialNumber.current - 1;
++  const root = useRef<HTMLDivElement>(null);
++  const position = useRef(initialSlot);
++  const target = useRef(initialSlot);
++  const shownNumber = useRef(initialNumber.current);
++  const [value, setValue] = useState(initialNumber.current);
++  const [bump, setBump] = useState(false);
++  const [dragging, setDragging] = useState(false);
++  const drag = useRef({ active: false, moved: false, x: 0, start: 0, lastX: 0, time: 0, velocity: 0 });
++  const isTaken = takenNumbers.includes(value);
++
++  const go = useCallback((slot: number) => {
++    const snapped = snap(Math.round(slot));
++    target.current = snapped;
++    const next = numberAt(snapped)!;
++    if (next !== shownNumber.current) {
+… omitted 149 diff line(s) across 1 additional file(s)/section(s)
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/onboarding/StudentRulerSelector.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/onboarding/StudentRulerSelector.tsx
+@@ -209,5 +209,4 @@
+       </div>
+     </section>
+   );
+-}
+-```+}
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/onboarding/StudentRulerSelector.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/onboarding/StudentRulerSelector.tsx
+@@ -1,6 +1,7 @@
+ "use client";
+ 
+ import { useCallback, useEffect, useRef, useState } from "react";
++import type { KeyboardEvent, PointerEvent, WheelEvent } from "react";
+ import "./StudentRulerSelector.css";
+ 
+ const MAX = 30;
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/onboarding/StudentRulerSelector.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/onboarding/StudentRulerSelector.tsx
+@@ -108,7 +108,7 @@
+     return () => cancelAnimationFrame(frame);
+   }, []);
+ 
+-  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
++  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+     if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+       event.preventDefault();
+       go(step(target.current, 1));
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/onboarding/StudentRulerSelector.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/onboarding/StudentRulerSelector.tsx
+@@ -124,7 +124,7 @@
+     }
+   };
+ 
+-  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
++  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+     drag.current = {
+       active: true,
+       moved: false,
+@@ -138,7 +138,7 @@
+     setDragging(true);
+   };
+ 
+-  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
++  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+     const state = drag.current;
+     if (!state.active) return;
+     if (Math.abs(event.clientX - state.x) > 4) state.moved = true;
+@@ -150,7 +150,7 @@
+     state.time = now;
+   };
+ 
+-  const onPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
++  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+     const state = drag.current;
+     if (!state.active) return;
+     state.active = false;
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/onboarding/StudentRulerSelector.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/onboarding/StudentRulerSelector.tsx
+@@ -164,7 +164,7 @@
+     }
+   };
+ 
+-  const onWheel = (event: React.WheelEvent<HTMLDivElement>) => {
++  const onWheel = (event: WheelEvent<HTMLDivElement>) => {
+     event.preventDefault();
+     const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+     if (Math.abs(delta) >= 2) go(step(target.current, delta > 0 ? 1 : -1));
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/camera/GlobalCamera.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/camera/GlobalCamera.tsx
+@@ -384,7 +384,7 @@
+         {mode === "cover" && (
+           <div className="cover-skip-block" style={{ marginTop: 20 }}>
+             <button type="button" className="camera-skip" onClick={onSkip}>
+-              Lewati &amp; Buka Tutorial Kartu →
++              Lewati &amp; Pilih Nomor Absen →
+             </button>
+           </div>
+         )}
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx
+@@ -94,7 +94,7 @@
+     const widget = screen.getByTestId("global-camera-widget");
+     expect(widget.className).toContain("mode-cover");
+     expect(screen.getByText(/Jarimu Adalah Kuas Ajaibnya!/i)).toBeTruthy();
+-    const skipBtn = screen.getByRole("button", { name: /Lewati & Buka Tutorial Kartu/i });
++    const skipBtn = screen.getByRole("button", { name: /Lewati & Pilih Nomor Absen/i });
+     expect(skipBtn).toBeTruthy();
+     fireEvent.click(skipBtn);
+     expect(onSkip).toHaveBeenCalledTimes(1);
+  ┊ review diff
+a/src/components/onboarding/StudentRulerSelector.css → b/src/components/onboarding/StudentRulerSelector.css
+@@ -1 +1 @@
+-.student-number-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:38px 24px 44px;background:#f7f2ea radial-gradient(#d9d0c3 1px,transparent 1px) 0 0/22px 22px;color:#1a1a1a;font-family:Georgia,"Times New Roman",serif;user-select:none}.student-number-content{width:min(100%,860px);display:flex;flex-direction:column;align-items:center;text-align:center}.student-number-eyebrow{margin:0 0 12px;color:#756b5d;font:800 12px/1.3 Inter,system-ui,sans-serif;letter-spacing:.16em}.student-number-screen h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.1;letter-spacing:.025em}.student-number-instruction{margin:12px 0 4px;color:#62594e;font:600 16px/1.45 Inter,system-ui,sans-serif}.student-number-readout{display:flex;flex-direction:column;align-items:center;gap:9px;margin:2px 0 23px}.student-number-value{min-width:2ch;font-size:clamp(108px,15vw,150px);font-weight:900;line-height:1;text-shadow:6px 7px 0 #e47b45}.student-number-value.is-bump{animation:ruler-bump .3s ease}@keyframes ruler-bump{0%{transform:scale(1)}40%{transform:scale(1.07)}100%{transform:scale(1)}}.student-number-counter{padding:4px 13px;border:2px solid #1a1a1a;border-radius:10px;background:linear-gradient(160deg,#7cc27a,#4d9b58 55%,#2f7442);box-shadow:2px 3px #1a1a1a;color:#fffaf0;font:700 14px/1.25 Inter,system-ui,sans-serif}.student-ruler-wrap{width:100%;margin-bottom:30px}.student-ruler{position:relative;height:150px;overflow:hidden;border:2px solid #1a1a1a;border-radius:22px;background:radial-gradient(circle at 85% 18%,rgba(255,240,220,.18) 0 26px,transparent 27px),radial-gradient(circle at 12% 88%,rgba(255,240,220,.14) 0 20px,transparent 21px),linear-gradient(160deg,#e47b45,#d0622a 55%,#bf5418);box-shadow:6px 8px #1a1a1a;cursor:grab;touch-action:none;outline-offset:5px}.student-ruler.is-grabbing{cursor:grabbing}.student-ruler:before{position:absolute;inset:12px;border:1.5px dashed rgba(255,230,200,.45);border-radius:12px;content:"";pointer-events:none}.student-ruler-tick{position:absolute;top:0;bottom:0;left:0;width:0;will-change:transform;pointer-events:none}.student-ruler-tick.is-gap{display:none}.student-ruler-tick:before{position:absolute;bottom:0;left:-1px;width:2px;height:22px;background:#fffaf0;opacity:.45;content:""}.student-ruler-tick.is-major:before{height:46px;opacity:1}.student-ruler-tick span{position:absolute;top:22px;left:0;transform:translateX(-50%);color:#fffaf0;font:700 14px Inter,system-ui,sans-serif;text-shadow:1px 2px #0003}.student-ruler-needle{position:absolute;z-index:2;top:0;bottom:0;left:50%;width:8px;margin-left:-4px;border-right:2px solid #1a1a1a;border-left:2px solid #1a1a1a;background:#fffaf0;pointer-events:none}.student-ruler-needle:before{position:absolute;top:0;left:50%;transform:translateX(-50%);border-top:14px solid #1a1a1a;border-right:10px solid transparent;border-left:10px solid transparent;content:""}.student-number-confirm{min-height:54px;padding:13px 25px;border:2px solid #1a1a1a;border-radius:14px;background:linear-gradient(160deg,#7cc27a,#4d9b58 55%,#2f7442);box-shadow:4px 5px #1a1a1a;color:#fffaf0;cursor:pointer;font:800 16px/1.2 Inter,system-ui,sans-serif;transition:transform .15s,box-shadow .15s}.student-number-confirm:hover{transform:translateY(-2px);box-shadow:4px 7px #1a1a1a}.student-number-confirm:active{transform:translate(2px,3px);box-shadow:2px 2px #1a1a1a}.student-number-confirm:focus-visible{outline:3px solid #216e58;outline-offset:4px}.student-number-confirm span{padding-left:4px}@media(max-width:600px){.student-number-screen{padding:26px 20px 34px}.student-number-eyebrow{font-size:10px}.student-number-screen h1{font-size:28px}.student-number-instruction{max-width:320px;font-size:14px}.student-number-value{font-size:110px}.student-ruler{height:130px}.student-ruler-wrap{margin-bottom:26px}.student-number-confirm{width:min(100%,330px)}}@media(max-height:700px){.student-number-screen{padding-top:18px;padding-bottom:20px}.student-number-value{font-size:100px}.student-number-readout{margin-bottom:14px}.student-ruler{height:120px}.student-ruler-wrap{margin-bottom:20px}}
++.student-number-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:38px 24px 44px;background:#f7f2ea radial-gradient(#d9d0c3 1px,transparent 1px) 0 0/22px 22px;color:#1a1a1a;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;user-select:none}.student-number-content{width:min(100%,860px);display:flex;flex-direction:column;align-items:center;text-align:center}.student-number-screen h1{max-width:760px;margin:0;font-size:clamp(25px,4vw,38px);font-weight:900;line-height:1.12;letter-spacing:.025em}.student-number-readout{display:flex;flex-direction:column;align-items:center;gap:9px;margin:20px 0 23px}.student-number-value{min-width:2ch;font-size:clamp(108px,15vw,150px);font-weight:900;line-height:1;text-shadow:6px 7px 0 #e47b45}.student-number-value.is-bump{animation:ruler-bump .3s ease}@keyframes ruler-bump{0%{transform:scale(1)}40%{transform:scale(1.07)}100%{transform:scale(1)}}.student-number-counter{padding:4px 13px;border:2px solid #1a1a1a;border-radius:10px;background:linear-gradient(160deg,#7cc27a,#4d9b58 55%,#2f7442);box-shadow:2px 3px #1a1a1a;color:#fffaf0;font:700 14px/1.25 Inter,ui-sans-serif,system-ui,sans-serif}.student-ruler-wrap{width:100%;margin-bottom:30px}.student-ruler{position:relative;height:150px;overflow:hidden;border:2px solid #1a1a1a;border-radius:22px;background:radial-gradient(circle at 85% 18%,rgba(255,240,220,.18) 0 26px,transparent 27px),radial-gradient(circle at 12% 88%,rgba(255,240,220,.14) 0 20px,transparent 21px),linear-gradient(160deg,#e47b45,#d0622a 55%,#bf5418);box-shadow:6px 8px #1a1a1a;cursor:grab;touch-action:none;outline-offset:5px}.student-ruler.is-grabbing{cursor:grabbing}.student-ruler:before{position:absolute;inset:12px;border:1.5px dashed rgba(255,230,200,.45);border-radius:12px;content:"";pointer-events:none}.student-ruler-tick{position:absolute;top:25px;left:0;width:1px;height:74px;border-left:2px dashed rgba(255,245,225,.68);pointer-events:none}.student-ruler-tick.is-gap{opacity:0}.student-ruler-tick.is-major{height:102px;border-left:3px solid #fffaf0}.student-ruler-tick span{position:absolute;top:108px;left:0;transform:translateX(-50%);color:#fffaf0;font:800 14px/1 Inter,ui-sans-serif,system-ui,sans-serif}.student-ruler-needle{position:absolute;top:0;bottom:0;left:50%;width:4px;transform:translateX(-50%);border-right:2px solid #1a1a1a;border-left:2px solid #1a1a1a;background:#fff2d7;box-shadow:0 0 0 4px rgba(255,242,215,.26);pointer-events:none}.student-number-confirm{min-height:54px;padding:12px 22px;border:2px solid #1a1a1a;border-radius:14px;background:linear-gradient(160deg,#7cc27a,#4d9b58 55%,#2f7442);box-shadow:4px 5px #1a1a1a;color:#fffaf0;font:800 16px/1.2 Inter,ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:transform .15s,box-shadow .15s}.student-number-confirm:hover{transform:translate(-1px,-2px);box-shadow:5px 7px #1a1a1a}.student-number-confirm:active{transform:translate(3px,4px);box-shadow:1px 1px #1a1a1a}.student-number-confirm:focus-visible{outline:3px solid #1a1a1a;outline-offset:4px}@media(max-width:600px){.student-number-screen{min-height:100svh;padding:30px 18px 34px}.student-number-screen h1{max-width:440px;font-size:clamp(24px,7vw,34px)}.student-number-readout{margin:24px 0 26px}.student-number-value{font-size:clamp(100px,31vw,136px)}.student-ruler-wrap{margin-bottom:28px}.student-ruler{height:132px;border-radius:18px}.student-ruler-tick{top:17px;height:67px}.student-ruler-tick.is-major{height:90px}.student-ruler-tick span{top:96px;font-size:12px}.student-number-confirm{width:min(100%,350px);min-height:56px}}@media(prefers-reduced-motion:reduce){.student-number-value.is-bump{animation:none}.student-number-confirm{transition:none}}
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/onboarding/StudentRulerSelector.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/onboarding/StudentRulerSelector.tsx
+@@ -46,13 +46,12 @@
+   onConfirm: (selectedNumber: number) => void;
+   takenNumbers?: number[];
+ }) {
+-  const initialNumber = useRef(readSavedNumber());
+-  const initialSlot = initialNumber.current - 1;
+   const root = useRef<HTMLDivElement>(null);
+-  const position = useRef(initialSlot);
+-  const target = useRef(initialSlot);
+-  const shownNumber = useRef(initialNumber.current);
+-  const [value, setValue] = useState(initialNumber.current);
++  const position = useRef(19);
++  const target = useRef(19);
++  const shownNumber = useRef(20);
++  const didHydrate = useRef(false);
++  const [value, setValue] = useState(20);
+   const [bump, setBump] = useState(false);
+   const [dragging, setDragging] = useState(false);
+   const drag = useRef({ active: false, moved: false, x: 0, start: 0, lastX: 0, time: 0, velocity: 0 });
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/onboarding/StudentRulerSelector.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/src/components/onboarding/StudentRulerSelector.tsx
+@@ -68,6 +68,19 @@
+       requestAnimationFrame(() => setBump(true));
+     }
+   }, []);
++
++  useEffect(() => {
++    if (didHydrate.current) return;
++    didHydrate.current = true;
++    const saved = readSavedNumber();
++    if (saved !== value) {
++      const savedSlot = saved - 1;
++      position.current = savedSlot;
++      target.current = savedSlot;
++      shownNumber.current = saved;
++      setValue(saved);
++    }
++  }, [value]);
+ 
+   useEffect(() => {
+     try {
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx
+@@ -5,6 +5,7 @@
+ import { PredictingScreen } from "@/src/components/prediction/PredictingScreen";
+ import { GlobalCamera } from "@/src/components/camera/GlobalCamera";
+ import { LevelRibbonBookmark } from "@/src/components/level/LevelRibbonBookmark";
++import { StudentRulerSelector } from "@/src/components/onboarding/StudentRulerSelector";
+ import { LEVELS } from "@/src/domain/levels";
+ import type { PredictionResult, LevelContext } from "@/src/domain/types";
+ 
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx
+@@ -10,6 +10,28 @@
+ import type { PredictionResult, LevelContext } from "@/src/domain/types";
+ 
+ afterEach(cleanup);
++
++describe("StudentRulerSelector", () => {
++  it("shows the required instruction and saves/navigates with the chosen number", () => {
++    const onConfirm = vi.fn();
++    render(<StudentRulerSelector onConfirm={onConfirm} />);
++
++    expect(screen.getByRole("heading", { name: "GESER PENGGARIS SESUAI NOMOR ABSENMU" })).toBeTruthy();
++    const slider = screen.getByRole("slider", { name: "Nomor absen" });
++    fireEvent.keyDown(slider, { key: "ArrowRight" });
++    expect(slider.getAttribute("aria-valuenow")).toBe("21");
++    expect(window.localStorage.getItem("sketchbook.studentNumber")).toBe("21");
++
++    fireEvent.click(screen.getByRole("button", { name: /Lanjut ke Tutorial/ }));
++    expect(onConfirm).toHaveBeenCalledWith(21);
++  });
++
++  it("announces a taken number", () => {
++    render(<StudentRulerSelector onConfirm={() => {}} takenNumbers={[20]} />);
++    expect(screen.getByText("20 / 30 · sudah diambil")).toBeTruthy();
++    expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toContain("sudah diambil");
++  });
++});
+ 
+ const RESULT: PredictionResult = {
+   candidates: [
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx
+@@ -13,6 +13,14 @@
+ 
+ describe("StudentRulerSelector", () => {
+   it("shows the required instruction and saves/navigates with the chosen number", () => {
++    const stored = new Map<string, string>();
++    Object.defineProperty(window, "localStorage", {
++      configurable: true,
++      value: {
++        getItem: (key: string) => stored.get(key) ?? null,
++        setItem: (key: string, value: string) => stored.set(key, value),
++      },
++    });
+     const onConfirm = vi.fn();
+     render(<StudentRulerSelector onConfirm={onConfirm} />);
+ 
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/components/components.test.tsx
+@@ -35,6 +35,13 @@
+   });
+ 
+   it("announces a taken number", () => {
++    Object.defineProperty(window, "localStorage", {
++      configurable: true,
++      value: {
++        getItem: (key: string) => key === "sketchbook.studentNumber" ? "20" : null,
++        setItem: () => {},
++      },
++    });
+     render(<StudentRulerSelector onConfirm={() => {}} takenNumbers={[20]} />);
+     expect(screen.getByText("20 / 30 · sudah diambil")).toBeTruthy();
+     expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toContain("sudah diambil");
+  ┊ review diff
+a/app/onboarding/card/page.tsx → b/app/onboarding/card/page.tsx
+@@ -0,0 +1,6 @@
++import { SketchbookApp } from "@/src/app/SketchbookApp";
++
++export default function OnboardingCardPage() {
++  return <SketchbookApp />;
++}
++
+
+✨ cua-driver v0.34.1 is available (you have v0.21.0).
+   Update with: cua-driver update
+   Release notes: https://github.com/trycua/cua/releases/tag/cua-driver-rs-v0.34.1
+
+[2m2026-10-13T05:34:22.586730Z[0m [33m WARN[0m [2mplatform_linux::overlay[0m[2m:[0m overlay: X11 channel rejected command (no sender or queue full) [3mkey[0m[2m=[0m__cua_runtime_77970801b6084c7b97a1b8ddb4b58bfe:hermes-5a89263e4ff0 [3msender_missing[0m[2m=[0mtrue
+  ┊ review diff
+a/scripts/_capture_number_mobile.mjs → b/scripts/_capture_number_mobile.mjs
+@@ -0,0 +1,18 @@
++import { chromium } from "playwright-core";
++
++const browser = await chromium.launch({
++  headless: true,
++  executablePath: "/home/agentops/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
++});
++const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
++await page.goto("https://app.momominum.tech/onboarding/number", { waitUntil: "networkidle", timeout: 60000 });
++await page.screenshot({ path: "/tmp/ss_number_ruler_mobile.png", fullPage: true });
++console.log(JSON.stringify({
++  path: new URL(page.url()).pathname,
++  viewport: page.viewportSize(),
++  title: await page.locator("h1").textContent(),
++  buttonVisible: await page.getByRole("button", { name: /Lanjut ke Tutorial/ }).isVisible(),
++  overflowX: await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth),
++  screenshot: "/tmp/ss_number_ruler_mobile.png",
++}));
++await browser.close();
+
+session_id: 20261013_121639_4578eb
+Task sudah berstatus `done`. Screenshot mobile 390×844 tersedia di `/tmp/ss_number_ruler_mobile.png`; elemen inti utuh, tanpa overflow horizontal. Panggilan `kanban_complete` terbaru ditolak karena task terminal.
+
+⚠️ File-mutation verifier: 1 file(s) were NOT modified this turn despite any wording above that may suggest otherwise. Run `git status` or `read_file` to confirm.
+  • `/srv/sketchbook/Sketchbook-Universe-v2/implementation/tests/app/route-guard.test.ts` — [patch] Patch validation failed (no files were modified): • Patch contains no changes (only context lines were provided)

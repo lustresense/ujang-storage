@@ -1,0 +1,16 @@
+{
+  "approvals": [
+    {
+      "approved_at": "2026-11-04T05:01:53.650628Z",
+      "command": "python3 /home/agentops/.hermes/scripts/session_registry_manager.py sync",
+      "event": "on_session_start",
+      "script_mtime_at_approval": "2026-11-04T04:05:35.563515Z"
+    },
+    {
+      "approved_at": "2026-11-04T05:01:53.652305Z",
+      "command": "python3 /home/agentops/.hermes/scripts/session_registry_manager.py sync",
+      "event": "on_session_reset",
+      "script_mtime_at_approval": "2026-11-04T04:05:35.563515Z"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+name: research-controller-router
+version: "1.0.0"
+description: Route Telegram /riset and /research commands to the loopback research controller.
+author: local
+provides_hooks:
+  - pre_gateway_dispatch

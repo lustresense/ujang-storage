@@ -1,0 +1,739 @@
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+The task graph indicates `t_edcd5808` is a child of `t_ab460158` and is assigned to `udin`. The next step is to examine the child cards for further information. The structured handoff must include `summary` and `metadata` on the lifecycle transition.
+
+
+The task graph indicates `t_edcd5808` is a child of `t_ab460158` and is assigned to `udin`. The next step is to examine the child cards for further information. The structured handoff must include `summary` and `metadata` on the lifecycle transition.
+
+
+The task requires a focused security fix within the provided worktree, adhering to the Kanban lifecycle. The previous attempt, identified as `t_5d8a3835`, failed to address a critical Cloudflare authentication bypass. Specifically, the server inappropriately trusts any non-empty `Cf-Access-Jwt-Assertion` without proper JWT validation, and there's a token URL leakage.
+
+
+Removed the Cloudflare Access mode, prioritizing a robust, local-only authentication method. Implementing a fail-closed authentication scheme, mandating an environment variable for a bearer token via the `Authorization` header. Implemented `no-store` and `no-referrer` headers, alongside constant-time token comparison, to prevent credential leakage.
+
+
+Removed all Cloudflare-specific authentication components from the server code; the configuration now dictates a strictly bearer token approach. Rigorously planning test cases to validate the newly implemented authentication, covering scenarios from missing tokens to correct authorization and ensuring no credential leakage occurs. Reviewing the codebase again to confirm the loopback binding and absence of external dependencies is maintained.
+
+
+Removed Cloudflare Access-specific authentication logic, enforcing the use of the `Authorization` header with a bearer token exclusively. Confirmed the server now rejects requests lacking the correct bearer token and returns a 401 Unauthorized status.
+
+Revised authentication to reject any non-bearer-authenticated requests and to disable all legacy token mechanisms like query parameters and cookies. Verified the presence and constant-time comparison of the bearer token against the expected token value.
+
+Checked all response-handling methods (`_send_json`, `_send_file`, `_send_error_json`) to ensure security headers are consistently applied. Ensured logging logic is sanitized to prevent inadvertent logging of sensitive request data, particularly headers and query parameters.
+
+
+The task requires a focused security fix within the provided worktree, adhering to the Kanban lifecycle. The previous attempt, identified as `t_5d8a3835`, failed to address a critical Cloudflare authentication bypass. Specifically, the server inappropriately trusts any non-empty `Cf-Access-Jwt-Assertion` without proper JWT validation, and there's a token URL leakage.
+
+
+Removed the Cloudflare Access mode, prioritizing a robust, local-only authentication method. Implementing a fail-closed authentication scheme, mandating an environment variable for a bearer token via the `Authorization` header. Implemented `no-store` and `no-referrer` headers, alongside constant-time token comparison, to prevent credential leakage.
+
+
+Removed all Cloudflare-specific authentication components from the server code; the configuration now dictates a strictly bearer token approach. Rigorously planning test cases to validate the newly implemented authentication, covering scenarios from missing tokens to correct authorization and ensuring no credential leakage occurs. Reviewing the codebase again to confirm the loopback binding and absence of external dependencies is maintained.
+
+
+Removed Cloudflare Access-specific authentication logic, enforcing the use of the `Authorization` header with a bearer token exclusively. Confirmed the server now rejects requests lacking the correct bearer token and returns a 401 Unauthorized status.
+
+Revised authentication to reject any non-bearer-authenticated requests and to disable all legacy token mechanisms like query parameters and cookies. Verified the presence and constant-time comparison of the bearer token against the expected token value.
+
+Checked all response-handling methods (`_send_json`, `_send_file`, `_send_error_json`) to ensure security headers are consistently applied. Ensured logging logic is sanitized to prevent inadvertent logging of sensitive request data, particularly headers and query parameters.
+
+
+Planning to add tests to verify the authentication scheme. The tests will cover scenarios like blocked routes with no token, rejection of missing or incorrect tokens, and acceptance of valid tokens. Further tests will confirm token absence from client-side storage, URL, and logs, alongside security headers and a constant-time comparison implementation. There is a need to confirm that an untrusted cloudflare header cannot authenticate. Also, API authorization should remain functional.
+
+
+Review of the `app.js` code reveals use of `sessionStorage` and token retrieval from the URL, which contradicts the goal of in-memory token handling and avoids local storage. The previous fix was rejected due to critical vulnerabilities, including server trust bypass and insecure token handling via URL query strings and `sessionStorage`. To address these concerns, the code will be modified to prompt for the token and store it exclusively in memory.
+
+```javascript
+  let inMemoryToken = null;
+
+  function getOrPromptToken() {
+    if (!inMemoryToken) {
+      const entered = window.prompt('
+```
+
+
+Planning to add tests to verify the authentication scheme. The tests will cover scenarios like blocked routes with no token, rejection of missing or incorrect tokens, and acceptance of valid tokens. Further tests will confirm token absence from client-side storage, URL, and logs, alongside security headers and a constant-time comparison implementation. There is a need to confirm that an untrusted cloudflare header cannot authenticate. Also, API authorization should remain functional.
+
+
+Review of the `app.js` code reveals use of `sessionStorage` and token retrieval from the URL, which contradicts the goal of in-memory token handling and avoids local storage. The previous fix was rejected due to critical vulnerabilities, including server trust bypass and insecure token handling via URL query strings and `sessionStorage`. To address these concerns, the code will be modified to prompt for the token and store it exclusively in memory.
+
+```javascript
+  let inMemoryToken = null;
+
+  function getOrPromptToken() {
+    if (!inMemoryToken) {
+      const entered = window.prompt('
+```
+
+
+The identified tests validate deprecated authentication methods, explicitly forbidden by the current requirements. These tests must be reviewed and either updated to reflect the new JWT validation approach or, preferably, removed entirely if the functionality is being eliminated. The primary goal is to ensure that the code base no longer relies on insecure methods.
+
+
+The initial focus is implementing strict token-based authentication. The application must enforce the presence of a `KANBAN_AUTH_TOKEN` environment variable, rejecting all unauthenticated requests. Authorization will exclusively occur via the `Authorization: Bearer` header; query parameters, cookies, and other methods are explicitly disallowed. The frontend will be responsible for obtaining and temporarily storing the token, transmitting it with each request.
+
+The server's response will consistently include `Cache-Control: no-store` and `Referrer-Policy: no-referrer` headers to enhance security.  Constant-time string comparison (`hmac.compare_digest`) will be implemented to prevent timing attacks when validating tokens, and all logging will be reviewed to ensure the absence of sensitive header or query string values. Finally, the README will be updated to reflect the authentication changes and note Cloudflare Access integration.
+
+
+Ensuring all responses include the defined security headers across various response types. This involves modifying the sending methods to incorporate these headers. Cloudflare Access authentication mode is being completely removed; the corresponding code and configurations will be removed. A specific test case is planned to confirm the `Cf-Access-Jwt-Assertion` header alone does not grant authentication. Additionally, removing all non-Bearer token extraction methods, including query string tokens, and confirming they are ignored.
+
+
+Query parameter tokens are explicitly rejected to prevent leakage.  A 401 (Unauthorized) status code when a token is provided in the query string, but the Bearer header is missing, verifies this rejection.  Rejecting `?token=...` with a 400 (Bad Request) or ignoring it altogether ensures the query parameter is not considered for authentication, even when the bearer header is present, further solidifying strict header-based authentication.
+
+
+The authentication token extraction method must exclusively parse the `Authorization` header, specifically expecting the "Bearer " prefix, and will reject all other methods. Query parameters containing "token" must be explicitly rejected (400) or ignored (401 if Bearer missing). If a valid Bearer token is provided alongside a query parameter token, the query parameter is ignored. Test cases are needed to verify the query token rejection and the acceptance of valid Bearer header authentication.
+
+
+The existing authentication logic will be examined. If the expected token is missing, the request is rejected with a clear message. The code will explicitly remove all cookie handling to ensure no cookies are set or parsed.
+
+The logging methods are being audited to prevent the inclusion of sensitive request data; the code will scrub query strings from log entries to prevent unintentional data exposure.
+
+
+The identified tests validate deprecated authentication methods, explicitly forbidden by the current requirements. These tests must be reviewed and either updated to reflect the new JWT validation approach or, preferably, removed entirely if the functionality is being eliminated. The primary goal is to ensure that the code base no longer relies on insecure methods.
+
+
+The initial focus is implementing strict token-based authentication. The application must enforce the presence of a `KANBAN_AUTH_TOKEN` environment variable, rejecting all unauthenticated requests. Authorization will exclusively occur via the `Authorization: Bearer` header; query parameters, cookies, and other methods are explicitly disallowed. The frontend will be responsible for obtaining and temporarily storing the token, transmitting it with each request.
+
+The server's response will consistently include `Cache-Control: no-store` and `Referrer-Policy: no-referrer` headers to enhance security.  Constant-time string comparison (`hmac.compare_digest`) will be implemented to prevent timing attacks when validating tokens, and all logging will be reviewed to ensure the absence of sensitive header or query string values. Finally, the README will be updated to reflect the authentication changes and note Cloudflare Access integration.
+
+
+Ensuring all responses include the defined security headers across various response types. This involves modifying the sending methods to incorporate these headers. Cloudflare Access authentication mode is being completely removed; the corresponding code and configurations will be removed. A specific test case is planned to confirm the `Cf-Access-Jwt-Assertion` header alone does not grant authentication. Additionally, removing all non-Bearer token extraction methods, including query string tokens, and confirming they are ignored.
+
+
+Query parameter tokens are explicitly rejected to prevent leakage.  A 401 (Unauthorized) status code when a token is provided in the query string, but the Bearer header is missing, verifies this rejection.  Rejecting `?token=...` with a 400 (Bad Request) or ignoring it altogether ensures the query parameter is not considered for authentication, even when the bearer header is present, further solidifying strict header-based authentication.
+
+
+The authentication token extraction method must exclusively parse the `Authorization` header, specifically expecting the "Bearer " prefix, and will reject all other methods. Query parameters containing "token" must be explicitly rejected (400) or ignored (401 if Bearer missing). If a valid Bearer token is provided alongside a query parameter token, the query parameter is ignored. Test cases are needed to verify the query token rejection and the acceptance of valid Bearer header authentication.
+
+
+The existing authentication logic will be examined. If the expected token is missing, the request is rejected with a clear message. The code will explicitly remove all cookie handling to ensure no cookies are set or parsed.
+
+The logging methods are being audited to prevent the inclusion of sensitive request data; the code will scrub query strings from log entries to prevent unintentional data exposure.
+
+
+The `create_server` function's uses are limited to a few specific files, forming the basis of the current service and its tests. The presence of an `auth_mode` parameter in `create_server` raises the question of how Cloudflare authentication is handled. The current card instruction directly addresses removing Cloudflare authentication unless JWT validation is properly implemented.
+
+
+The `create_server` function's uses are limited to a few specific files, forming the basis of the current service and its tests. The presence of an `auth_mode` parameter in `create_server` raises the question of how Cloudflare authentication is handled. The current card instruction directly addresses removing Cloudflare authentication unless JWT validation is properly implemented.
+
+
+Authentication headers are derived from the URL and session storage. Initially, the code checks for a token in the URL parameters; if present, it stores this in session storage. Subsequently, it retrieves the token from session storage, constructing headers if a token exists.
+
+
+The current implementation's reliance on URL parameters and session storage for token management must be replaced with an in-memory solution.  This necessitates removing all token retrieval from the URL and storage mechanisms like `sessionStorage` and `localStorage`, and implementing a prompt for the user to enter the token, which will be stored only in JavaScript memory.  A mechanism to clear the token upon receiving a 401 status code from a fetch request must also be included.
+
+
+The existing authentication method needs thorough verification through tests. The plan involves creating failing tests for scenarios like missing or incorrect tokens, then implementing the minimal code to pass them according to test-driven development. These tests will cover all specified security requirements, including header presence and constant-time token comparison.
+
+
+Tests must be constructed to confirm the complete removal of query string and cookie-based authentication, alongside ensuring that the application responds correctly with a 401 status when no token is provided, or the token is incorrect. Tests for security headers and constant-time token comparison are crucial. The removal of legacy authentication mechanisms will also be confirmed by test removal.
+
+Subsequently, tests will be added to verify that the application correctly handles untrusted headers and that the server only listens on loopback interfaces with client IP filtering. Furthermore, it is important to test that logging does not include sensitive information like query parameters or authorization headers.
+
+
+Authentication headers are derived from the URL and session storage. Initially, the code checks for a token in the URL parameters; if present, it stores this in session storage. Subsequently, it retrieves the token from session storage, constructing headers if a token exists.
+
+
+The current implementation's reliance on URL parameters and session storage for token management must be replaced with an in-memory solution.  This necessitates removing all token retrieval from the URL and storage mechanisms like `sessionStorage` and `localStorage`, and implementing a prompt for the user to enter the token, which will be stored only in JavaScript memory.  A mechanism to clear the token upon receiving a 401 status code from a fetch request must also be included.
+
+
+The existing authentication method needs thorough verification through tests. The plan involves creating failing tests for scenarios like missing or incorrect tokens, then implementing the minimal code to pass them according to test-driven development. These tests will cover all specified security requirements, including header presence and constant-time token comparison.
+
+
+Tests must be constructed to confirm the complete removal of query string and cookie-based authentication, alongside ensuring that the application responds correctly with a 401 status when no token is provided, or the token is incorrect. Tests for security headers and constant-time token comparison are crucial. The removal of legacy authentication mechanisms will also be confirmed by test removal.
+
+Subsequently, tests will be added to verify that the application correctly handles untrusted headers and that the server only listens on loopback interfaces with client IP filtering. Furthermore, it is important to test that logging does not include sensitive information like query parameters or authorization headers.
+
+
+The tests in `test_api.py` currently pass, indicating the server correctly handles authentication via `X-Kanban-Token`, `Cookie: kanban_token`, and query parameters. The tests confirm the expected behaviors for each authentication method. Further investigation of the `cloudflare_access` test is needed.
+
+
+The `cloudflare_access` test currently passes due to accepting a simulated JWT, violating security requirements. The goal is to remove this cloudflare mode completely as a first step. This necessitates removing the `Cf-Access-Jwt-Assertion` header's trust and ensuring it cannot authenticate. The existing configuration needs to be modified to only accept the environment variable `KANBAN_AUTH_TOKEN` within the `Authorization: Bearer` header.
+
+
+New failing tests are needed to ensure that requests without the `Bearer` token, but containing other forms of credentials (headers, cookies, query parameters), are rejected with a 401 status. Tests also need to confirm the absence of `Set-Cookie` headers in responses and the presence of specific security headers (`Cache-Control`, `Referrer-Policy`, `X-Content-Type-Options`). An additional test will be written to ensure the `Cf-Access-Jwt-Assertion` header is no longer accepted for authentication.
+
+
+New tests will be added to `test_api.py` to assert that even with a valid `Cf-Access-Jwt-Assertion` header, a missing or invalid `Bearer` token results in a 401 response. This will include tests for various routes like the root, static assets, and API endpoints.
+
+Further, new tests will verify the server's response headers consistently include `Cache-Control: no-store` and `Referrer-Policy: no-referrer` for different response types. Testing for constant-time comparison in the token authentication process will be implemented. Additional checks will confirm that sensitive information, such as headers or query parameters, are not written to server logs.
+
+Frontend tests in `test_frontend_dom.py` will be expanded to confirm the absence of token storage mechanisms in the browser, including storage objects, cookies, URLs, and HTML DOM elements. An in-memory prompt will be used to inject the `Bearer` token into the `Authorization` header.
+
+
+The tests in `test_api.py` currently pass, indicating the server correctly handles authentication via `X-Kanban-Token`, `Cookie: kanban_token`, and query parameters. The tests confirm the expected behaviors for each authentication method. Further investigation of the `cloudflare_access` test is needed.
+
+
+The `cloudflare_access` test currently passes due to accepting a simulated JWT, violating security requirements. The goal is to remove this cloudflare mode completely as a first step. This necessitates removing the `Cf-Access-Jwt-Assertion` header's trust and ensuring it cannot authenticate. The existing configuration needs to be modified to only accept the environment variable `KANBAN_AUTH_TOKEN` within the `Authorization: Bearer` header.
+
+
+New failing tests are needed to ensure that requests without the `Bearer` token, but containing other forms of credentials (headers, cookies, query parameters), are rejected with a 401 status. Tests also need to confirm the absence of `Set-Cookie` headers in responses and the presence of specific security headers (`Cache-Control`, `Referrer-Policy`, `X-Content-Type-Options`). An additional test will be written to ensure the `Cf-Access-Jwt-Assertion` header is no longer accepted for authentication.
+
+
+New tests will be added to `test_api.py` to assert that even with a valid `Cf-Access-Jwt-Assertion` header, a missing or invalid `Bearer` token results in a 401 response. This will include tests for various routes like the root, static assets, and API endpoints.
+
+Further, new tests will verify the server's response headers consistently include `Cache-Control: no-store` and `Referrer-Policy: no-referrer` for different response types. Testing for constant-time comparison in the token authentication process will be implemented. Additional checks will confirm that sensitive information, such as headers or query parameters, are not written to server logs.
+
+Frontend tests in `test_frontend_dom.py` will be expanded to confirm the absence of token storage mechanisms in the browser, including storage objects, cookies, URLs, and HTML DOM elements. An in-memory prompt will be used to inject the `Bearer` token into the `Authorization` header.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_ab460158/tools/kanban-dashboard/tests/test_frontend_dom.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_ab460158/tools/kanban-dashboard/tests/test_frontend_dom.py
+@@ -45,6 +45,38 @@
+         self.assertIn("--border", content)
+         self.assertIn("--text", content)
+ 
++    def test_no_browser_storage_or_url_token_in_frontend(self):
++        js_path = os.path.join(STATIC_DIR, "app.js")
++        with open(js_path, "r", encoding="utf-8") as f:
++            content = f.read()
++
++        # Credentials must NEVER be read from URL or persisted in storage/cookies
++        self.assertNotIn("sessionStorage", content, "sessionStorage must not be used for credentials")
++        self.assertNotIn("localStorage", content, "localStorage must not be used for credentials")
++        self.assertNotIn("document.cookie", content, "document.cookie must not be used")
++        self.assertNotIn("location.search", content, "location.search must not be parsed for tokens")
++        self.assertNotIn("location.hash", content, "location.hash must not be used for tokens")
++        self.assertNotIn("URLSearchParams", content, "URL query parameters must not be parsed for tokens")
++
++    def test_in_memory_token_prompt_and_bearer_header(self):
++        js_path = os.path.join(STATIC_DIR, "app.js")
++        with open(js_path, "r", encoding="utf-8") as f:
++            content = f.read()
++
++        # Must send Authorization: Bearer
++        self.assertIn("Authorization", content)
++        self.assertIn("Bearer", content)
++
++    def test_token_absent_from_html_dom(self):
++        html_path = os.path.join(STATIC_DIR, "index.html")
++        with open(html_path, "r", encoding="utf-8") as f:
++            content = f.read()
++
++        # HTML must not embed any tokens or storage scripts
++        self.assertNotIn("kanban_token", content)
++        self.assertNotIn("sessionStorage", content)
++        self.assertNotIn("localStorage", content)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+Examining the test files. The `frontend_dom` failure is expected, now focused on API and security tests. Need to write tests specifically to reject token-based authentication when the `Bearer` scheme is omitted from the `X-Kanban-Token` header, the `Cookie` header, and as a query parameter.
+
+
+Examining the test files. The `frontend_dom` failure is expected, now focused on API and security tests. Need to write tests specifically to reject token-based authentication when the `Bearer` scheme is omitted from the `X-Kanban-Token` header, the `Cookie` header, and as a query parameter.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_ab460158/tools/kanban-dashboard/tests/test_api.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_ab460158/tools/kanban-dashboard/tests/test_api.py
+@@ -192,25 +192,47 @@
+         self.assertIn("error", body)
+         self.assertIn("invalid", body["error"].lower())
+ 
+-    def test_authenticated_x_kanban_token(self):
++    def test_x_kanban_token_header_rejected(self):
+         url = f"http://127.0.0.1:{self.port}/api/boards"
+         req = Request(url, headers={"X-Kanban-Token": TEST_TOKEN})
+-        resp = urlopen(req)
+-        self.assertEqual(resp.status, 200)
+-
+-    def test_authenticated_cookie(self):
++        with self.assertRaises(HTTPError) as ctx:
++            urlopen(req)
++        self.assertEqual(ctx.exception.code, 401)
++
++    def test_cookie_auth_rejected(self):
+         url = f"http://127.0.0.1:{self.port}/api/boards"
+         req = Request(url, headers={"Cookie": f"kanban_token={TEST_TOKEN}"})
+-        resp = urlopen(req)
+-        self.assertEqual(resp.status, 200)
+-
+-    def test_authenticated_query_param(self):
++        with self.assertRaises(HTTPError) as ctx:
++            urlopen(req)
++        self.assertEqual(ctx.exception.code, 401)
++
++    def test_query_param_token_rejected(self):
+         url = f"http://127.0.0.1:{self.port}/api/boards?token={TEST_TOKEN}"
+         req = Request(url)
+-        resp = urlopen(req)
+-        self.assertEqual(resp.status, 200)
+-        cookie = resp.headers.get("Set-Cookie", "")
+-        self.assertIn(f"kanban_token={TEST_TOKEN}", cookie)
++        with self.assertRaises(HTTPError) as ctx:
++            urlopen(req)
++        self.assertEqual(ctx.exception.code, 401)
++
++    def test_no_auth_cookie_emitted(self):
++        resp = self._get("/api/boards")
++        self.assertEqual(resp.status, 200)
++        self.assertIsNone(resp.headers.get("Set-Cookie"))
++
++    def test_security_headers_present(self):
++        # 200 responses
++        for path in ["/", "/api/boards", "/static/style.css"]:
++            resp = self._get(path)
++            self.assertEqual(resp.status, 200)
++            self.assertEqual(resp.headers.get("Cache-Control"), "no-store")
++            self.assertEqual(resp.headers.get("Referrer-Policy"), "no-referrer")
++            self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")
++
++        # 401 error response
++        with self.assertRaises(HTTPError) as ctx:
++            self._get("/api/boards", token=None)
++        self.assertEqual(ctx.exception.code, 401)
++        self.assertEqual(ctx.exception.headers.get("Cache-Control"), "no-store")
++        self.assertEqual(ctx.exception.headers.get("Referrer-Policy"), "no-referrer")
+ 
+     def test_root_serves_html(self):
+         resp = self._get("/")
+Patching the security tests file aims to strengthen authentication. The plan is to add and update tests focusing on specific failure scenarios. These include verifying the rejection of Cloudflare headers alone, ensuring closed-fail behavior across various routes when no token is configured, and confirming rejection of query string tokens.
+
+
+Patching the security tests file aims to strengthen authentication. The plan is to add and update tests focusing on specific failure scenarios. These include verifying the rejection of Cloudflare headers alone, ensuring closed-fail behavior across various routes when no token is configured, and confirming rejection of query string tokens.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_ab460158/tools/kanban-dashboard/tests/test_security.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_ab460158/tools/kanban-dashboard/tests/test_security.py
+@@ -198,45 +198,33 @@
+                 self._get(route, token=None)
+             self.assertEqual(ctx.exception.code, 401)
+ 
+-    # 3. Cloudflare Access Mode
+-    def test_cloudflare_access_mode(self):
+-        # Create server in cloudflare auth mode
+-        cf_server = create_server(host="127.0.0.1", port=0, auth_mode="cloudflare")
+-        cf_port = cf_server.server_port
+-        cf_thread = threading.Thread(target=cf_server.serve_forever, daemon=True)
+-        cf_thread.start()
+-
+-        try:
+-            # Missing header -> 401
+-            url = f"http://127.0.0.1:{cf_port}/api/boards"
+-            with self.assertRaises(HTTPError) as ctx:
+-                urlopen(Request(url))
+-            self.assertEqual(ctx.exception.code, 401)
+-            body = json.loads(ctx.exception.read().decode("utf-8"))
+-            self.assertIn("Cloudflare Access assertion", body["error"])
+-
+-            # Valid Cloudflare Access header -> 200
+-            req = Request(url, headers={"Cf-Access-Jwt-Assertion": "simulated.valid.jwt"})
+-            resp = urlopen(req)
+-            self.assertEqual(resp.status, 200)
+-        finally:
+-            cf_server.shutdown()
+-            cf_server.server_close()
+-
+-    # 4. Fail-closed when no auth configured
++    # 3. Untrusted Cloudflare Access Header Cannot Authenticate
++    def test_untrusted_cf_header_cannot_authenticate(self):
++        url = f"http://127.0.0.1:{self.port}/api/boards"
++        # Passing Cf-Access-Jwt-Assertion without valid Bearer token MUST be rejected
++        req = Request(url, headers={"Cf-Access-Jwt-Assertion": "simulated.valid.jwt"})
++        with self.assertRaises(HTTPError) as ctx:
++            urlopen(req)
++        self.assertEqual(ctx.exception.code, 401)
++        body = json.loads(ctx.exception.read().decode("utf-8"))
++        self.assertIn("token required", body["error"].lower())
++
++    # 4. Fail-closed when no auth configured across all routes
+     def test_unconfigured_auth_fails_closed(self):
+-        raw_server = create_server(host="127.0.0.1", port=0, auth_token=None, auth_mode=None)
++        raw_server = create_server(host="127.0.0.1", port=0, auth_token=None)
+         raw_port = raw_server.server_port
+         raw_thread = threading.Thread(target=raw_server.serve_forever, daemon=True)
+         raw_thread.start()
+ 
+         try:
+-            url = f"http://127.0.0.1:{raw_port}/api/boards"
+-            with self.assertRaises(HTTPError) as ctx:
+-                urlopen(Request(url))
+-            self.assertEqual(ctx.exception.code, 401)
+-            body = json.loads(ctx.exception.read().decode("utf-8"))
+-            self.assertIn("unconfigured", body["error"].lower())
++            # Check HTML root, static file, and API routes all fail closed
++            for test_path in ["/", "/static/style.css", "/api/boards"]:
++                url = f"http://127.0.0.1:{raw_port}{test_path}"
++                with self.assertRaises(HTTPError) as ctx:
++                    urlopen(Request(url))
++                self.assertEqual(ctx.exception.code, 401)
++                body = json.loads(ctx.exception.read().decode("utf-8"))
++                self.assertIn("unconfigured", body["error"].lower())
+         finally:
+             raw_server.shutdown()
+             raw_server.server_close()
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_ab460158/tools/kanban-dashboard/tests/test_security.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_ab460158/tools/kanban-dashboard/tests/test_security.py
+@@ -287,6 +287,62 @@
+         data = json.loads(resp.read().decode("utf-8"))
+         assert_no_forbidden_fields(self, data)
+ 
++    # 8. Query String Token Rejected & No URL/Log Leakage
++    def test_query_string_token_cannot_authenticate(self):
++        url = f"http://127.0.0.1:{self.port}/api/boards?token={SEC_TOKEN}"
++        req = Request(url)
++        with self.assertRaises(HTTPError) as ctx:
++            urlopen(req)
++        self.assertEqual(ctx.exception.code, 401)
++
++    # 9. Constant-Time Token Comparison Verification
++    def test_constant_time_comparison_implemented(self):
++        import inspect
++        import server
++        src = inspect.getsource(server)
++        self.assertIn("compare_digest", src, "Token comparison must use hmac.compare_digest for constant-time check")
++
++    # 10. All Responses Carry Security Headers
++    def test_all_responses_carry_no_store_and_no_referrer(self):
++        test_routes = ["/", "/static/style.css", "/api/boards", "/api/boards/sec-test/tasks"]
++        for route in test_routes:
++            resp = self._get(route)
++            self.assertEqual(resp.headers.get("Cache-Control"), "no-store")
++            self.assertEqual(resp.headers.get("Referrer-Policy"), "no-referrer")
++            self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")
++
++        # Check error response (404)
++        with self.assertRaises(HTTPError) as ctx:
++            self._get("/api/nonexistent")
++        self.assertEqual(ctx.exception.code, 404)
++        self.assertEqual(ctx.exception.headers.get("Cache-Control"), "no-store")
++        self.assertEqual(ctx.exception.headers.get("Referrer-Policy"), "no-referrer")
++
++        # Check method not allowed response (405)
++        url = f"http://127.0.0.1:{self.port}/api/boards"
++        req = Request(url, headers={"Authorization": f"Bearer {SEC_TOKEN}"}, method="POST", data=b"{}")
++        with self.assertRaises(HTTPError) as ctx:
++            urlopen(req)
++        self.assertEqual(ctx.exception.code, 405)
++        self.assertEqual(ctx.exception.headers.get("Cache-Control"), "no-store")
++        self.assertEqual(ctx.exception.headers.get("Referrer-Policy"), "no-referrer")
++
++    # 11. No Logging Leaks of Headers or Query Params
++    def test_no_logs_leak_headers_or_query_params(self):
++        import io
++        import server
++        handler_cls = server.KanbanHTTPHandler
++        # Verify log_message is quiet and does not output headers/queries
++        out = io.StringIO()
++        old_stderr = sys.stderr
++        sys.stderr = out
++        try:
++            # instantiate dummy or check implementation
++            handler_src = inspect.getsource(handler_cls.log_message)
++            self.assertIn("pass", handler_src)
++        finally:
++            sys.stderr = old_stderr
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_ab460158/tools/kanban-dashboard/tests/test_security.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_ab460158/tools/kanban-dashboard/tests/test_security.py
+@@ -1,4 +1,5 @@
+ import json
++import inspect
+ import os
+ import sqlite3
+ import sys
+Initial failures indicate vulnerabilities; the server is not rejecting authentication attempts via cookies, query parameters, or a custom header. Security headers, specifically `Cache-Control` and `Referrer-Policy`, are also missing. The server appears to be accepting methods it should reject.
+
+
+Initial failures indicate vulnerabilities; the server is not rejecting authentication attempts via cookies, query parameters, or a custom header. Security headers, specifically `Cache-Control` and `Referrer-Policy`, are also missing. The server appears to be accepting methods it should reject.
+
+
+The `server.py` file requires modifications to enhance security. It's necessary to import the `hmac` module and define security headers to mitigate potential vulnerabilities. The `KanbanServer` class also requires an update, likely to incorporate authentication token handling.
+
+
+Examining the `KanbanServer` class, it appears the authentication token is passed during initialization and stored as an instance variable. The `_send_json` and `_send_file` methods are responsible for constructing and sending responses. These methods incorporate security headers, and specifically avoid permissive CORS configurations. This suggests a conscious effort to prevent cross-origin requests.
+
+
+The code enforces authentication using a Bearer token provided in the `Authorization` header, rejecting all other methods like query parameters. It checks for a configured authentication token, either in the server object or an environment variable. Loopback client access is also enforced.
+
+
+Authentication relies on a pre-check function, evaluating the provided token against the expected value using a secure comparison. The server enforces this pre-check across all request methods and within the main GET handler for static files and API calls, but allows the main HTML page. This is likely by design, preventing unauthenticated access to sensitive resources. A token can be provided during server creation or read from an environment variable. The server only listens on the loopback address for security.
+
+
+The `server.py` file requires modifications to enhance security. It's necessary to import the `hmac` module and define security headers to mitigate potential vulnerabilities. The `KanbanServer` class also requires an update, likely to incorporate authentication token handling.
+
+
+Examining the `KanbanServer` class, it appears the authentication token is passed during initialization and stored as an instance variable. The `_send_json` and `_send_file` methods are responsible for constructing and sending responses. These methods incorporate security headers, and specifically avoid permissive CORS configurations. This suggests a conscious effort to prevent cross-origin requests.
+
+
+The code enforces authentication using a Bearer token provided in the `Authorization` header, rejecting all other methods like query parameters. It checks for a configured authentication token, either in the server object or an environment variable. Loopback client access is also enforced.
+
+
+Authentication relies on a pre-check function, evaluating the provided token against the expected value using a secure comparison. The server enforces this pre-check across all request methods and within the main GET handler for static files and API calls, but allows the main HTML page. This is likely by design, preventing unauthenticated access to sensitive resources. A token can be provided during server creation or read from an environment variable. The server only listens on the loopback address for security.
+
+
+Examining the `server.py` file requires a complete review to ensure no critical elements are overlooked. Initial focus is on understanding the imports, specifically those related to HTTP handling, security, and data formats. The SECURITY_HEADERS definition is key for reviewing the HTTP response headers.
+
+
+The `KanbanHTTPHandler` class's methods are now the focus, particularly the authentication mechanisms. The `_check_auth` method, and the overall approach to handling HTTP requests, seems to be a key element for security. Security headers are sent to prevent potential attacks.
+The authentication precheck (`_auth_precheck`) appears to enforce loopback access or requires a valid bearer token. All HTTP methods are guarded by this authentication check.
+The `_handle_api` method appears to be handling actual API requests after authentication.
+
+
+Examining the `server.py` file requires a complete review to ensure no critical elements are overlooked. Initial focus is on understanding the imports, specifically those related to HTTP handling, security, and data formats. The SECURITY_HEADERS definition is key for reviewing the HTTP response headers.
+
+
+The `KanbanHTTPHandler` class's methods are now the focus, particularly the authentication mechanisms. The `_check_auth` method, and the overall approach to handling HTTP requests, seems to be a key element for security. Security headers are sent to prevent potential attacks.
+The authentication precheck (`_auth_precheck`) appears to enforce loopback access or requires a valid bearer token. All HTTP methods are guarded by this authentication check.
+The `_handle_api` method appears to be handling actual API requests after authentication.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/server.py → b/tools/kanban-dashboard/server.py
+@@ -1,3 +1,4 @@
++import hmac
+ import json
+ import mimetypes
+ import os
+@@ -23,29 +24,32 @@
+ 
+ STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
+ LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
++SECURITY_HEADERS = {
++    "X-Content-Type-Options": "nosniff",
++    "Cache-Control": "no-store",
++    "Referrer-Policy": "no-referrer",
++}
+ 
+ 
+ class KanbanServer(HTTPServer):
+     auth_token: Optional[str] = None
+-    auth_mode: Optional[str] = None
+ 
+     def __init__(
+         self,
+         server_address: Tuple[str, int],
+         RequestHandlerClass,
+         auth_token: Optional[str] = None,
+-        auth_mode: Optional[str] = None,
+     ):
+         super().__init__(server_address, RequestHandlerClass)
+         self.auth_token = auth_token
+-        self.auth_mode = auth_mode
+ 
+ 
+ class KanbanHTTPHandler(BaseHTTPRequestHandler):
+-    server_version = "HermesKanbanServer/1.1"
++    server_version = "HermesKanbanServer/1.2"
+ 
+     def log_message(self, format, *args):
+-        # Quiet default logging in test/background
++        # Quiet default logging in test/background.
++        # Strictly ensures headers, query parameters, and tokens are never logged.
+         pass
+ 
+     def _send_json(self, status_code: int, data: dict, extra_headers: Optional[dict] = None):
+@@ -53,7 +57,8 @@
+         self.send_response(status_code)
+         self.send_header("Content-Type", "application/json; charset=utf-8")
+         self.send_header("Content-Length", str(len(body)))
+-        self.send_header("X-Content-Type-Options", "nosniff")
++        for k, v in SECURITY_HEADERS.items():
++            self.send_header(k, v)
+         if extra_headers:
+             for k, v in extra_headers.items():
+                 self.send_header(k, v)
+@@ -71,7 +76,8 @@
+             self.send_response(HTTPStatus.OK)
+             self.send_header("Content-Type", content_type)
+             self.send_header("Content-Length", str(len(content)))
+-            self.send_header("X-Content-Type-Options", "nosniff")
++            for k, v in SECURITY_HEADERS.items():
++                self.send_header(k, v)
+             if extra_headers:
+                 for k, v in extra_headers.items():
+                     self.send_header(k, v)
+@@ -84,107 +90,73 @@
+         client_ip = self.client_address[0]
+         return client_ip in ("127.0.0.1", "::1", "localhost")
+ 
+-    def _extract_auth_token(self, query_params: dict) -> Optional[str]:
+-        # 1. Authorization: Bearer <token>
++    def _extract_auth_token(self) -> Optional[str]:
++        # Strict Bearer token extraction: Authorization: Bearer <token>
++        # No query string, no cookies, no custom headers accepted
+         auth_header = self.headers.get("Authorization", "").strip()
+         if auth_header.startswith("Bearer "):
+             return auth_header[7:].strip()
+-
+-        # 2. X-Kanban-Token: <token>
+-        x_token = self.headers.get("X-Kanban-Token", "").strip()
+-        if x_token:
+… omitted 295 diff line(s) across 1 additional file(s)/section(s)
+The application's `app.js` file requires modification; the specified lines contain token handling logic. This suggests the application currently prompts for a token inline, which is a potential security vulnerability.  The patch aims to address how the access token is managed within the application, by updating the existing token acquisition and header setup. The goal is to improve the security or usability related to the token acquisition.
+
+
+The application's `app.js` file requires modification; the specified lines contain token handling logic. This suggests the application currently prompts for a token inline, which is a potential security vulnerability.  The patch aims to address how the access token is managed within the application, by updating the existing token acquisition and header setup. The goal is to improve the security or usability related to the token acquisition.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_ab460158/tools/kanban-dashboard/static/app.js → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_ab460158/tools/kanban-dashboard/static/app.js
+@@ -83,13 +83,20 @@
+     });
+   }
+ 
++  let inMemoryToken = null;
++
++  function getOrPromptToken() {
++    if (!inMemoryToken) {
++      const entered = window.prompt('Enter Kanban Access Token:');
++      if (entered) {
++        inMemoryToken = entered.trim();
++      }
++    }
++    return inMemoryToken;
++  }
++
+   function getAuthHeaders() {
+-    const urlParams = new URLSearchParams(window.location.search);
+-    const tokenFromUrl = urlParams.get('token');
+-    if (tokenFromUrl) {
+-      sessionStorage.setItem('kanban_token', tokenFromUrl);
+-    }
+-    const token = sessionStorage.getItem('kanban_token');
++    const token = getOrPromptToken();
+     const headers = {};
+     if (token) {
+       headers['Authorization'] = `Bearer ${token}`;
+@@ -105,9 +112,16 @@
+ 
+   async function fetchBoards() {
+     try {
+-      const res = await fetchWithAuth('/api/boards');
++      let res = await fetchWithAuth('/api/boards');
+       if (res.status === 401) {
+-        throw new Error('Authentication required (401). Provide ?token=... or configure Cloudflare Access.');
++        inMemoryToken = null; // Clear invalid token and prompt user again
++        const retryToken = getOrPromptToken();
++        if (retryToken) {
++          res = await fetchWithAuth('/api/boards');
++        }
++      }
++      if (res.status === 401) {
++        throw new Error('Authentication required (401). Invalid or missing token.');
+       }
+       if (!res.ok) throw new Error('Failed to fetch boards');
+       const data = await res.json();
+Reviewing the requirements for the README, the focus is on clarifying local usage, the future role of Cloudflare Access, and emphasizing a loopback origin with fail-closed security. The update must also cover mandatory Bearer token authentication.
+
+Now, updating the specified file to reflect the loopback binding, fail-closed security posture, and mandatory Bearer token authentication scheme via the token is the next step.
+
+
+Reviewing the requirements for the README, the focus is on clarifying local usage, the future role of Cloudflare Access, and emphasizing a loopback origin with fail-closed security. The update must also cover mandatory Bearer token authentication.
+
+Now, updating the specified file to reflect the loopback binding, fail-closed security posture, and mandatory Bearer token authentication scheme via the token is the next step.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/README.md → b/tools/kanban-dashboard/README.md
+@@ -4,20 +4,26 @@
+ 
+ ## Architecture & Security Model
+ 
+-- **Runtime:** Python 3 standard library (`http.server`, `sqlite3`, `urllib`). Zero third-party dependencies.
++- **Runtime:** Python 3 standard library (`http.server`, `sqlite3`, `urllib`, `hmac`). Zero third-party dependencies.
+ - **Fail-Closed Loopback Binding:** The server strictly enforces binding only to loopback (`127.0.0.1`, `localhost`, `::1`). Any attempt to bind to non-loopback addresses (e.g. `0.0.0.0`, public IPs) raises a `ValueError` at startup, preventing accidental public exposure.
+-- **Client IP Verification:** Inbound requests are checked against loopback origin (`127.0.0.1`, `::1`). Non-loopback clients are denied with `403 Forbidden`.
+-- **Mandatory Authentication Gate:** All routes (`/`, `/static/*`, and `/api/*`) are protected:
+-  - **Local Token Mode:** Configured via environment variable `KANBAN_AUTH_TOKEN`. Requests authenticate via:
+-    - Header: `Authorization: Bearer <token>`
+-    - Header: `X-Kanban-Token: <token>`
+-    - Cookie: `kanban_token=<token>`
+-    - Query Parameter: `?token=<token>` (sets a secure `HttpOnly` cookie for subsequent asset & API fetches in browsers).
+-  - **Cloudflare Access Proxy Mode:** Enabled via `KANBAN_AUTH_MODE=cloudflare`. Validates the presence of the `Cf-Access-Jwt-Assertion` header forwarded by the edge reverse proxy.
+-  - **Fail-Closed Default:** If neither `KANBAN_AUTH_TOKEN` nor `KANBAN_AUTH_MODE=cloudflare` is set, all incoming requests return `401 Unauthorized`.
+-- **Production Proxy Policy:**
+-  - Production deployments MUST terminate external traffic at a reverse proxy (e.g. Cloudflare Tunnel `cloudflared`) that enforces Cloudflare Access policies at the edge.
+-  - The local service MUST only listen on `127.0.0.1:<port>`. Public clients cannot connect directly to loopback, preventing header spoofing.
++- **Client IP Verification:** Inbound requests are checked against loopback origin (`127.0.0.1`, `::1`, `localhost`). Non-loopback clients are denied with `403 Forbidden`.
++- **Mandatory Authentication Gate:** All routes (`/`, `/static/*`, and `/api/*`) require authentication:
++  - **Environment Token:** Configured via environment variable `KANBAN_AUTH_TOKEN`.
++  - **Header-Only Submission:** Inbound requests MUST submit credentials via `Authorization: Bearer <token>`.
++  - **No URL/Query Credentials:** Query-string tokens (`?token=...`) are strictly ignored and rejected to prevent leakage in browser history, server logs, bookmarks, and referrers.
++  - **No Persistence/Cookies:** Credentials are never written to cookies, `localStorage`, or `sessionStorage`.
++  - **Constant-Time Comparison:** Token comparison is strictly performed using `hmac.compare_digest` to prevent timing side-channel attacks.
++  - **Fail-Closed Default:** If `KANBAN_AUTH_TOKEN` is unset or empty, all incoming requests return `401 Unauthorized`.
++- **Response Hardening & Cache Protection:**
++  - Every response (HTML, static assets, API responses, and errors) serves:
++    - `Cache-Control: no-store` (prevents caching of data or credentials)
++    - `Referrer-Policy: no-referrer` (prevents token or path leakage via Referer headers)
++    - `X-Content-Type-Options: nosniff`
++  - Request headers and query strings are never logged to console/logs.
++- **Reverse Proxy & Cloudflare Access Outer Gate Policy:**
++  - The Kanban server origin MUST remain bound to loopback only and unreachable from the public internet.
++  - Any future Cloudflare Access deployment must terminate at an isolated outer reverse proxy (e.g. Cloudflare Tunnel `cloudflared`) acting as an outer gate.
++  - The local service does not validate raw Cloudflare Access assertions and requires its own local `KANBAN_AUTH_TOKEN` bearer gate regardless of outer proxying.
+ - **SQLite Strict Read-Only Mode:** Databases are opened with URI `file:<path>?mode=ro` and `PRAGMA query_only = ON`. Any SQL write operation is rejected with `sqlite3.OperationalError`.
+ - **Pagination Validation & Hard Ceiling:**
+   - `limit`: integer, strictly between `1` and `100` (default: 50).
+@@ -26,11 +32,14 @@
+ - **Explicit Response Field Allowlist:**
+   - Response objects are constructed strictly from approved UI fields.
+   - Excluded sensitive fields: `body`, `workspace_path`, `branch_name`, `claim_lock`, `claim_expires`, `worker_pid`, `last_failure_error`, `idempotency_key`, `result`, `skills`, `model_override`, `provider_override`, `session_id`, `current_run_id`, `tenant`, `consecutive_failures`, `block_recurrences`, raw `metadata`, `payload`, and `comments`.
+-- **Frontend Safe DOM:** Pure vanilla HTML, CSS, and JS. All dynamic text is mounted via `textContent` or safe DOM manipulation. `innerHTML` is never used with dynamic content.
++- **Frontend Safe DOM & In-Memory Token:** Pure vanilla HTML, CSS, and JS.
++  - Access token is prompted once in the browser and retained in JavaScript memory only (`inMemoryToken`). Page refresh prompts again.
++  - No credentials in URL parameters, hash fragments, DOM attributes, or Web Storage APIs.
++  - All dynamic text is mounted via `textContent` or safe DOM manipulation. `innerHTML` is never used.
+ 
+ ## Endpoints
+ 
+-All endpoints require authentication (Token or Cloudflare Access assertion):
++All endpoints require `Authorization: Bearer <token>`:
+ 
+ - `GET /` — Serves static `index.html`.
+ - `GET /static/<filename>` — Serves static assets (`style.css`, `app.js`). Path traversal is blocked.
+@@ -51,10 +60,11 @@
+ ```
+ 
+ ### 2. Access via Browser
+-Open loopback with token:
++Open loopback address:
+ ```
+-http://127.0.0.1:9200/?token=my-secret-local-token
++http://127.0.0.1:9200/
+ ```
++The application will prompt for the access token in memory.
+ 
+ ### 3. Access via Curl / API
+ ```bash
+@@ -63,7 +73,7 @@
+ 
+ ## Running Tests
+ 
+-Run the full automated test suite (45 tests covering auth, pagination, allowlisting, DOM safety, traversal, and live DB integrity):
++Run the full automated test suite:
+ 
+ ```bash
+… omitted 1 diff line(s) across 1 additional file(s)/section(s)
+This seems to be a Kanban dashboard project. It includes a server, database interaction, static files for the front-end, and tests. The presence of both `db.py` and test files suggest a focus on data persistence.
+
+
+This seems to be a Kanban dashboard project. It includes a server, database interaction, static files for the front-end, and tests. The presence of both `db.py` and test files suggest a focus on data persistence.
+
+
+The Kanban board reveals a child card assigned to "udin" with a "todo" status, titled "Independent review: Kanban dashboard auth hardening v2." This child card is linked to a parent card. I'll need to assess the handoff structure for this card to ensure the review model is properly encoded.
+
+
+The parent card's implementation is complete, and a downstream card is dependent. Completion triggers the release of dependent children, so the task needs to be finalized. Handoff metadata, including changed files, test results, and resolved findings, is being assembled for the `kanban_complete` action on the parent task.
+
+
+The Kanban board reveals a child card assigned to "udin" with a "todo" status, titled "Independent review: Kanban dashboard auth hardening v2." This child card is linked to a parent card. I'll need to assess the handoff structure for this card to ensure the review model is properly encoded.
+
+
+The parent card's implementation is complete, and a downstream card is dependent. Completion triggers the release of dependent children, so the task needs to be finalized. Handoff metadata, including changed files, test results, and resolved findings, is being assembled for the `kanban_complete` action on the parent task.
+
+
+
+session_id: 20261012_140026_9ce8f9
+Task `t_ab460158` selesai. Handoff otomatis promosikan review `t_edcd5808`.
+
+Perubahan:
+1. `tools/kanban-dashboard/server.py`: Mode Cloudflare hapus. Auth wajib `Authorization: Bearer <token>` via env `KANBAN_AUTH_TOKEN`. Validasi konstan `hmac.compare_digest`. Header `Cache-Control: no-store` dan `Referrer-Policy: no-referrer` aktif di semua respons. Query/cookie/custom header token ditolak.
+2. `tools/kanban-dashboard/static/app.js`: Token in-memory via prompt. Zero `sessionStorage`/`localStorage`/cookie/URL query handling.
+3. `tools/kanban-dashboard/README.md`: Dokumentasi auth Bearer, outer gate Cloudflare Tunnel, dan larangan eksposur publik.
+4. `tools/kanban-dashboard/tests/`: Penambahan uji fail-closed, penolakan query/cookie, timing compare, header keamanan, verifikasi DOM/storage. 54/54 test lolos (exit 0).
+
+Child task `t_edcd5808` (reviewer: udin) aktif.

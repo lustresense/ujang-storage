@@ -1,0 +1,104 @@
+  ┊ review diff
+a/inventory.py → b/inventory.py
+@@ -0,0 +1,11 @@
++import sqlite3, os
++paths=['/home/agentops/.hermes/kanban/boards/sketchbook-universe-v2/kanban.db','/home/agentops/.hermes/kanban/boards/airs-exhibition-v7/kanban.db']
++for p in paths:
++    print('\nDB',p,'exists',os.path.exists(p))
++    if not os.path.exists(p):
++        continue
++    c=sqlite3.connect('file:'+p+'?mode=ro',uri=True)
++    print('tables:')
++    for row in c.execute("select name,sql from sqlite_master where type='table'"):
++        print(row)
++    c.close()
+  ┊ review diff
+a/audit.py → b/audit.py
+@@ -0,0 +1,14 @@
++import sqlite3, json, os
++boards={'sketchbook':'/home/agentops/.hermes/kanban/boards/sketchbook-universe-v2/kanban.db','airs':'/home/agentops/.hermes/kanban/boards/airs-exhibition-v7/kanban.db'}
++for name,path in boards.items():
++ c=sqlite3.connect('file:'+path+'?mode=ro',uri=True); c.row_factory=sqlite3.Row
++ print('\n###',name)
++ print('TOTAL',c.execute('select count(*) from tasks').fetchone()[0])
++ print('STATUS',json.dumps([dict(r) for r in c.execute('select status,count(*) n from tasks group by status order by status')]))
++ rows=c.execute('select id,title,assignee,status,priority,created_at,started_at,completed_at,result,workspace_path,project_id from tasks order by created_at').fetchall()
++ for r in rows:
++  d=dict(r); tid=d['id']
++  links=[dict(x) for x in c.execute('select parent_id,child_id from task_links where parent_id=? or child_id=?',(tid,tid))]
++  counts={t:c.execute(f'select count(*) from {t} where task_id=?',(tid,)).fetchone()[0] for t in ['task_comments','task_events','task_runs','task_attachments','kanban_notify_subs']}
++  print(json.dumps({'task':d,'links':links,'counts':counts},ensure_ascii=False))
++ c.close()
+  ┊ review diff
+a/details.py → b/details.py
+@@ -0,0 +1,14 @@
++import sqlite3,json
++p='/home/agentops/.hermes/kanban/boards/sketchbook-universe-v2/kanban.db'; c=sqlite3.connect('file:'+p+'?mode=ro',uri=True); c.row_factory=sqlite3.Row
++ids=['t_35ee2d2c','t_da5209a5','t_4148689f','t_881fc2df','t_0ff2b8e4','t_48d36b20','t_332c998d','t_9965a70a','t_a84dae9a','t_c306264b','t_7155eec8','t_effd3a78','t_3b4a8b2a','t_a68ad07f','t_2abee380','t_95535544','t_9300222d','t_6c835eb3','t_01cefc1c','t_bdb68076','t_857fee9a','t_69adb99f','t_bd9eb9ea','t_d4cf9044','t_2c57b7b6','t_745010f3','t_a9e7272b','t_027324a6']
++for tid in ids:
++ print('\n##',tid)
++ for table,cols in [('task_comments','author,body,created_at'),('task_runs','profile,status,outcome,summary,error'),('task_events','kind,payload,created_at')]:
++  rows=c.execute(f'select {cols} from {table} where task_id=? order by '+('id' if table!='task_runs' else 'id'),(tid,)).fetchall()
++  if table=='task_events': rows=[r for r in rows if r['kind'] in ('blocked','completed','review_requested','changes_requested','created','claimed','released')]
++  print(table,json.dumps([dict(x) for x in rows],ensure_ascii=False))
++# cross-board matching IDs and task titles
++for tid in ['t_c306264b','t_7155eec8','t_effd3a78','t_3b4a8b2a','t_a68ad07f','t_2abee380','t_95535544','t_9300222d','t_6c835eb3','t_01cefc1c','t_bdb68076','t_857fee9a','t_69adb99f','t_bd9eb9ea']:
++ row=c.execute('select title from tasks where id=?',(tid,)).fetchone(); print('AIRS_CANDIDATE',tid, row[0] if row else '')
++c.close()
++}
+  ┊ review diff
+a//home/agentops/.hermes/kanban/workspaces/t_6af44248/details.py → b//home/agentops/.hermes/kanban/workspaces/t_6af44248/details.py
+@@ -11,4 +11,3 @@
+ for tid in ['t_c306264b','t_7155eec8','t_effd3a78','t_3b4a8b2a','t_a68ad07f','t_2abee380','t_95535544','t_9300222d','t_6c835eb3','t_01cefc1c','t_bdb68076','t_857fee9a','t_69adb99f','t_bd9eb9ea']:
+  row=c.execute('select title from tasks where id=?',(tid,)).fetchone(); print('AIRS_CANDIDATE',tid, row[0] if row else '')
+ c.close()
+-}
+  ┊ review diff
+a/crosscheck.py → b/crosscheck.py
+@@ -0,0 +1,20 @@
++import sqlite3,json
++S='/home/agentops/.hermes/kanban/boards/sketchbook-universe-v2/kanban.db'; A='/home/agentops/.hermes/kanban/boards/airs-exhibition-v7/kanban.db'
++s=sqlite3.connect('file:'+S+'?mode=ro',uri=True);a=sqlite3.connect('file:'+A+'?mode=ro',uri=True)
++for name,c in [('S',s),('A',a)]:
++ print(name,'ids',c.execute('select count(*) from tasks').fetchone()[0],'links',c.execute('select count(*) from task_links').fetchone()[0])
++ print(name,'statuses',c.execute('select status,count(*) from tasks group by status').fetchall())
++print('id overlap',s.execute('select id from tasks intersect select id from tasks',()).fetchall() if False else s.execute('select s.id from tasks s join tasks a on 0').fetchall())
++# cross db ID overlap via rows
++si={r[0] for r in s.execute('select id from tasks')}; ai={r[0] for r in a.execute('select id from tasks')}; print('OVERLAP',sorted(si&ai))
++# Are sketchbook-linked IDs internal/external to selected AIRS cohort?
++for tid,title in s.execute("select id,title from tasks where title like '%AIRS%' or workspace_path like '%AIRS%'").fetchall():
++ links=s.execute('select parent_id,child_id from task_links where parent_id=? or child_id=?',(tid,tid)).fetchall()
++ print('AIRS_LINKS',tid,links)
++# sketchbook cleanup no links to the eight proposed archive ids outside cohort
++archive={'t_35ee2d2c','t_da5209a5','t_4148689f','t_881fc2df','t_0ff2b8e4','t_48d36b20','t_332c998d','t_9965a70a'}
++for pid,cid in s.execute('select parent_id,child_id from task_links'):
++ if (pid in archive) != (cid in archive): print('ARCHIVE_EXTERNAL_EDGE',pid,cid)
++print('ARCHIVE_LISTED',len(archive))
++# Candidate AIRS task data extra inspect paths/categories already done
++s.close();a.close()
+
+session_id: 20261012_184200_d43a2d
+Audit read-only selesai. Tidak ada perubahan DB.
+
+Sketchbook Universe: 31 kartu — 14 done, 8 blocked, 3 ready, 6 todo.
+
+A. Kandidat aman diarsipkan: 2 kartu done, dengan QA/recovery selesai:
+- `t_35ee2d2c` — recovery; catatan menyebut typecheck, 80 tes, E2E, dan visual QA lulus.
+- `t_da5209a5` — QA; catatan menyebut 31/31 pemeriksaan lulus.
+
+B. Keep:
+- Aktif/relevan: `t_c8f5acc0`, `t_766cfaa1`, `t_c306264b`, `t_2abee380`, `t_95535544`, `t_6c835eb3`, `t_01cefc1c`, `t_bdb68076`, `t_857fee9a`, `t_69adb99f`, `t_bd9eb9ea`.
+- Done, tapi tetap berguna sebagai riwayat Sketchbook: `t_4148689f`, `t_881fc2df`, `t_0ff2b8e4`, `t_48d36b20`, `t_332c998d`, `t_9965a70a`, `t_a84dae9a`.
+
+C. AIRS salah papan; tujuan `airs-exhibition-v7`:
+- Tanpa dependency lokal: `t_7155eec8`, `t_effd3a78`, `t_3b4a8b2a`, `t_a68ad07f`, `t_2abee380`, `t_95535544`, `t_9300222d`, `t_6c835eb3`, `t_01cefc1c`, `t_bdb68076`, `t_c306264b`.
+- Terikat dependency internal AIRS; pindahkan sebagai satu kelompok agar edge tetap utuh: `t_857fee9a` → `t_69adb99f` → `t_bd9eb9ea`.
+- Total kandidat AIRS: 14. Semuanya bertema AIRS v7 atau ber-workspace `/srv/sketchbook/AIRS_Exhibition_Server_v7/...`.
+
+D. Ambigu/ditahan:
+- `t_d4cf9044`, `t_2c57b7b6`, `t_745010f3`, `t_a9e7272b`, `t_027324a6`: assignee `agyrunner` sudah retired, tetapi semua terhubung ke `t_766cfaa1` dan push GitHub/force-push. Keep sampai diputuskan apakah seluruh rangkaian obsolete.
+- `t_de7084a6`: task OmniRoute, bukan Sketchbook; keep di tempatnya.
+
+Proyeksi bila arsip A dan pindahkan C: Sketchbook 17 kartu (12 done, 8 blocked, 2 ready, 4 todo). AIRS 51 kartu (6 done, 15 blocked, 2 ready, 28 todo). Angka AIRS belum menghitung dampak dependency gate dari pemindahan; hitung status perlu dievaluasi ulang setelah operasi.
+
+Catatan migrasi: ID tidak tumpang tindih antar-DB saat audit. Namun cross-DB move mentah berisiko memutus `task_links`, karena `t_766cfaa1` bergantung pada lima kartu di rangkaian agyrunner. Perlu pindahkan metadata bersama: comments, events, runs, attachments, subscriptions, serta link dan run-ID terkait. Jangan hapus riwayat.

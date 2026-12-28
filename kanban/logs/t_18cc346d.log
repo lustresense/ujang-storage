@@ -1,0 +1,4 @@
+  ⚠ tirith security scanner enabled but not available — command scanning will use pattern matching only
+
+session_id: 20261012_134322_8ca681
+Review not approved. Posted blocking findings to implementation card `t_344534f6`: missing auth gate, unbounded pagination offset, excessive exposed fields. Targeted tests: 24/24 pass, but gaps remain. Review-card request-changes was refused because this worker is scoped to the review card.

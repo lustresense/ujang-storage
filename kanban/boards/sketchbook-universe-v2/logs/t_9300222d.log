@@ -1,0 +1,158 @@
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+**Planning Tier 2 Kanban profiling tasks**
+
+**Verifying test-driven tooling and config****Planning Tier 2 Kanban profiling tasks**
+
+**Verifying test-driven tooling and config****Assessing MediaPipe sidecar browser-only approach**
+
+
+**Planning delegated MediaPipe sidecar implementation****Assessing MediaPipe sidecar browser-only approach**
+
+**Planning delegated MediaPipe sidecar implementation****Defining profiling harness scope**
+
+
+**Planning server timing instrumentation****Defining profiling harness scope**
+
+**Planning server timing instrumentation****Deciding MediaPipe sidecar implementation**
+
+
+**Planning CPU baseline profiling harness**
+
+**Implementing static contract tests**
+
+**Planning unittest setup and script execution**
+
+**Designing profiling instrumentation and timing headers**
+
+**Planning request-timing decorator with profiling header**
+
+**Planning captureFrames timing enhancement**
+
+**Designing profiled captureFrames helper**
+
+**Implementing optional MediaPipe sidecar import**
+
+**Planning dynamic network tests****Deciding MediaPipe sidecar implementation**
+
+**Planning CPU baseline profiling harness**
+
+**Implementing static contract tests**
+
+**Planning unittest setup and script execution**
+
+**Designing profiling instrumentation and timing headers**
+
+**Planning request-timing decorator with profiling header**
+
+**Planning captureFrames timing enhancement**
+
+**Designing profiled captureFrames helper**
+
+**Implementing optional MediaPipe sidecar import**
+
+  ┊ review diff
+a/tests/test_baseline_and_sidecar_contract.py → b/tests/test_baseline_and_sidecar_contract.py
+@@ -0,0 +1,39 @@
++"""Static contracts for opt-in profiling and browser-only MediaPipe sidecar."""
++from pathlib import Path
++import unittest
++
++ROOT = Path(__file__).resolve().parents[1]
++
++
++class BaselineAndSidecarContractTests(unittest.TestCase):
++    def test_recognition_baseline_harness_requires_exactly_twenty_frames(self):
++        script = ROOT / "scripts" / "profile_recognition_baseline.py"
++        self.assertTrue(script.is_file())
++        source = script.read_text(encoding="utf-8")
++        self.assertIn("--frames", source)
++        self.assertIn("expected=20", source)
++        self.assertIn("X-AIRS-Profile", source)
++        self.assertIn("Server-Timing", source)
++
++    def test_profile_output_exposes_required_server_stages(self):
++        source = (ROOT / "app" / "app.py").read_text(encoding="utf-8")
++        for stage in ("decode", "inference_voting", "db", "total"):
++            self.assertIn(stage, source)
++
++    def test_sidecar_keeps_mediapipe_data_inside_browser(self):
++        source = (ROOT / "static" / "js" / "mediapipe-sidecar.js").read_text(encoding="utf-8")
++        self.assertIn("FaceLandmarker", source)
++        self.assertIn("eyeBlinkLeft", source)
++        self.assertIn("eyeBlinkRight", source)
++        self.assertNotIn("fetch(", source)
++        self.assertNotIn("FormData", source)
++
++    def test_recognition_payload_contains_only_existing_frame_fields(self):
++        source = (ROOT / "static" / "js" / "user-flow.js").read_text(encoding="utf-8")
++        self.assertIn('fd.append("frames[]"', source)
++        self.assertNotIn('fd.append("landmarks"', source)
++        self.assertNotIn('fd.append("blink"', source)
++
++
++if __name__ == "__main__":
++    unittest.main()
+**Planning dynamic network tests****Planning red testing execution****Planning red testing execution**
+**Planning delegated subagent implementation****Planning delegated subagent implementation**
+[subagent-0] ⚠️ Iteration budget exhausted (16/16) — asking model to summarise
+⚠️  Reached maximum iterations (16). Requesting summary...
+**Verifying source and test consistency****Verifying source and test consistency**
+**Planning dynamic test implementation****Planning dynamic test implementation****Verifying onnxruntime version consistency**
+
+
+**Planning integration tests without server restart**
+
+**Finalizing kanban and pinning requirements**
+
+**Deciding to pin onnxruntime to 1.19.2**
+
+**Completing kanban metadata file tests****Verifying onnxruntime version consistency**
+
+**Planning integration tests without server restart**
+
+**Finalizing kanban and pinning requirements**
+
+**Deciding to pin onnxruntime to 1.19.2**
+
+**Completing kanban metadata file tests****Adjusting source parity test for module update**
+
+
+**Verifying exact onnxruntime version constraint**
+
+**Confirming test execution limitations and review status**
+
+**Clarifying completion criteria for delivery****Adjusting source parity test for module update**
+
+**Verifying exact onnxruntime version constraint**
+
+**Confirming test execution limitations and review status**
+
+**Clarifying completion criteria for delivery****Explaining baseline limitations without data**
+
+session_id: 20260924_135834_e83345
+Beres cok. Nggak ada reboot, restart/rebuild app, driver install, maupun perubahan Proxmox/network.
+
+Yang jadi:
+- `scripts/profile_recognition_baseline.py`
+  - Harness manual/opt-in, wajib tepat 20 JPEG.
+  - Kirim ke `/api/recognize` pakai `X-AIRS-Profile: 1`.
+  - Output timing client `capture`, `encode`, `upload` dan server `decode`, `inference_voting`, `db`, `total`.
+- `app/app.py:107-116`, `app/app.py:360-417`
+  - `Server-Timing` hanya keluar bila header profiling itu tepat bernilai `1`. Request normal nggak berubah.
+- `static/js/mediapipe-sidecar.js`
+  - Sidecar browser-only pakai konsep `FaceLandmarker`, `eyeBlinkLeft/right`, threshold dan hold 300ms.
+  - Belum di-load atau di-hook ke UI. Modul ini nggak punya `fetch` atau `FormData`, jadi landmark/blink nggak dikirim ke Flask.
+- `docs/CPU_BASELINE_AND_MEDIAPIPE_SIDECAR.md`
+  - Lokasi source, konfigurasi aktif, command profiling, limitasi baseline, serta plan ORT-GPU 1.19.2.
+- `tests/test_baseline_and_sidecar_contract.py`
+  - Kontrak regression untuk profiling stage dan boundary MediaPipe.
+
+Evidence:
+- `python3 -m unittest -v tests/test_baseline_and_sidecar_contract.py` → 4/4 OK
+- `python3 -m unittest discover -v tests` → 4/4 OK
+- `python3 -m py_compile app/app.py scripts/profile_recognition_baseline.py` → lolos
+- `node --check static/js/mediapipe-sidecar.js` → lolos
+- Harness validasi 2 frame sengaja gagal dengan `expected=20 actual=2`, jadi guard count kebukti.
+
+Baseline angka belum gw klaim karena workspace nggak punya fixture 20 JPEG identik dan task ini melarang traffic/restart tanpa approval. Konfigurasi aktif tetap 20 frame, gap 25ms, q0.85 untuk register dan q0.8 untuk verification.

@@ -1,0 +1,11 @@
+{
+  "slug": "airs-exhibition-v7",
+  "name": "AIRS Exhibition v7",
+  "description": "",
+  "icon": "",
+  "color": "",
+  "default_workdir": "/srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7",
+  "project_id": null,
+  "created_at": 1790307382,
+  "archived": false
+}

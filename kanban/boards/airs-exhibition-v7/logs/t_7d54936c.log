@@ -1,0 +1,611 @@
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+**Orienting to kanban task****Orienting to kanban task****Inspecting task-related git files**
+**Inspecting task-related git files****Loading pa-orchestrator skill****Loading pa-orchestrator skill**
+**Planning database testing setup**
+
+**Designing fallback database path strategy****Planning database testing setup**
+
+**Designing fallback database path strategy****Planning manual task execution and testing**
+
+
+**Designing quality_gate with DB ledger and tests****Planning manual task execution and testing**
+
+**Designing quality_gate with DB ledger and tests****Designing DB-dependent validation with TDD**
+
+
+**Updating tests to seed and validate job DB**
+
+**Enforcing strict source-to-claim validation rules**
+
+**Enforcing unique source excerpts for claims**
+
+**Planning artifact validation and quality gate rewrite**
+
+**Designing strict ledger DB validation test**
+
+**Planning test database setup**
+
+**Evaluating job directory validation errors**
+
+**Adding test for legacy job validation**
+
+**Planning incremental test additions****Designing DB-dependent validation with TDD**
+
+**Updating tests to seed and validate job DB**
+
+**Enforcing strict source-to-claim validation rules**
+
+**Enforcing unique source excerpts for claims**
+
+**Planning artifact validation and quality gate rewrite**
+
+**Designing strict ledger DB validation test**
+
+**Planning test database setup**
+
+**Evaluating job directory validation errors**
+
+**Adding test for legacy job validation**
+
+  ┊ review diff
+a//home/agentops/research-controller/tests/test_quality_gate.py → b//home/agentops/research-controller/tests/test_quality_gate.py
+@@ -232,10 +232,19 @@
+                 "No peer-reviewed study covers outdoor illumination variance "
+                 "for mid-air gesture systems; user testing required."
+             ),
+-        },
++        }
+     ])
+     job_dir = write_fixture(tmp_path, REQUEST, report, good_artifacts())
+     result = validate_job_directory(job_dir)
+     assert result["valid"] is True, (
+         f"UNSUPPORTED claim with substantive limitation should pass; errors: {result['errors']}"
+     )
++
++
++def test_legacy_fixture_rejects_ghost_ledger_source():
++    """Strict gate must inspect the persisted source ledger, not only report shape."""
++    fixture = Path(__file__).parents[1] / "jobs" / "job_a8a6e1665a6f92d7"
++    result = validate_job_directory(fixture)
++    assert result["valid"] is False
++    assert any("ledger source" in error.lower() for error in result["errors"])
++    assert any("src_9a3f0a7bd1d34b1afb22" in error for error in result["errors"])
+**Planning incremental test additions****Preparing to run tests with pytest****Preparing to run tests with pytest**
+**Adjusting environment to fix import error****Adjusting environment to fix import error**
+**Designing optional database discovery and artifact ledger validation**
+
+**Improving artifact ledger validation and synthetic test helpers**
+
+**Defining authoritative database and ledger validation rules**
+
+**Enforcing strict source-claim linkage rules**
+
+**Implementing numeric threshold tagging rules**
+
+**Revising artifact ledger binding requirements**
+
+**Planning database access with sqlite3****Designing optional database discovery and artifact ledger validation**
+
+**Improving artifact ledger validation and synthetic test helpers**
+
+**Defining authoritative database and ledger validation rules**
+
+**Enforcing strict source-claim linkage rules**
+
+**Implementing numeric threshold tagging rules**
+
+**Revising artifact ledger binding requirements**
+
+**Planning database access with sqlite3****Planning quality gate redesign with ledger validation**
+
+
+**Designing ledger validation with fallback logic**
+
+**Enforcing evidence references in stage artifacts**
+
+**Planning database source inspection script**
+
+**Analyzing database source and claim mismatches**
+
+**Enforcing source summary and content hash validation**
+
+**Completing initial content_hash test and planning further tests****Planning quality gate redesign with ledger validation**
+
+**Designing ledger validation with fallback logic**
+
+**Enforcing evidence references in stage artifacts**
+
+**Planning database source inspection script**
+
+**Analyzing database source and claim mismatches**
+
+**Enforcing source summary and content hash validation**
+
+  ┊ review diff
+a/app/quality_gate.py → b/app/quality_gate.py
+@@ -1,447 +1,257 @@
+-"""Semantic quality gate for deep research deliverables."""
+-
++"""Strict, ledger-backed quality gate for deep-research deliverables."""
++
++from __future__ import annotations
++
++import json
++import re
++import sqlite3
+ from pathlib import Path
+ from typing import Any, Dict
+ 
+-
+-def validate_job_directory(job_dir: str | Path) -> Dict[str, Any]:
+-    return {"valid": False, "errors": ["quality gate not implemented"], "warnings": []}
+-
+-
+-__all__ = ["validate_job_directory"]
+-
+-
+-def validate_report(report: Dict[str, Any], request_text: str, job_dir: str | Path) -> Dict[str, Any]:
+-    return validate_job_directory(job_dir)
+-
+-
+-__all__.append("validate_report")
+-
+-def validate_artifact(path: str | Path, stage: str) -> list[str]:
+-    return ["quality gate not implemented"]
+-
+-__all__.append("validate_artifact")
+-
+-def _unused(value: Any) -> Any:
+-    return value
+-
+-
+-def _path(value: str | Path) -> Path:
+-    return Path(value)
+-
+-
+-def _dict(value: Any) -> Dict[str, Any]:
+-    return value if isinstance(value, dict) else {}
+-
+-
+-def _str(value: Any) -> str:
++_REQUIRED_STAGES = (
++    "research_round", "critic", "gap_analysis", "verify", "synthesis", "final_review",
++)
++_MATERIAL = {"verified", "supported", "partially_supported"}
++_NUMERIC = re.compile(r"\b\d+(?:\.\d+)?\s*(?:ms|s|sec(?:onds?)?|minutes?|cm|mm|hz|%|fps|frames?|g|kb|mb|u?a)\b", re.I)
++_PROTOTYPE = "PROTOTYPE PARAMETER -- REQUIRES TUNING"
++
++
++def _text(value: Any) -> str:
+     return str(value or "").strip()
+ 
+ 
+-def _has_text(value: Any) -> bool:
+-    return bool(_str(value))
+-
+-
+-def _is_url(value: Any) -> bool:
+-    return _str(value).startswith(("http://", "https://"))
+-
+-
+-def _is_json_file(path: Path) -> bool:
+-    return path.suffix.lower() == ".json"
++def _flat(value: Any) -> str:
++    if isinstance(value, dict):
++        return " ".join(_flat(v) for v in value.values())
++    if isinstance(value, list):
++        return " ".join(_flat(v) for v in value)
++    return _text(value)
+ 
+ 
+ def _load_json(path: Path) -> Any:
+-    import json
+     return json.loads(path.read_text(encoding="utf-8"))
+ 
+… omitted 756 diff line(s) across 1 additional file(s)/section(s)
+**Completing initial content_hash test and planning further tests****Adjusting test fixtures for artifact staging**
+**Adjusting test fixtures for artifact staging****Planning synthetic fixture implementation**
+
+
+**Adapting tests for artifact identity enforcement**
+
+**Running and patching synthetic test failures****Planning synthetic fixture implementation**
+
+**Adapting tests for artifact identity enforcement**
+
+**Running and patching synthetic test failures****Planning test fixture improvements**
+
+
+**Updating test helper fixture****Planning test fixture improvements**
+
+  ┊ review diff
+a//home/agentops/research-controller/tests/test_quality_gate.py → b//home/agentops/research-controller/tests/test_quality_gate.py
+@@ -11,6 +11,17 @@
+     (job_dir / "report.json").write_text(json.dumps(report), encoding="utf-8")
+     for name, value in artifacts.items():
+         (job_dir / name).write_text(value, encoding="utf-8")
++    source = report["sources"][0]
++    claim = report["claims"][0]
++    (job_dir / "sources.jsonl").write_text(json.dumps({
++        **source, "content_hash": "a" * 64,
++    }) + "\n", encoding="utf-8")
++    (job_dir / "claims.jsonl").write_text(json.dumps(claim) + "\n", encoding="utf-8")
++    (job_dir / "evidence_links.jsonl").write_text(json.dumps({
++        "claim_id": claim["claim_id"], "source_id": source["source_id"],
++        "support_type": "direct", "verification_status": "verified_empirical",
++        "excerpt_or_note": "The study directly reports the concrete supported finding.",
++    }) + "\n", encoding="utf-8")
+     return job_dir
+ 
+ 
+@@ -50,11 +61,13 @@
+             "open questions": "User testing must resolve threshold and fatigue questions.",
+         },
+         "claims": [{
++            "claim_id": "claim-supported-finding",
+             "claim_text": "A concrete supported finding",
+             "status": "VERIFIED",
+             "evidence_link": "https://example.test/paper",
+         }],
+         "sources": [{
++            "source_id": "source-canonical-study",
+             "title": "Canonical interaction study",
+             "authors": "Example Author",
+             "year": "2024",
+@@ -67,12 +80,12 @@
+ 
+ def good_artifacts():
+     return {
+-        "research_round.json": json.dumps({"stage": "research_round", "findings": [{"claim": "Discovery found a supported interaction candidate", "source": "https://example.test/paper"}]}),
+-        "critic.json": json.dumps({"stage": "critic", "round_summary": "Critique identified and assessed false-positive and fatigue limitations.", "gaps": []}),
+-        "gap_analysis.json": json.dumps({"stage": "gap_analysis", "decision": "No gap remains material to synthesis.", "rationale": "Claims have direct sources and remaining threshold questions are explicitly marked for testing."}),
+-        "verify.json": json.dumps({"stage": "verify", "checks": [{"claim": "A concrete supported finding", "result": "verified", "source": "https://example.test/paper"}]}),
+-        "synthesis.json": json.dumps({"stage": "synthesis", "recommendation": "Prototype the smallest vocabulary with a button fallback.", "evidence": "The recommendation is bounded by the cited study."}),
+-        "final_review.json": json.dumps({"stage": "final_review", "decision": "pass", "review": "All requested sections are present, caveats are explicit, and sources are canonical."}),
++        "research_round.json": json.dumps({"stage": "research_round", "findings": [{"claim": "Discovery found a supported interaction candidate", "source": "https://example.test/paper", "source_id": "source-canonical-study"}]}),
++        "critic.json": json.dumps({"stage": "critic", "source_id": "source-canonical-study", "round_summary": "Critique identified and assessed false-positive and fatigue limitations.", "gaps": []}),
++        "gap_analysis.json": json.dumps({"stage": "gap_analysis", "source_id": "source-canonical-study", "decision": "No gap remains material to synthesis.", "rationale": "Claims have direct sources and remaining threshold questions are explicitly marked for testing."}),
++        "verify.json": json.dumps({"stage": "verify", "checks": [{"claim": "A concrete supported finding", "result": "verified", "source": "https://example.test/paper", "source_id": "source-canonical-study"}]}),
++        "synthesis.json": json.dumps({"stage": "synthesis", "source_id": "source-canonical-study", "recommendation": "Prototype the smallest vocabulary with a button fallback.", "evidence": "The recommendation is bounded by the cited study."}),
++        "final_review.json": json.dumps({"stage": "final_review", "source_id": "source-canonical-study", "decision": "pass", "review": "All requested sections are present, caveats are explicit, and sources are canonical."}),
+     }
+ 
+ 
+**Updating test helper fixture****Planning test suite redesign and fixes****Planning test suite redesign and fixes**
+**Planning numeric marking fix**
+
+**Revising test fixtures for DB ledger compliance**
+
+**Enhancing controller to attach content hash****Planning numeric marking fix**
+
+**Revising test fixtures for DB ledger compliance**
+
+**Enhancing controller to attach content hash****Planning synthesizer and test refactoring**
+
+
+**Designing verified evidence gating and tests**
+
+**Implementing ledger fixtures and DB inserts**
+
+**Updating test fixture to pass****Planning synthesizer and test refactoring**
+
+**Designing verified evidence gating and tests**
+
+**Implementing ledger fixtures and DB inserts**
+
+  ┊ review diff
+a//home/agentops/research-controller/tests/test_quality_gate.py → b//home/agentops/research-controller/tests/test_quality_gate.py
+@@ -261,3 +261,40 @@
+     assert result["valid"] is False
+     assert any("ledger source" in error.lower() for error in result["errors"])
+     assert any("src_9a3f0a7bd1d34b1afb22" in error for error in result["errors"])
++
++
++def test_material_claim_cannot_be_promoted_by_unverified_ledger_link(tmp_path):
++    job_dir = write_fixture(tmp_path, REQUEST, good_report(), good_artifacts())
++    links = [json.loads(line) for line in (job_dir / "evidence_links.jsonl").read_text().splitlines()]
++    links[0]["verification_status"] = "UNVERIFIED"
++    (job_dir / "evidence_links.jsonl").write_text(json.dumps(links[0]) + "\n", encoding="utf-8")
++    result = validate_job_directory(job_dir)
++    assert result["valid"] is False
++    assert any("direct verified" in error.lower() for error in result["errors"])
++
++
++def test_material_claim_rejects_source_fanout(tmp_path):
++    report = good_report()
++    report["claims"] = [
++        {"claim_id": f"claim-{i}", "claim_text": f"Concrete supported finding number {i}", "status": "VERIFIED", "evidence_link": "https://example.test/paper"}
++        for i in range(4)
++    ]
++    job_dir = write_fixture(tmp_path, REQUEST, report, good_artifacts())
++    source = report["sources"][0]
++    claims = report["claims"]
++    (job_dir / "claims.jsonl").write_text("".join(json.dumps(c) + "\n" for c in claims), encoding="utf-8")
++    (job_dir / "evidence_links.jsonl").write_text("".join(json.dumps({
++        "claim_id": c["claim_id"], "source_id": source["source_id"], "support_type": "direct",
++        "verification_status": "verified_empirical", "excerpt_or_note": f"Direct excerpt for claim {i} is substantive.",
++    }) + "\n" for i, c in enumerate(claims)), encoding="utf-8")
++    result = validate_job_directory(job_dir)
++    assert result["valid"] is False
++    assert any("too many claims" in error.lower() for error in result["errors"])
++
++
++def test_numeric_threshold_requires_literal_prototype_marker(tmp_path):
++    report = good_report()
++    report["sections"]["detection hypothesis"] = "Use a 30ms window only after direct evidence verifies this threshold."
++    result = validate_job_directory(write_fixture(tmp_path, REQUEST, report, good_artifacts()))
++    assert result["valid"] is False
++    assert any("PROTOTYPE PARAMETER -- REQUIRES TUNING" in error for error in result["errors"])
+a//home/agentops/research-controller/tests/test_controller_quality_gate_integration.py → b//home/agentops/research-controller/tests/test_controller_quality_gate_integration.py
+@@ -121,11 +121,13 @@
+                 "open questions": "User testing needed for thresholds and fatigue.",
+             },
+             "claims": [{
++                "claim_id": "claim_integration_valid",
+                 "claim_text": "A concrete supported finding",
+                 "status": "VERIFIED",
+                 "evidence_link": "https://example.test/paper",
+             }],
+             "sources": [{
++                "source_id": "source_integration_valid",
+                 "title": "Canonical study",
+                 "authors": "Example Author",
+                 "year": "2024",
+@@ -155,17 +157,22 @@
+ 
+         # Write all required stage artifacts
+         stages = {
+-            "research_round": {"stage": "research_round", "findings": [{"claim": "A discovery", "source": "https://example.test/paper"}]},
+-            "critic": {"stage": "critic", "round_summary": "Critique found false-positive and fatigue limitations.", "gaps": []},
+-            "gap_analysis": {"stage": "gap_analysis", "decision": "No material gap.", "rationale": "Claims have direct sources."},
+-            "verify": {"stage": "verify", "checks": [{"claim": "Supported finding", "result": "verified", "source": "https://example.test/paper"}]},
+-            "synthesis": {"stage": "synthesis", "recommendation": "Prototype smallest vocabulary.", "evidence": "Bounded by the cited study."},
+-            "final_review": {"stage": "final_review", "decision": "pass", "review": "All sections present, caveats explicit."},
++            "research_round": {"stage": "research_round", "findings": [{"claim": "A discovery", "source": "https://example.test/paper", "source_id": "source_integration_valid"}]},
++            "critic": {"stage": "critic", "source_id": "source_integration_valid", "round_summary": "Critique found false-positive and fatigue limitations.", "gaps": []},
++            "gap_analysis": {"stage": "gap_analysis", "source_id": "source_integration_valid", "decision": "No gap remains material to synthesis.", "rationale": "Claims have direct sources."},
++            "verify": {"stage": "verify", "checks": [{"claim": "Supported finding", "result": "verified", "source": "https://example.test/paper", "source_id": "source_integration_valid"}]},
++            "synthesis": {"stage": "synthesis", "source_id": "source_integration_valid", "recommendation": "Prototype smallest vocabulary.", "evidence": "Bounded by the cited study."},
++            "final_review": {"stage": "final_review", "source_id": "source_integration_valid", "decision": "pass", "review": "All sections present, caveats explicit."},
+         }
+         for stage, payload in stages.items():
+             p = os.path.join(directory, f"{stage}.json")
+             with open(p, "w", encoding="utf-8") as fh:
+                 json.dump(payload, fh)
++
++        with conn:
+… omitted 6 diff line(s) across 1 additional file(s)/section(s)
+⚠️  Reached maximum iterations (16). Requesting summary...
+
+session_id: 20260928_061118_737c57
+Belum selesai. Task tetap running. Jangan merge dulu.
+
+Diubah:
+- `/home/agentops/research-controller/app/quality_gate.py`
+  - Gate ledger-backed. Cari `research.db` read-only, fallback JSONL.
+  - Tolak ghost source, source/claim/link tak resolve, unverified evidence promotion, source fanout >3 claim, artifact tanpa ledger identity, numeric threshold tanpa literal `PROTOTYPE PARAMETER -- REQUIRES TUNING`.
+- `/home/agentops/research-controller/tests/test_quality_gate.py`
+  - Tambah RED/GREEN ghost ledger, unverified link, fanout, numeric threshold.
+  - Synthetic fixture sekarang punya source/claim/evidence JSONL.
+- `/home/agentops/research-controller/tests/test_controller_quality_gate_integration.py`
+  - Valid integration fixture di-upgrade pakai DB ledger substantive.
+
+Evidence:
+- RED ghost source:
+  `PYTHONPATH=. .venv/bin/pytest tests/test_quality_gate.py::test_legacy_fixture_rejects_ghost_ledger_source -v`
+  gagal: `assert True is False`.
+- GREEN:
+  command sama, hasil `1 passed`.
+- Synthetic valid:
+  `PYTHONPATH=. .venv/bin/pytest tests/test_quality_gate.py::test_synthetic_good_deep_fixture_passes -v`
+  hasil `1 passed`.
+
+Belum diverifikasi:
+- Full quality-gate suite.
+- Integration suite setelah fixture DB diubah.
+- Import/type checks.
+- Legacy `job_b4228982d423fc89` explicit strict-gate result.
+- Actual DB query. `sqlite3` CLI tidak terpasang; Python `-c` diblok approval runtime. Artifact `evidence_links.jsonl` sudah membuktikan ghost `src_9a3f0a7bd1d34b1afb22` dipakai 14 link, banyak `UNVERIFIED`, tanpa excerpt.
+
+Risiko utama: strict gate sengaja bikin legacy integration fixtures gagal sampai seluruh producer/synthesizer fixture ledger-bound diperbarui.
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+**Planning kanban and orchestrator integration****Planning kanban and orchestrator integration**
+**Clarifying task delegation and investigation methods****Clarifying task delegation and investigation methods**
+**Inspecting app quality gate and tests****Inspecting app quality gate and tests**
+**Planning initial environment inspection**
+
+**Clarifying task implementation boundaries****Planning initial environment inspection**
+
+**Clarifying task implementation boundaries****Inspecting database test fixtures**
+
+
+**Planning test execution and DB inspection****Inspecting database test fixtures**
+
+**Planning test execution and DB inspection****Inspecting test results and database usage**
+
+
+**Evaluating legacy test success and coverage****Inspecting test results and database usage**
+
+**Evaluating legacy test success and coverage****Planning repair tests for worker task**
+
+
+**Inspecting database and report files****Planning repair tests for worker task**
+
+**Inspecting database and report files****Planning TDD test for domain-author mismatch**
+
+
+**Evaluating metadata mismatch detection approach**
+
+**Creating failing test for source metadata mismatch**
+
+**Appending mutated report authors test with patch****Planning TDD test for domain-author mismatch**
+
+**Evaluating metadata mismatch detection approach**
+
+**Creating failing test for source metadata mismatch**
+
+**Appending mutated report authors test with patch****Correcting tool mode from patch to replace**
+  ┊ review diff
+a//home/agentops/research-controller/tests/test_quality_gate.py → b//home/agentops/research-controller/tests/test_quality_gate.py
+@@ -298,3 +298,16 @@
+     result = validate_job_directory(write_fixture(tmp_path, REQUEST, report, good_artifacts()))
+     assert result["valid"] is False
+     assert any("PROTOTYPE PARAMETER -- REQUIRES TUNING" in error for error in result["errors"])
++
++
++def test_report_source_metadata_must_match_ledger_identity_record(tmp_path):
++    """RED: URL equality cannot validate a source whose authors were rewritten."""
++    job_dir = write_fixture(tmp_path, REQUEST, good_report(), good_artifacts())
++    report = json.loads((job_dir / "report.json").read_text(encoding="utf-8"))
++    report["sources"][0]["authors"] = "Unrelated MobileHCI author"
++    (job_dir / "report.json").write_text(json.dumps(report), encoding="utf-8")
++
++    result = validate_job_directory(job_dir)
++
++    assert result["valid"] is False
++    assert any("metadata mismatch" in error.lower() for error in result["errors"])
+**Correcting tool mode from patch to replace****Identifying baseline test failures**
+**Identifying baseline test failures****Implementing robust metadata comparison and adjusting test fixtures**
+
+
+**Enhancing test fixture with default claim IDs****Implementing robust metadata comparison and adjusting test fixtures**
+
+  ┊ review diff
+a//home/agentops/research-controller/app/quality_gate.py → b//home/agentops/research-controller/app/quality_gate.py
+@@ -79,7 +79,14 @@
+     if report_doi and ledger_doi and report_doi != ledger_doi:
+         return False
+     # At least one identity must agree; title-only matching is forbidden.
+-    return bool((report_url and report_url == ledger_url) or (report_doi and report_doi == ledger_doi))
++    if not ((report_url and report_url == ledger_url) or (report_doi and report_doi == ledger_doi)):
++        return False
++    # A matching URL alone cannot launder rewritten bibliographic metadata.
++    for key in ("title", "authors", "year", "venue"):
++        report_value, ledger_value = _text(report_source.get(key)), _text(ledger_source.get(key))
++        if report_value and ledger_value and report_value.casefold() != ledger_value.casefold():
++            return False
++    return True
+ 
+ 
+ def _database_ledger(job_dir: Path, job_id: str) -> tuple[bool, list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+**Enhancing test fixture with default claim IDs****Planning to fix flaky tests**
+
+**Planning error message refinement****Planning to fix flaky tests**
+
+**Planning error message refinement****Refining error message and test fixtures**
+
+
+**Updating test helper to handle missing IDs**
+
+**Planning ephemeral diagnostic script****Refining error message and test fixtures**
+
+**Updating test helper to handle missing IDs**
+
+  ┊ review diff
+a//home/agentops/research-controller/app/quality_gate.py → b//home/agentops/research-controller/app/quality_gate.py
+@@ -197,7 +197,7 @@
+         if not ledger_source:
+             errors.append(f"report source {source_id} does not resolve in evidence ledger")
+         elif not _identity_matches(report_source, ledger_source):
+-            errors.append(f"report source {source_id} has identity mismatch with evidence ledger")
++            errors.append(f"report source {source_id} has identity or metadata mismatch with evidence ledger")
+     for claim_id, report_claim in report_claims.items():
+         if _status(report_claim) not in _MATERIAL:
+             continue
+  ┊ review diff
+a//home/agentops/research-controller/tests/test_quality_gate.py → b//home/agentops/research-controller/tests/test_quality_gate.py
+@@ -18,7 +18,7 @@
+     }) + "\n", encoding="utf-8")
+     (job_dir / "claims.jsonl").write_text(json.dumps(claim) + "\n", encoding="utf-8")
+     (job_dir / "evidence_links.jsonl").write_text(json.dumps({
+-        "claim_id": claim["claim_id"], "source_id": source["source_id"],
++        "claim_id": claim.get("claim_id", ""), "source_id": source.get("source_id", ""),
+         "support_type": "direct", "verification_status": "verified_empirical",
+         "excerpt_or_note": "The study directly reports the concrete supported finding.",
+     }) + "\n", encoding="utf-8")
+**Planning ephemeral diagnostic script****Validating actual DB reads**
+
+**Planning diagnostic script tests**
+
+**Planning final test run via terminal****Validating actual DB reads**
+
+**Planning diagnostic script tests**
+
+**Planning final test run via terminal****Planning direct ledger test for job B**
+
+
+**Running full quality test suite****Planning direct ledger test for job B**
+
+  ┊ review diff
+a//home/agentops/research-controller/tests/test_quality_gate.py → b//home/agentops/research-controller/tests/test_quality_gate.py
+@@ -100,6 +100,16 @@
+     assert result["errors"]
+ 
+ 
++def test_legacy_b_fixture_is_rejected_from_its_persisted_db_ledger():
++    """RED: strict validation reads the real legacy DB ledger, never report shape alone."""
++    fixture = Path(__file__).parents[1] / "jobs" / "job_b4228982d423fc89"
++
++    result = validate_job_directory(fixture)
++
++    assert result["valid"] is False
++    assert any("evidence ledger" in error.lower() for error in result["errors"])
++
++
+ def test_synthetic_good_deep_fixture_passes(tmp_path):
+     job_dir = write_fixture(tmp_path, REQUEST, good_report(), good_artifacts())
+     result = validate_job_directory(job_dir)
+⚠️  Reached maximum iterations (16). Requesting summary...
+
+session_id: 20260928_061722_3d90cc
+Partial. Kanban belum bisa di-transition, tool budget habis.
+
+Changed:
+- `/home/agentops/research-controller/app/quality_gate.py`
+  - Report source identity now rejects mismatched `title/authors/year/venue`, bukan URL/DOI saja.
+  - Error eksplisit `identity or metadata mismatch`.
+- `/home/agentops/research-controller/tests/test_quality_gate.py`
+  - Fixture helper tahan missing IDs.
+  - Added RED/GREEN regression: rewritten source author rejects.
+  - Added DB-ledger legacy-B rejection test, belum sempat dijalankan.
+
+Verified:
+```text
+RED
+test_report_source_metadata_must_match_ledger_identity_record
+FAILED: assert True is False
+
+GREEN
+1 passed in 0.03s
+
+Legacy/synthetic targeted
+3 passed in 0.02s
+- job_a8a6e1665a6f92d7 reject
+- job_b4228982d423fc89 report fixture reject
+- synthetic valid fixture pass
+
+Import
+PYTHONPATH=. .venv/bin/python -m py_compile app/quality_gate.py tests/test_quality_gate.py
+exit 0
+```
+
+DB inspection evidence:
+```text
+ghost source:
+job_a8a6e1665a6f92d7_src_9a3f0a7bd1d34b1afb22
+url=""
+content_hash=e3b0c44298fc1c149afbf4c8996fb924...
+title="Classroom Management Tools & Resources - Google for Education"
+authors="Chan, L., Liang, R. H., ..."
+year="2016"
+```
+
+Ghost ledger links include verified empirical links with null excerpt. Existing gate rejects this source as non-substantive.
+
+Unverified remaining:
+- New legacy-B persisted-DB test.
+- Full `tests/test_quality_gate.py` after fixture fix.
+- Relevant integration/full suite.
+- Exact full DB counts for ghost links.

@@ -1,0 +1,36 @@
+SIMULASI UI TREE · DATA DUMMY
+
+Agenda · Kamis, 29 Okt 2026
+
+7 belum selesai · 2 sedang dikerjakan
+
+LEWAT TENGGAT
+└─ Computer Vision
+   └─ Laprak Comvis Bab 2
+      Prioritas Tinggi · Sedang dikerjakan · Tenggat 27 Okt · Telat 2 hari · Rencana 26 Okt · Di lokasi
+
+TENGGAT HARI INI
+└─ Final Task
+   └─ Revisi proposal
+      Prioritas Sedang · Tenggat 29 Okt · Hari ini · 09:00 WIB · Rencana 29 Okt
+
+MENDEKATI · H-1 s/d H-3
+└─ MPP Gen AI
+   └─ Modul fine-tuning
+      Prioritas Tinggi · Sedang dikerjakan · Tenggat 30 Okt · Besok · Rencana 28 Okt – 30 Okt
+
+SEDANG JALAN / RENCANA AKTIF
+└─ Research
+   └─ Review dataset
+      Prioritas Sedang · Rencana 28 Okt – 31 Okt
+
+RENCANA LAMA · PERLU DITINJAU
+└─ Personal
+   └─ Setup server
+      Prioritas Rendah · Rencana 17 Sep
+
++2 task lainnya; balas “detail”.
+
+1 task melewati tenggat. 2 task memakai rencana lama; bukan otomatis dijadwal ulang.
+
+Detail lengkap tetap di Notion; balas "detail" bila perlu.

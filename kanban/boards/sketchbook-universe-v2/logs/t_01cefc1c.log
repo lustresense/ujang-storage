@@ -1,0 +1,472 @@
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+**Prioritizing Kanban protocol display****Prioritizing Kanban protocol display****Planning delegated implementation approach**
+**Planning delegated implementation approach****Inspecting delegation implementation files**
+**Inspecting delegation implementation files****Planning delegation for terminal error**
+**Planning delegation for terminal error****Planning MediaPipe Tasks Vision integration**
+[subagent-0] ⚠️ Iteration budget exhausted (16/16) — asking model to summarise
+⚠️  Reached maximum iterations (16). Requesting summary...
+**Planning MediaPipe Tasks Vision integration****Planning conflict reconciliation and testing**
+**Planning conflict reconciliation and testing****Assessing post-success visualization behavior**
+
+
+**Inspecting source parity and test issues****Assessing post-success visualization behavior**
+
+**Inspecting source parity and test issues****Verifying verification and logging behavior**
+
+
+**Planning unittest execution and inspection****Verifying verification and logging behavior**
+
+**Planning unittest execution and inspection****Planning test expectation patching**
+
+
+**Updating test template and contract****Planning test expectation patching**
+
+  ┊ review diff
+a//srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/tests/test_required_liveness_and_profiling_contract.py → b//srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/tests/test_required_liveness_and_profiling_contract.py
+@@ -8,6 +8,7 @@
+ FLOW = ROOT / "static" / "js" / "user-flow.js"
+ APP = ROOT / "app" / "app.py"
+ HARNESS = ROOT / "scripts" / "profile_recognition_baseline.py"
++TEMPLATE = ROOT / "templates" / "user.html"
+ 
+ 
+ class RequiredLivenessAndProfilingContracts(unittest.TestCase):
+@@ -47,8 +48,8 @@
+         self.assertIn("startAutoCheck();", source)
+         self.assertIn("if(!livenessPassed) return;", source)
+         self.assertIn("MediaPipe belum siap", source)
+-        self.assertIn("Coba muat ulang", source)
+         self.assertIn("retryLiveness", source)
++        self.assertIn("Coba muat ulang", TEMPLATE.read_text(encoding="utf-8"))
+         self.assertNotIn('fd.append("blink"', source)
+         self.assertNotIn('fd.append("landmarks"', source)
+ 
+@@ -75,7 +76,8 @@
+         self.assertIn("PROFILE_TIMING", source)
+         self.assertIn("profiling = _profile_requested()", recognize)
+         self.assertIn('"inference_voting"', recognize)
+-        self.assertIn('response.headers["Server-Timing"]', recognize)
++        self.assertIn("_profile_response", recognize)
++        self.assertIn('response.headers["Server-Timing"]', source)
+         self.assertIn("PROFILE_TIMING", recognize)
+         self.assertNotIn("name=", source[source.index("def _server_timing_header") : source.index("def _parse_created_at")])
+ 
+**Updating test template and contract****Planning unit tests for PII timing and liveness**
+
+
+**Designing TDD for eye reopen logic****Planning unit tests for PII timing and liveness**
+
+**Designing TDD for eye reopen logic****Applying V4 patch properly****Applying V4 patch properly**
+  ┊ review diff
+a//srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/tests/test_required_liveness_and_profiling_contract.py → b//srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/tests/test_required_liveness_and_profiling_contract.py
+@@ -24,6 +24,7 @@
+ if (observation(.1, .1).complete) throw new Error('open must only arm');
+ if (observation(.9, .4).complete) throw new Error('one eye must not close gate');
+ if (observation(.9, .9).complete) throw new Error('closed must not complete gate');
++if (observation(.1, .9).complete) throw new Error('one eye reopening must not complete gate');
+ const done = observation(.1, .1);
+ if (!done.complete || done.phase !== 'COMPLETE') throw new Error('open-closed-open did not complete');
+ console.log('blink-state-machine-ok');
+**Fixing eye blink threshold logic**
+
+**Running focused failing test****Fixing eye blink threshold logic**
+
+**Running focused failing test****Fixing eyesOpen condition in production sidecar**
+  ┊ review diff
+a//srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/static/js/mediapipe-sidecar.js → b//srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/static/js/mediapipe-sidecar.js
+@@ -16,12 +16,12 @@
+ 
+   function observe({ eyeBlinkLeft = 0, eyeBlinkRight = 0 } = {}) {
+     const bothEyesClosed = eyeBlinkLeft >= blinkThreshold && eyeBlinkRight >= blinkThreshold;
+-    const eyesOpen = !bothEyesClosed;
++    const bothEyesOpen = eyeBlinkLeft < blinkThreshold && eyeBlinkRight < blinkThreshold;
+     let complete = false;
+ 
+-    if (phase === "WAITING_FOR_OPEN" && eyesOpen) phase = "WAITING_FOR_CLOSED";
++    if (phase === "WAITING_FOR_OPEN" && bothEyesOpen) phase = "WAITING_FOR_CLOSED";
+     else if (phase === "WAITING_FOR_CLOSED" && bothEyesClosed) phase = "WAITING_FOR_REOPEN";
+-    else if (phase === "WAITING_FOR_REOPEN" && eyesOpen) {
++    else if (phase === "WAITING_FOR_REOPEN" && bothEyesOpen) {
+       phase = "COMPLETE";
+       complete = true;
+     }
+**Fixing eyesOpen condition in production sidecar****Verifying tests and preparing build**
+**Verifying tests and preparing build****Implementing demand-based build splitting**
+**Implementing demand-based build splitting****Preparing deployment with timed handler update**
+⚠️  Reached maximum iterations (16). Requesting summary...
+
+session_id: 20260924_143738_94b67e
+Progress source sudah beres dan terverifikasi di workspace, tapi redeploy terakhir belum bisa gw read-back karena limit tool kepentok tepat setelah `docker compose up -d --force-recreate` dijalankan background. Jadi gw belum nutup card Kanban dan belum akan klaim public asset sudah live.
+
+Yang berubah:
+- `static/js/mediapipe-sidecar.js`
+  - Blink gate deterministic sekarang wajib urut `OPEN → BOTH_EYES_CLOSED → BOTH_EYES_OPEN`.
+  - Closed-only, satu mata tertutup, atau satu mata terbuka saat reopening tidak bisa lolos.
+  - MediaPipe tetap browser-local. Landmark/blendshape tidak dikirim atau dipersist.
+  - Pinned MediaPipe Tasks Vision CDN dan model asset.
+- `static/js/user-flow.js`
+  - Setelah kamera verifikasi siap, Face Landmarker di-load/init dulu.
+  - InsightFace `/api/check_face`, capture 20 frame, dan `/api/recognize` baru jalan setelah blink valid.
+  - Bila MediaPipe init/frame gagal, status liveness-not-ready tampil dan ada retry. Tidak ada bypass auto-recognize.
+  - Registrasi tetap langsung `captureFrames(...CONFIG.registration.frames...)`, tanpa countdown, gap/JPEG quality tetap config lama.
+  - Modal 3 detik setelah sukses tetap ada, sekarang menjelaskan peran MediaPipe sebagai liveness lokal dan InsightFace sebagai identity engine server.
+- `templates/user.html`
+  - UI verifikasi diubah dari toggle opsional menjadi “Pemeriksaan Kedip Lokal (Wajib)” plus tombol retry yang awalnya hidden.
+- `app/app.py`
+  - Profiling opt-in via `X-AIRS-Profile: 1` untuk register dan recognize.
+  - `Server-Timing` numeric-only: `decode`, `inference_enroll`, `inference_voting`, `db`, `total`.
+  - Structured log `PROFILE_TIMING` hanya endpoint dan durasi numeric, tanpa NIK, nama, frame bytes, embedding, atau data wajah.
+  - Response API normal tetap shape lama.
+- `scripts/profile_recognition_baseline.py`
+  - Harness lokal hanya menerima tepat 20 JPEG.
+  - Mendukung `--endpoint recognize|register`.
+  - Output disanitasi ke status, jumlah frame, client timing, Server-Timing, dan flag `ok/found/enrolled`, tanpa PII.
+- `tests/test_required_liveness_and_profiling_contract.py`
+  - Test regression baru untuk state machine blink, no-countdown/config capture, liveness gate, profiling aman, dan harness.
+
+Evidence yang sudah nyata:
+- RED awal worker: 5 contract tests, 4 gagal karena fitur gate/profiling belum ada.
+- Saat verifikasi independen, ada bug nyata di state machine: “reopen” sebelumnya menganggap satu mata terbuka sebagai open. Regression test gagal dengan:
+  `Error: one eye reopening must not complete gate`
+- Root cause diperbaiki di `mediapipe-sidecar.js`: sekarang `bothEyesOpen`, bukan `!bothEyesClosed`.
+- GREEN/full suite:
+  `python3 -m unittest discover -s tests -v`
+  hasil: `Ran 14 tests ... OK`
+- Syntax checks:
+  `python3 -m py_compile app/app.py scripts/profile_recognition_baseline.py`
+  `node --check static/js/mediapipe-sidecar.js`
+  `node --check static/js/user-flow.js`
+  hasil exit 0.
+- Existing service sebelum redeploy memang sehat:
+  `{"engine":"insightface","exhibition_mode":true,"ok":true,"service":"airs"}`
+- Build container sukses:
+  `docker compose build --no-cache`
+  hasil akhir: `Image airs_exhibition_server_v7-airs Built`.
+
+Deployment status:
+- `docker compose up -d --force-recreate` sudah dipicu sebagai background process.
+- Belum ada evidence final untuk container baru healthy, `/health` post-redeploy, `Server-Timing` live sample, maupun public URL karena tool limit habis sebelum polling/read-back.
+- Tidak ada Git repo di workspace, jadi tidak ada commit.
+- Tidak menyentuh GPU, driver, Proxmox, Docker GPU config, `buffalo_l`, threshold `0.82`, frame count 20, voting, atau quality config.
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+**Prioritizing kanban display****Prioritizing kanban display****Inspecting subagent implementation and repo status**
+**Inspecting subagent implementation and repo status****Planning code inspection and task setup**
+[subagent-0] ⚠️ Kanban worker tried to exit without kanban_complete/kanban_block — nudging to finish
+[subagent-0] ⚠️ Kanban worker tried to exit without kanban_complete/kanban_block — nudging to finish
+**Planning code inspection and task setup****Planning detailed audit and inspection**
+**Planning detailed audit and inspection****Planning defect reconciliation and engine instrumentation**
+
+
+**Reviewing test baseline and configuration parity****Planning defect reconciliation and engine instrumentation**
+
+**Reviewing test baseline and configuration parity****Reconciling test contradictions and PII handling**
+
+
+**Planning test updates for harness mode changes****Reconciling test contradictions and PII handling**
+
+**Planning test updates for harness mode changes****Planning test updates for span comparisons**
+
+
+**Planning robust profile timing tests****Planning test updates for span comparisons**
+
+**Planning robust profile timing tests****Planning precise inference and voting separation**
+
+
+**Deciding PII-free recognize-only harness****Planning precise inference and voting separation**
+
+**Deciding PII-free recognize-only harness****Planning optional profiling instrumentation**
+
+
+**Designing precise profiling stages with TDD****Planning optional profiling instrumentation**
+
+[subagent-0] ⚠️ Iteration budget exhausted (16/16) — asking model to summarise
+⚠️  Reached maximum iterations (16). Requesting summary...
+**Designing precise profiling stages with TDD****Planning test review and implementation**
+
+
+**Inspecting test timing dictionary changes****Planning test review and implementation**
+
+**Inspecting test timing dictionary changes****Deciding to use delegate implementation**
+[subagent-0] ⚠️ Iteration budget exhausted (16/16) — asking model to summarise
+⚠️  Reached maximum iterations (16). Requesting summary...
+**Deciding to use delegate implementation****Inspecting source modifications for delegation**
+**Inspecting source modifications for delegation****Planning manual patch with span detection**
+
+
+**Planning function rewrite with performance tracking****Planning manual patch with span detection**
+
+  ┊ review diff
+a//srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/app/app.py → b//srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/app/app.py
+@@ -418,9 +418,16 @@
+ 
+     try:
+         with _data_lock:
+-            inference_started_at = time.perf_counter()
+-            result = face_engine.recognize_face_multi_frame(frames, fast_mode=fast_mode)
+-            timings["inference_voting"] = (time.perf_counter() - inference_started_at) * 1000
++            timing_sink = None
++            if profiling:
++                def timing_sink(stage, duration_ms):
++                    if stage in ("inference_recognize", "comparison_voting"):
++                        timings[stage] += max(0.0, float(duration_ms))
++            result = face_engine.recognize_face_multi_frame(
++                frames,
++                fast_mode=fast_mode,
++                timing_sink=timing_sink,
++            )
+             if result is None:
+                 return respond({"ok": True, "found": False, "msg": "Wajah tidak dikenali."})
+             nik = result["nik"]
+**Planning function rewrite with performance tracking****Planning incremental face method refactoring**
+
+
+**Refining timing emission and accumulation****Planning incremental face method refactoring**
+
+  ┊ review diff
+a//srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/app/face_engine.py → b//srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/app/face_engine.py
+@@ -655,13 +655,22 @@
+     from collections import defaultdict
+     votes = defaultdict(list)  # nik -> list of similarities
+     processed = 0
++    inference_recognize_ms = 0.0
++    comparison_voting_ms = 0.0
++
++    def emit_timings():
++        if timing_sink is not None:
++            timing_sink("inference_recognize", inference_recognize_ms)
++            timing_sink("comparison_voting", comparison_voting_ms)
+ 
+     # Pre-compute all NIKs and embeddings for faster lookup
+     nik_list = list(_embeddings_db.keys())
+     
+     for frame in frames:
++        inference_started_at = time.perf_counter()
+         face = detect_largest_face(frame)
+         if face is None:
++            inference_recognize_ms += (time.perf_counter() - inference_started_at) * 1000
+             continue
+ 
+         # Skip quality check in fast mode for speed
+@@ -671,17 +680,21 @@
+             bbox = face.get('bbox', [0, 0, 0, 0])
+             face_gray = gray[bbox[1]:bbox[3], bbox[0]:bbox[2]]
+             if face_gray.size > 0 and is_blurry(face_gray, 50.0):
++                inference_recognize_ms += (time.perf_counter() - inference_started_at) * 1000
+                 continue
+ 
+         embedding = face.get('embedding')
+         if embedding is None:
+             embedding = get_embedding(frame, face)
+             if embedding is None:
++                inference_recognize_ms += (time.perf_counter() - inference_started_at) * 1000
+                 continue
+ 
++        inference_recognize_ms += (time.perf_counter() - inference_started_at) * 1000
+         processed += 1
+ 
+         # Find matches - optimized with numpy operations
++        comparison_started_at = time.perf_counter()
+         for nik in nik_list:
+             embs = _embeddings_db[nik]
+             # Vectorized similarity computation
+@@ -703,13 +716,20 @@
+                     len(votes[best_nik]) >= early_votes and
+                     avg_sim >= early_sim):
+                 logger.info(f"Early stop: NIK={best_nik}, sim={avg_sim:.3f}, votes={len(votes[best_nik])}")
++                comparison_voting_ms += (time.perf_counter() - comparison_started_at) * 1000
+                 break
++        else:
++            comparison_voting_ms += (time.perf_counter() - comparison_started_at) * 1000
++            continue
++        break
+ 
+     if processed == 0 or not votes:
++        emit_timings()
+         logger.info(f"Recognition failed: processed={processed}, votes={len(votes)}")
+         return None
+ 
+     # Find winner by vote count and average similarity
++    comparison_started_at = time.perf_counter()
+     winner = None
+     best_score = -1
+ 
+@@ -730,6 +750,8 @@
+             }
+ 
+     if winner is None:
++        comparison_voting_ms += (time.perf_counter() - comparison_started_at) * 1000
++        emit_timings()
+         return None
+ 
+     # Validate minimum requirements (relaxed in fast mode)
+@@ -737,9 +759,13 @@
+     if (winner['vote_share'] < VOTE_MIN_SHARE or
+             winner['vote_count'] < min_votes or
+             winner['similarity'] < threshold):
+… omitted 10 diff line(s) across 1 additional file(s)/section(s)
+**Refining timing emission and accumulation****Analyzing loop break behavior differences**
+
+
+**Planning loop restructuring for clarity****Analyzing loop break behavior differences**
+
+  ┊ review diff
+a//srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/app/face_engine.py → b//srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/app/face_engine.py
+@@ -703,6 +703,7 @@
+             if max_sim >= threshold:
+                 votes[nik].append(max_sim)
+ 
++        should_stop = False
+         # Early stop if confident (more aggressive in fast mode)
+         if votes:
+             best_nik = max(votes.keys(), key=lambda k: np.mean(votes[k]))
+@@ -716,12 +717,10 @@
+                     len(votes[best_nik]) >= early_votes and
+                     avg_sim >= early_sim):
+                 logger.info(f"Early stop: NIK={best_nik}, sim={avg_sim:.3f}, votes={len(votes[best_nik])}")
+-                comparison_voting_ms += (time.perf_counter() - comparison_started_at) * 1000
+-                break
+-        else:
+-            comparison_voting_ms += (time.perf_counter() - comparison_started_at) * 1000
+-            continue
+-        break
++                should_stop = True
++        comparison_voting_ms += (time.perf_counter() - comparison_started_at) * 1000
++        if should_stop:
++            break
+ 
+     if processed == 0 or not votes:
+         emit_timings()
+**Planning loop restructuring for clarity****Planning patch overwrite strategy****Planning patch overwrite strategy**
+  ┊ review diff
+a//srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/scripts/profile_recognition_baseline.py → b//srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/scripts/profile_recognition_baseline.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Opt-in safe profiler for AIRS recognition or registration with 20 JPEGs.
++"""Opt-in safe profiler for AIRS recognition with exactly 20 JPEGs.
+ 
+ The script sends no traffic until invoked. Its JSON output contains only endpoint,
+ HTTP status, frame count, timing values, and non-sensitive response flags; it
+@@ -19,12 +19,12 @@
+ EXPECTED_FRAME_COUNT = 20
+ 
+ 
+-def endpoint_url(base_url: str, endpoint: str) -> str:
+-    """Append one supported profile endpoint to an absolute server URL."""
++def recognition_url(base_url: str) -> str:
++    """Append the recognition route to an absolute server URL."""
+     parts = urlsplit(base_url)
+     if parts.scheme not in {"http", "https"} or not parts.netloc:
+         raise ValueError("--url must be an absolute http(s) server URL")
+-    return urlunsplit((parts.scheme, parts.netloc, f"{parts.path.rstrip('/')}/api/{endpoint}", "", ""))
++    return urlunsplit((parts.scheme, parts.netloc, f"{parts.path.rstrip('/')}/api/recognize", "", ""))
+ 
+ 
+ def parse_server_timing(header: str | None) -> dict[str, float]:
+@@ -60,28 +60,19 @@
+     return frames
+ 
+ 
+-def encode_multipart(frames: list[tuple[Path, bytes]], endpoint: str) -> tuple[bytes, str]:
+-    """Create only the existing frame fields; registration metadata is synthetic."""
++def encode_multipart(frames: list[tuple[Path, bytes]]) -> tuple[bytes, str]:
++    """Create the existing recognition frame fields only."""
+     boundary = f"----airs-profile-{uuid.uuid4().hex}"
+     chunks = []
+-    if endpoint == "register":
+-        # Synthetic labels only; no operator or patient data is accepted or printed.
+-        for name, value in (("nik", "0000000000000000"), ("nama", "profiling-fixture"),
+-                            ("ttl", "2000-01-01"), ("alamat", "profiling-fixture")):
+-            chunks.extend((f"--{boundary}\r\n".encode(),
+-                           f'Content-Disposition: form-data; name="{name}"\r\n\r\n'.encode(),
+-                           f"{value}\r\n".encode()))
+-    frame_field = "files[]" if endpoint == "register" else "frames[]"
+     for index, (path, data) in enumerate(frames):
+         content_type = mimetypes.guess_type(path.name)[0] or "image/jpeg"
+         chunks.extend((
+             f"--{boundary}\r\n".encode(),
+-            f'Content-Disposition: form-data; name="{frame_field}"; filename="frame_{index:02d}.jpg"\r\n'.encode(),
++            f'Content-Disposition: form-data; name="frames[]"; filename="frame_{index:02d}.jpg"\r\n'.encode(),
+             f"Content-Type: {content_type}\r\n\r\n".encode(), data, b"\r\n",
+         ))
+-    if endpoint == "recognize":
+-        chunks.extend((f"--{boundary}\r\n".encode(),
+-                       b'Content-Disposition: form-data; name="fast_mode"\r\n\r\ntrue\r\n'))
++    chunks.extend((f"--{boundary}\r\n".encode(),
++                   b'Content-Disposition: form-data; name="fast_mode"\r\n\r\ntrue\r\n'))
+     chunks.append(f"--{boundary}--\r\n".encode())
+     return b"".join(chunks), boundary
+ 
+@@ -90,13 +81,13 @@
+     """Keep profile output free of identifiers, names, or facial data."""
+     if not isinstance(response_json, dict):
+         return {"json": False}
+-    return {key: response_json[key] for key in ("ok", "found", "enrolled") if key in response_json}
++    return {key: response_json[key] for key in ("ok", "found") if key in response_json}
+ 
+ 
+ def main(argv=None) -> int:
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--url", required=True, help="Base AIRS URL, e.g. http://127.0.0.1:8081")
+-    parser.add_argument("--endpoint", choices=("recognize", "register"), default="recognize")
++
+     parser.add_argument("--frames", nargs="+", required=True, metavar="JPEG", help="Exactly 20 synthetic JPEG fixture paths")
+     args = parser.parse_args(argv)
+     try:
+@@ -104,9 +95,9 @@
+         frames = load_jpegs(args.frames)
+         capture_ms = (time.perf_counter() - capture_started) * 1000
+         encode_started = time.perf_counter()
+-        payload, boundary = encode_multipart(frames, args.endpoint)
++        payload, boundary = encode_multipart(frames)
+… omitted 25 diff line(s) across 2 additional file(s)/section(s)
+⚠️  Reached maximum iterations (16). Requesting summary...
+
+session_id: 20260924_145139_46109e
+Task belum bisa gue claim selesai karena tool-call cap kena sebelum final verification dan redeploy.
+
+Yang sudah ada / berhasil diimplementasi:
+- Blink gate wajib di browser:
+  - `static/js/mediapipe-sidecar.js`
+  - `static/js/user-flow.js`
+  - `templates/user.html`
+  - Alur sekarang kamera → MediaPipe Face Landmarker → blink valid open→closed→open → baru auto-check dan capture 20 frame InsightFace.
+  - MediaPipe tidak masuk payload API, tidak menentukan identitas, dan gagal init menampilkan status liveness belum siap + tombol retry.
+  - Modal edukasi MediaPipe tetap muncul 3 detik setelah verifikasi sukses.
+- Registrasi tetap langsung capture tepat `CONFIG.registration.frames` tanpa countdown.
+- Test blink, no-countdown, config 20 frame, dan no-payload-MediaPipe sudah ada.
+- Container sebelum perubahan terakhir terdeteksi healthy di `127.0.0.1:8081`, image `sha256:370590…`.
+
+Perubahan profiling yang sedang gue selesaikan:
+- `app/app.py`
+  - Profiling opt-in tetap hanya via `X-AIRS-Profile: 1`.
+  - Stage header diubah ke:
+    `decode`, `inference_enroll`, `inference_recognize`, `comparison_voting`, `db`, `total`.
+  - `api_recognize` sekarang meneruskan `timing_sink` hanya saat profiling aktif.
+- `app/face_engine.py`
+  - `recognize_face_multi_frame()` dapat optional `timing_sink`.
+  - Tambah pengukuran terpisah inference vs comparison/voting tanpa mengubah threshold, quality, frame count, voting, fast mode, provider CPU, atau `buffalo_l`.
+- `scripts/profile_recognition_baseline.py`
+  - Dibuat recognize-only, exact 20 JPEG, output tetap disanitasi, tidak lagi punya mode registration/synthetic identity fields.
+- `docs/CPU_BASELINE_AND_MEDIAPIPE_SIDECAR.md`
+  - Kontrak profiling sudah diperbarui.
+- Test contract diubah dulu secara TDD dan sudah dipastikan RED sebelum implementasi.
+
+Bukti test terakhir sebelum produksi profiling dilengkapi:
+- Baseline sebelumnya: `14 tests OK`.
+- Setelah requirement profiling dipertegas, targeted suite sengaja RED dengan 4 failure yang tepat:
+  - split `inference_recognize` / `comparison_voting` belum ada
+  - timing sink belum ada
+  - harness masih mendukung registration
+- Sesudah edit terakhir, belum sempat rerun test, build image, restart container, cek `/health`, cek public asset, atau ambil timing nyata dari harness. Jadi jangan dianggap deployed.
+
+File yang disentuh pada run ini:
+- `/srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/app/app.py`
+- `/srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/app/face_engine.py`
+- `/srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/scripts/profile_recognition_baseline.py`
+- `/srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/docs/CPU_BASELINE_AND_MEDIAPIPE_SIDECAR.md`
+- `/srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/tests/test_required_liveness_and_profiling_contract.py`
+- `/srv/sketchbook/AIRS_Exhibition_Server_v7/AIRS_Exhibition_Server_v7/tests/test_baseline_and_sidecar_contract.py`
+
+Repo ini juga ternyata bukan Git repository, jadi tidak ada commit yang dibuat.

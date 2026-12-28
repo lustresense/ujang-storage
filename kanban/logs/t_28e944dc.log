@@ -1,0 +1,1725 @@
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+Focus is on the mobile Kanban dashboard: the goal is a responsive layout with collapsible columns. The relevant worktree and directory containing static assets and tests will be the starting point. Restrictions include a zero-dependency vanilla HTML/CSS/JS approach and no backend modifications, data changes, or credential-related operations.
+
+
+Focus is on the mobile Kanban dashboard: the goal is a responsive layout with collapsible columns. The relevant worktree and directory containing static assets and tests will be the starting point. Restrictions include a zero-dependency vanilla HTML/CSS/JS approach and no backend modifications, data changes, or credential-related operations.
+
+
+The CSS defines responsive behavior, specifically for smaller screens, making Kanban columns collapsible. The JavaScript renders and controls tab components responsible for toggling the visibility of these mobile columns. It appears the tab controls switch a column's visibility based on a state variable.
+
+
+Initial hypothesis: CSS media queries and JavaScript event listeners are likely core to the requested mobile behavior. Examining the existing code for mobile-specific styles and collapsible column implementations is the next step. Confirmed that only one column is displayed on mobile screens, and the other elements like the top bar are visible. Re-reading the task to ensure requirements are understood.
+
+
+It seems the existing `col-tabs` component, which uses tab switching for column visibility, conflicts with the new requirement to display all columns vertically as sections on mobile. Further investigation required to determine if `col-tabs` is obsolete or can be repurposed. The HTML confirms the existence of the mobile navigation tabs, solidifying the need to reconcile this with the new mobile layout.
+
+
+The CSS defines responsive behavior, specifically for smaller screens, making Kanban columns collapsible. The JavaScript renders and controls tab components responsible for toggling the visibility of these mobile columns. It appears the tab controls switch a column's visibility based on a state variable.
+
+
+Initial hypothesis: CSS media queries and JavaScript event listeners are likely core to the requested mobile behavior. Examining the existing code for mobile-specific styles and collapsible column implementations is the next step. Confirmed that only one column is displayed on mobile screens, and the other elements like the top bar are visible. Re-reading the task to ensure requirements are understood.
+
+
+It seems the existing `col-tabs` component, which uses tab switching for column visibility, conflicts with the new requirement to display all columns vertically as sections on mobile. Further investigation required to determine if `col-tabs` is obsolete or can be repurposed. The HTML confirms the existence of the mobile navigation tabs, solidifying the need to reconcile this with the new mobile layout.
+
+
+Examining the code, the `auth_store`'s configuration status needs clarification when a custom store isn't provided during server creation. It appears the `auth_store` defaults to a specific path, and that file was created previously. Therefore, the authentication store should be considered configured in the current environment.
+
+
+The authentication error suggests a potential backend issue; however, the task explicitly prohibits backend modifications. The focus must remain on the mobile frontend, specifically implementing the requested UX enhancements within the existing constraints. Consequently, the investigation will now shift towards frontend tests and static assets to understand the existing structure.
+
+
+The existing tests need expansion to include mobile-specific UI verification. The requirement of a collapse toggle suggests tests for element presence, state changes (collapsed/expanded), and responsive behavior on different viewport sizes. A separate file, such as `test_mobile_responsive.py`, might organize these new tests better.
+
+
+The provided HTML structure outlines the initial layout, including header elements like the brand, board selector, and action buttons. The `board-container` holds the main content; further investigation is needed to determine the exact DOM elements within the `board-container`. Specific attributes, such as `aria-label` and `title`, require careful consideration to ensure accessibility and meaningful labels for screen readers.
+
+
+The HTML structure's `topbar` element with flexbox layout might cause overflow on narrow mobile screens due to its content (brand, board selector, actions). Inspecting `style.css` reveals the current `topbar` styling might not be responsive for small screens. Adjusting the `flex-wrap`, `gap`, and `padding` for `.topbar` can address this potential overflow issue, such as wrapping the content and reducing padding on small screen sizes.
+
+
+The current mobile layout hides columns and shows them one at a time via tabs, but the user wants to scan tasks. The goal is to allow multiple columns in a scrollable view. Examining the CSS, I see the desktop grid uses columns and flexbox can handle the mobile scrolling requirement, but need to decide on toggle implementation.
+
+
+The requirement specifies showing all columns in a vertical list on mobile, which contradicts the existing tabbed `col-tabs` behavior. The `col-tabs` element might become redundant; it could be hidden, or its purpose needs re-evaluation within the new mobile layout. Exploring whether `col-tabs` can support quick scrolling or filtering alongside the new vertical section list is necessary. The vertical section list needs the collapse/expand toggle. This toggle needs keyboard accessibility and `aria` attributes.
+
+
+The mobile layout will display all columns vertically; CSS adjustments are needed to achieve this, making each `.kanban-col` visible and stacked.  Examining the existing CSS (`@media`) shows `grid-auto-flow: row` and `grid-template-columns: 1fr` are already implemented, supporting the desired layout.  The existing `col-tabs` functionality, which currently hides columns, conflicts with the requirement for all columns to be visible; therefore, that `col-tabs` must be hidden or repurposed.
+
+
+The primary mobile interaction will be the collapsible vertical list of status sections. The existing `col-tabs` can be hidden, or its use re-evaluated. Adding toggle buttons to each status heading is required. Keeping the `col-tabs` element in the HTML preserves DOM compatibility, even if it is hidden via CSS.
+
+
+The collapse toggle requires insertion into the column header. The `<button>` element, including `aria` attributes and visual chevron, will be placed within the `.col-title-group`. The button will control the visibility of the corresponding task list, targeted by the `aria-controls` attribute, which references the `id` of the task list container. The expanded state is initially set to `true`, and the `aria-expanded` attribute will change dynamically based on the toggle's state. The icon will also change via CSS class when open vs. closed.
+
+
+The toggle's functionality must change the column's visibility and update the associated `aria` attributes. When a column is collapsed, the task list's display should become `none`, `aria-expanded` should be `false`, and the button's `aria-label` should change to "Expand."  The toggle icon will visually reflect the collapsed state, potentially with a CSS rotate.
+
+The desktop layout should remain unchanged, per the requirements. The mobile view is the primary focus.
+
+The implementation involves adding a `<button>` element with appropriate `aria` attributes and an icon within the existing `.col-title-group`. The button will control the visibility of the tasks via `aria-controls`.
+
+
+The toggle button itself is the primary interactive element; clicking the column header is not part of the required behavior. The button must be large enough for mobile usability.  The default column state is expanded, and the toggle's action is purely for UI collapse/expand; no data persistence is required. The UX goal is to allow quick scanning of columns by collapsing and expanding.
+
+
+The collapsed state should not be persisted in browser storage; it will be stored in-memory.  A `Set` (or object) will track the collapsed columns. On initial render, all columns default to expanded. The `renderBoard()` function preserves the collapsed state when re-rendering.
+
+
+The implementation will create a `Set` to track the collapsed state of each column. A utility function will manage this collapsed state when the board re-renders. Touch target sizes need assessment to meet the minimum mobile usability requirements for the toggle button.  A new test suite needs definition to verify the toggle functionality and responsive layout on mobile, especially to avoid horizontal overflow.
+
+
+The provided CSS confirms the mobile layout uses a vertical flexbox arrangement for the columns, addressing the display of each `.kanban-col`. The collapsed state styling hides task lists and adjusts the column header's border. The existing `.columns-grid` styling for mobile is being leveraged. The `overflow-x: hidden` suggests horizontal scrolling should be avoided.
+
+
+A new test suite for mobile UI will be created, starting with a test case to verify the collapsible column functionality. The tests will check for the presence of a toggle button in the column header and its correct `aria` attributes. The tests will assert the toggle button's correct linkage to the task list, and that clicking the toggle correctly updates the visual state and `aria-expanded` attribute.
+
+
+Examining the code, the `auth_store`'s configuration status needs clarification when a custom store isn't provided during server creation. It appears the `auth_store` defaults to a specific path, and that file was created previously. Therefore, the authentication store should be considered configured in the current environment.
+
+
+The authentication error suggests a potential backend issue; however, the task explicitly prohibits backend modifications. The focus must remain on the mobile frontend, specifically implementing the requested UX enhancements within the existing constraints. Consequently, the investigation will now shift towards frontend tests and static assets to understand the existing structure.
+
+
+The existing tests need expansion to include mobile-specific UI verification. The requirement of a collapse toggle suggests tests for element presence, state changes (collapsed/expanded), and responsive behavior on different viewport sizes. A separate file, such as `test_mobile_responsive.py`, might organize these new tests better.
+
+
+The provided HTML structure outlines the initial layout, including header elements like the brand, board selector, and action buttons. The `board-container` holds the main content; further investigation is needed to determine the exact DOM elements within the `board-container`. Specific attributes, such as `aria-label` and `title`, require careful consideration to ensure accessibility and meaningful labels for screen readers.
+
+
+The HTML structure's `topbar` element with flexbox layout might cause overflow on narrow mobile screens due to its content (brand, board selector, actions). Inspecting `style.css` reveals the current `topbar` styling might not be responsive for small screens. Adjusting the `flex-wrap`, `gap`, and `padding` for `.topbar` can address this potential overflow issue, such as wrapping the content and reducing padding on small screen sizes.
+
+
+The current mobile layout hides columns and shows them one at a time via tabs, but the user wants to scan tasks. The goal is to allow multiple columns in a scrollable view. Examining the CSS, I see the desktop grid uses columns and flexbox can handle the mobile scrolling requirement, but need to decide on toggle implementation.
+
+
+The requirement specifies showing all columns in a vertical list on mobile, which contradicts the existing tabbed `col-tabs` behavior. The `col-tabs` element might become redundant; it could be hidden, or its purpose needs re-evaluation within the new mobile layout. Exploring whether `col-tabs` can support quick scrolling or filtering alongside the new vertical section list is necessary. The vertical section list needs the collapse/expand toggle. This toggle needs keyboard accessibility and `aria` attributes.
+
+
+The mobile layout will display all columns vertically; CSS adjustments are needed to achieve this, making each `.kanban-col` visible and stacked.  Examining the existing CSS (`@media`) shows `grid-auto-flow: row` and `grid-template-columns: 1fr` are already implemented, supporting the desired layout.  The existing `col-tabs` functionality, which currently hides columns, conflicts with the requirement for all columns to be visible; therefore, that `col-tabs` must be hidden or repurposed.
+
+
+The primary mobile interaction will be the collapsible vertical list of status sections. The existing `col-tabs` can be hidden, or its use re-evaluated. Adding toggle buttons to each status heading is required. Keeping the `col-tabs` element in the HTML preserves DOM compatibility, even if it is hidden via CSS.
+
+
+The collapse toggle requires insertion into the column header. The `<button>` element, including `aria` attributes and visual chevron, will be placed within the `.col-title-group`. The button will control the visibility of the corresponding task list, targeted by the `aria-controls` attribute, which references the `id` of the task list container. The expanded state is initially set to `true`, and the `aria-expanded` attribute will change dynamically based on the toggle's state. The icon will also change via CSS class when open vs. closed.
+
+
+The toggle's functionality must change the column's visibility and update the associated `aria` attributes. When a column is collapsed, the task list's display should become `none`, `aria-expanded` should be `false`, and the button's `aria-label` should change to "Expand."  The toggle icon will visually reflect the collapsed state, potentially with a CSS rotate.
+
+The desktop layout should remain unchanged, per the requirements. The mobile view is the primary focus.
+
+The implementation involves adding a `<button>` element with appropriate `aria` attributes and an icon within the existing `.col-title-group`. The button will control the visibility of the tasks via `aria-controls`.
+
+
+The toggle button itself is the primary interactive element; clicking the column header is not part of the required behavior. The button must be large enough for mobile usability.  The default column state is expanded, and the toggle's action is purely for UI collapse/expand; no data persistence is required. The UX goal is to allow quick scanning of columns by collapsing and expanding.
+
+
+The collapsed state should not be persisted in browser storage; it will be stored in-memory.  A `Set` (or object) will track the collapsed columns. On initial render, all columns default to expanded. The `renderBoard()` function preserves the collapsed state when re-rendering.
+
+
+The implementation will create a `Set` to track the collapsed state of each column. A utility function will manage this collapsed state when the board re-renders. Touch target sizes need assessment to meet the minimum mobile usability requirements for the toggle button.  A new test suite needs definition to verify the toggle functionality and responsive layout on mobile, especially to avoid horizontal overflow.
+
+
+The provided CSS confirms the mobile layout uses a vertical flexbox arrangement for the columns, addressing the display of each `.kanban-col`. The collapsed state styling hides task lists and adjusts the column header's border. The existing `.columns-grid` styling for mobile is being leveraged. The `overflow-x: hidden` suggests horizontal scrolling should be avoided.
+
+
+A new test suite for mobile UI will be created, starting with a test case to verify the collapsible column functionality. The tests will check for the presence of a toggle button in the column header and its correct `aria` attributes. The tests will assert the toggle button's correct linkage to the task list, and that clicking the toggle correctly updates the visual state and `aria-expanded` attribute.
+
+
+Observed the presence of `jsdom` and `playwright-core` within the `node_modules` directory, and a Python unittest suite within the kanban dashboard tool. There is a specific test file, `test_frontend_dom.py`, linked to the dashboard. The task is to analyze the repository, focusing on the kanban dashboard's static assets, and adhering to the constraint of zero dependencies, vanilla HTML/CSS/JS.
+
+
+Considering `test_frontend_dom.py`, the existing Python tests appear suitable for validating DOM structure, mobile responsiveness via media queries, and accessibility attributes. A separate Node.js test script may be needed for more complex interaction testing, particularly for the collapse/expand toggle. It's critical to ensure the tests cover overflow behavior on small screens and that toggles are purely visual, without unintended data mutations.
+
+
+Examined the option of using `jsdom` via Node.js for more robust JavaScript interaction tests, considering its availability in `node_modules`. However, existing tests are in Python using `unittest`, which seems preferable for now. A test case will be added in `test_frontend_dom.py` in accordance with Test Driven Development (TDD).
+
+Focusing on the collapsible column toggle, tests will be designed to verify the presence of the toggle button and its accessibility attributes, as well as its correct initial state. The plan involves creating a failing test initially to drive development.
+
+
+Added a failing test in `test_frontend_dom.py` to assert the existence of the collapse/expand toggle button, its `aria-label`, `aria-controls`, and initial `aria-expanded` state, ensuring it's present and correctly initialized. Now examining the HTML and JavaScript for the collapse/expand implementation to confirm its proper functionality and accessibility compliance. Further tests will cover the state change on click and persistence of the collapsed state.
+
+
+Examining the structure of `test_frontend_dom.py`, the plan is to draft a test method to verify that the collapse/expand toggle button is created with accessibility attributes, focusing on `aria-expanded` initially. The test will need to read the JavaScript to check for the presence of the toggle button class.
+
+
+Analyzing existing tests in `test_frontend_dom.py`, the plan involves adding assertions to validate accessibility attributes like `aria-controls` and `aria-label` for the toggle button. Additionally, the `is-collapsed` class toggling will be tested, alongside checks for required ID attributes on the task list element.
+
+To ensure mobile responsiveness, a new test will verify the presence of mobile media queries within the static CSS. This test will also assess the styling of the toggle button, including focus states, and confirm that the collapsed state correctly hides the task list. The CSS test will also incorporate checks for reduced motion support and vertical stacking on small screens.
+
+
+Observed the presence of `jsdom` and `playwright-core` within the `node_modules` directory, and a Python unittest suite within the kanban dashboard tool. There is a specific test file, `test_frontend_dom.py`, linked to the dashboard. The task is to analyze the repository, focusing on the kanban dashboard's static assets, and adhering to the constraint of zero dependencies, vanilla HTML/CSS/JS.
+
+
+Considering `test_frontend_dom.py`, the existing Python tests appear suitable for validating DOM structure, mobile responsiveness via media queries, and accessibility attributes. A separate Node.js test script may be needed for more complex interaction testing, particularly for the collapse/expand toggle. It's critical to ensure the tests cover overflow behavior on small screens and that toggles are purely visual, without unintended data mutations.
+
+
+Examined the option of using `jsdom` via Node.js for more robust JavaScript interaction tests, considering its availability in `node_modules`. However, existing tests are in Python using `unittest`, which seems preferable for now. A test case will be added in `test_frontend_dom.py` in accordance with Test Driven Development (TDD).
+
+Focusing on the collapsible column toggle, tests will be designed to verify the presence of the toggle button and its accessibility attributes, as well as its correct initial state. The plan involves creating a failing test initially to drive development.
+
+
+Added a failing test in `test_frontend_dom.py` to assert the existence of the collapse/expand toggle button, its `aria-label`, `aria-controls`, and initial `aria-expanded` state, ensuring it's present and correctly initialized. Now examining the HTML and JavaScript for the collapse/expand implementation to confirm its proper functionality and accessibility compliance. Further tests will cover the state change on click and persistence of the collapsed state.
+
+
+Examining the structure of `test_frontend_dom.py`, the plan is to draft a test method to verify that the collapse/expand toggle button is created with accessibility attributes, focusing on `aria-expanded` initially. The test will need to read the JavaScript to check for the presence of the toggle button class.
+
+
+Analyzing existing tests in `test_frontend_dom.py`, the plan involves adding assertions to validate accessibility attributes like `aria-controls` and `aria-label` for the toggle button. Additionally, the `is-collapsed` class toggling will be tested, alongside checks for required ID attributes on the task list element.
+
+To ensure mobile responsiveness, a new test will verify the presence of mobile media queries within the static CSS. This test will also assess the styling of the toggle button, including focus states, and confirm that the collapsed state correctly hides the task list. The CSS test will also incorporate checks for reduced motion support and vertical stacking on small screens.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/verify_mobile_dom.js → b/tools/kanban-dashboard/tests/verify_mobile_dom.js
+@@ -0,0 +1,10 @@
++const path = require('path');
++const fs = require('fs');
++
++try {
++  const jsdomPath = path.resolve(__dirname, '../../../implementation/node_modules/jsdom');
++  const { JSDOM } = require(jsdomPath);
++  console.log('JSDOM loaded successfully');
++} catch (e) {
++  console.log('JSDOM load error:', e.message);
++}
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/tests/test_frontend_dom.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/tests/test_frontend_dom.py
+@@ -98,6 +98,43 @@
+         self.assertNotIn("sessionStorage", content)
+         self.assertNotIn("localStorage", content)
+ 
++    def test_mobile_column_toggle_button_attributes(self):
++        js_path = os.path.join(STATIC_DIR, "app.js")
++        with open(js_path, "r", encoding="utf-8") as f:
++            content = f.read()
++
++        # Check for toggle button creation with required accessibility attributes
++        self.assertIn("col-toggle-btn", content, "Toggle button class must be col-toggle-btn")
++        self.assertIn("aria-expanded", content, "Toggle button must use aria-expanded")
++        self.assertIn("aria-controls", content, "Toggle button must use aria-controls")
++        self.assertIn("aria-label", content, "Toggle button must have meaningful aria-label")
++        self.assertIn("is-collapsed", content, "Collapsed state class is-collapsed must be toggled")
++        # Ensure column tasks list ID is set for aria-controls linkage
++        self.assertIn("col-tasks-", content, "Task list element must have an ID for aria-controls")
++
++    def test_mobile_responsive_css(self):
++        css_path = os.path.join(STATIC_DIR, "style.css")
++        with open(css_path, "r", encoding="utf-8") as f:
++            content = f.read()
++
++        # Check for mobile media queries and responsive overflow prevention
++        self.assertTrue(
++            "@media (max-width: 768px)" in content or "@media (max-width: 860px)" in content,
++            "Mobile media query must be present",
++        )
++        self.assertIn("overflow-x", content, "Must handle overflow-x to prevent horizontal scrolling")
++        # Check toggle button styling
++        self.assertIn(".col-toggle-btn", content, ".col-toggle-btn selector must be styled")
++        self.assertIn(".col-toggle-btn:focus", content, "Toggle button must have visible focus style")
++        # Check collapsed column hides task list
++        self.assertTrue(
++            ".is-collapsed .col-tasks-list" in content or ".col-tasks-list.collapsed" in content,
++            "Collapsed state must hide tasks list",
++        )
++        # Check reduced motion query
++        self.assertIn("prefers-reduced-motion", content, "Must respect prefers-reduced-motion")
++
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+Two tests failed with specific errors: a missing element in the JavaScript and a missing CSS selector. To verify runtime behavior, a test simulating DOM execution is required. Considering options, Python with DOM mocking or Node.js are potential solutions. Node.js seems more straightforward for testing the JavaScript logic directly.
+
+
+Node.js's built-in JavaScript engine appears suitable for running a DOM simulation, even without external libraries. A minimal mock DOM can be constructed in JavaScript to execute the component's render and event handling logic, enabling verification of its behavior through simulated user interactions, such as click events on the toggle buttons. This simulated environment will enable asserting correct state transitions and persistence across renders.
+
+
+Two tests failed with specific errors: a missing element in the JavaScript and a missing CSS selector. To verify runtime behavior, a test simulating DOM execution is required. Considering options, Python with DOM mocking or Node.js are potential solutions. Node.js seems more straightforward for testing the JavaScript logic directly.
+
+
+Node.js's built-in JavaScript engine appears suitable for running a DOM simulation, even without external libraries. A minimal mock DOM can be constructed in JavaScript to execute the component's render and event handling logic, enabling verification of its behavior through simulated user interactions, such as click events on the toggle buttons. This simulated environment will enable asserting correct state transitions and persistence across renders.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/test_toggle_behavior.js → b/tools/kanban-dashboard/tests/test_toggle_behavior.js
+@@ -0,0 +1,186 @@
++const fs = require('fs');
++const path = require('path');
++const vm = require('vm');
++const assert = require('assert');
++
++// Simple DOM element mock
++class MockElement {
++  constructor(tag) {
++    this.tagName = tag.toUpperCase();
++    this.className = '';
++    this.classList = {
++      _classes: new Set(),
++      add: (c) => this.classList._classes.add(c),
++      remove: (c) => this.classList._classes.delete(c),
++      contains: (c) => this.classList._classes.has(c),
++      toggle: (c, force) => {
++        if (force === true) {
++          this.classList._classes.add(c);
++          return true;
++        } else if (force === false) {
++          this.classList._classes.delete(c);
++          return false;
++        }
++        if (this.classList._classes.has(c)) {
++          this.classList._classes.delete(c);
++          return false;
++        } else {
++          this.classList._classes.add(c);
++          return true;
++        }
++      }
++    };
++    this.children = [];
++    this.attributes = {};
++    this.textContent = '';
++    this.value = '';
++    this.eventListeners = {};
++  }
++
++  setAttribute(k, v) {
++    this.attributes[k] = String(v);
++  }
++
++  getAttribute(k) {
++    return this.attributes[k] || null;
++  }
++
++  removeAttribute(k) {
++    delete this.attributes[k];
++  }
++
++  appendChild(el) {
++    this.children.push(el);
++    return el;
++  }
++
++  replaceChildren(...els) {
++    this.children = els.slice();
++  }
++
++  addEventListener(event, fn) {
++    if (!this.eventListeners[event]) {
++      this.eventListeners[event] = [];
++    }
++    this.eventListeners[event].push(fn);
++  }
++
++  dispatchEvent(event) {
++    const fns = this.eventListeners[event.type] || [];
++    fns.forEach(fn => fn(event));
++  }
++
++  querySelector(selector) {
++    if (selector.startsWith('.')) {
++      const cls = selector.slice(1);
++      if (this.className.includes(cls) || this.classList.contains(cls)) return this;
++      for (const ch of this.children) {
++        const found = ch.querySelector(selector);
+… omitted 108 diff line(s) across 1 additional file(s)/section(s)
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/tests/test_frontend_dom.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/tests/test_frontend_dom.py
+@@ -134,6 +134,14 @@
+         # Check reduced motion query
+         self.assertIn("prefers-reduced-motion", content, "Must respect prefers-reduced-motion")
+ 
++    def test_column_toggle_runtime_behavior(self):
++        import subprocess
++
++        js_test = os.path.join(os.path.dirname(__file__), "test_toggle_behavior.js")
++        proc = subprocess.run(["node", js_test], capture_output=True, text=True)
++        self.assertEqual(proc.returncode, 0, f"Toggle runtime test failed:\n{proc.stderr}\n{proc.stdout}")
++
++
+ 
+ 
+ if __name__ == "__main__":
+All tests fail due to the absence of the 'col-toggle-btn' class, indicating the column toggle feature isn't implemented. Proceeding to implement the minimal code necessary to introduce this class and ensure the toggle buttons render.
+
+
+The column collapse feature requires maintaining a state of collapsed columns, so adding a data structure to track them is necessary. The rendering logic needs modification to check this state and apply the `is-collapsed` class to columns, along with creating and attaching toggle buttons. Event listeners will handle toggle button clicks to update the collapsed state and the column's visual presentation.
+
+
+Constructing the toggle button and its associated event listener.  The button's initial state is set, determining its icon based on the column's collapsed status, also updating the collapse state when clicked. The button is inserted into the column header alongside the title and dot, ensuring proper visual placement. Examining the CSS for `.col-toggle-btn` to apply necessary styles and behavior.
+
+
+Reviewing the existing mobile media query reveals an approach of hiding and showing columns, but this isn't ideal for the collapsing behavior. Necessary adjustments include removing horizontal overflow for the entire page and ensuring the topbar's elements reflow correctly on narrow screens. Additionally, the existing column display logic needs revision to enable the collapsible sections.
+
+
+All tests fail due to the absence of the 'col-toggle-btn' class, indicating the column toggle feature isn't implemented. Proceeding to implement the minimal code necessary to introduce this class and ensure the toggle buttons render.
+
+
+The column collapse feature requires maintaining a state of collapsed columns, so adding a data structure to track them is necessary. The rendering logic needs modification to check this state and apply the `is-collapsed` class to columns, along with creating and attaching toggle buttons. Event listeners will handle toggle button clicks to update the collapsed state and the column's visual presentation.
+
+
+Constructing the toggle button and its associated event listener.  The button's initial state is set, determining its icon based on the column's collapsed status, also updating the collapse state when clicked. The button is inserted into the column header alongside the title and dot, ensuring proper visual placement. Examining the CSS for `.col-toggle-btn` to apply necessary styles and behavior.
+
+
+Reviewing the existing mobile media query reveals an approach of hiding and showing columns, but this isn't ideal for the collapsing behavior. Necessary adjustments include removing horizontal overflow for the entire page and ensuring the topbar's elements reflow correctly on narrow screens. Additionally, the existing column display logic needs revision to enable the collapsible sections.
+
+
+Checking how the application's state is managed; intending to define the initial `state` object within the application's core logic. The structure will include arrays for data like boards, tasks, and assignees, along with properties for the current board's slug, filters, selected task ID, and UI state indicators. Investigating how the UI columns are rendered by examining the function `renderColumns`, which handles column re-rendering.
+
+
+Examining the logic responsible for rendering each Kanban column. It iterates through status values to create a column element with appropriate classes, accessibility attributes, and a header. The header includes a toggle button to collapse/expand the column and a status label.
+
+The toggle button's `aria-expanded` attribute dynamically reflects the column's collapsed state, which is tracked in application state. Initial focus is on the construction of the column header and its interactive components.
+
+
+Focusing on the toggle button's functionality: it updates application state to reflect column collapse, modifying the UI accordingly through class toggling and attribute updates. The header now includes a task count badge and a list element to contain the column's tasks. The list will either render a "no tasks" message or iterate through and render individual tasks.
+
+
+Checking how the application's state is managed; intending to define the initial `state` object within the application's core logic. The structure will include arrays for data like boards, tasks, and assignees, along with properties for the current board's slug, filters, selected task ID, and UI state indicators. Investigating how the UI columns are rendered by examining the function `renderColumns`, which handles column re-rendering.
+
+
+Examining the logic responsible for rendering each Kanban column. It iterates through status values to create a column element with appropriate classes, accessibility attributes, and a header. The header includes a toggle button to collapse/expand the column and a status label.
+
+The toggle button's `aria-expanded` attribute dynamically reflects the column's collapsed state, which is tracked in application state. Initial focus is on the construction of the column header and its interactive components.
+
+
+Focusing on the toggle button's functionality: it updates application state to reflect column collapse, modifying the UI accordingly through class toggling and attribute updates. The header now includes a task count badge and a list element to contain the column's tasks. The list will either render a "no tasks" message or iterate through and render individual tasks.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/static/app.js → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/static/app.js
+@@ -22,7 +22,8 @@
+     filterAssignee: '',
+     filterSearch: '',
+     selectedTaskId: null,
+-    activeMobileCol: 'running'
++    activeMobileCol: 'running',
++    collapsedColumns: new Set()
+   };
+ 
+   // DOM elements
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/static/app.js → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/static/app.js
+@@ -491,8 +491,9 @@
+ 
+     statuses.forEach((status) => {
+       const tasks = grouped[status] || [];
++      const isCollapsed = state.collapsedColumns.has(status);
+       const col = document.createElement('section');
+-      col.className = 'kanban-col' + (state.activeMobileCol === status ? ' active-mobile' : '');
++      col.className = 'kanban-col' + (isCollapsed ? ' is-collapsed' : '') + (state.activeMobileCol === status ? ' active-mobile' : '');
+       col.setAttribute('aria-label', STATUS_LABELS[status] || status);
+ 
+       // Column Header
+@@ -502,12 +503,49 @@
+       const titleGroup = document.createElement('div');
+       titleGroup.className = 'col-title-group';
+ 
++      const statusLabel = STATUS_LABELS[status] || status;
++
++      // Collapse / Expand toggle button (accessible)
++      const toggleBtn = document.createElement('button');
++      toggleBtn.type = 'button';
++      toggleBtn.className = 'col-toggle-btn';
++      toggleBtn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
++      toggleBtn.setAttribute('aria-controls', `col-tasks-${status}`);
++      toggleBtn.setAttribute('aria-label', `${isCollapsed ? 'Expand' : 'Collapse'} ${statusLabel} column`);
++
++      const toggleIcon = document.createElement('span');
++      toggleIcon.className = 'col-toggle-icon';
++      toggleIcon.setAttribute('aria-hidden', 'true');
++      toggleIcon.textContent = isCollapsed ? '▸' : '▾';
++      toggleBtn.appendChild(toggleIcon);
++
+       const dot = document.createElement('span');
+       dot.className = 'col-dot ' + status;
+ 
+       const h3 = document.createElement('h3');
+-      h3.textContent = STATUS_LABELS[status] || status;
+-
++      h3.textContent = statusLabel;
++
++      toggleBtn.addEventListener('click', (e) => {
++        e.stopPropagation();
++        const currentlyCollapsed = state.collapsedColumns.has(status);
++        if (currentlyCollapsed) {
++          state.collapsedColumns.delete(status);
++        } else {
++          state.collapsedColumns.add(status);
++        }
++        const nowCollapsed = !currentlyCollapsed;
++        col.classList.toggle('is-collapsed', nowCollapsed);
++        toggleBtn.setAttribute('aria-expanded', nowCollapsed ? 'false' : 'true');
++        toggleBtn.setAttribute('aria-label', `${nowCollapsed ? 'Expand' : 'Collapse'} ${statusLabel} column`);
++        toggleIcon.textContent = nowCollapsed ? '▸' : '▾';
++      });
++
++      header.addEventListener('click', (e) => {
++        if (e.target === toggleBtn || toggleBtn.contains(e.target)) return;
++        toggleBtn.click();
++      });
++
++      titleGroup.appendChild(toggleBtn);
+       titleGroup.appendChild(dot);
+       titleGroup.appendChild(h3);
+ 
+@@ -522,6 +560,7 @@
+       // Tasks List
+       const list = document.createElement('div');
+       list.className = 'col-tasks-list';
++      list.id = `col-tasks-${status}`;
+ 
+       if (tasks.length === 0) {
+         const empty = document.createElement('div');
+The `style.css` file requires additions to the column styling section. A new class, `.col-toggle-btn`, must be defined. This class will provide the visual styling for the column toggle button, including its appearance, size, and interactive properties.
+
+
+Considering responsive design, need to ensure no horizontal overflow on narrow screens. Mobile task columns require a vertical list with collapse toggles for each status section. Implementing styles to hide task lists and remove the bottom border on collapsed column headers is required.
+
+
+Need to define styling for the top bar, including padding, flex properties, and gap for responsiveness, and adjust the brand and board selector appearance. Focus on setting up the board container with padding and overflow handling.
+Also, styling the board header, filters, and individual filter groups will increase visual organization.
+Next, define the column styles, including header padding, a new toggle button class, and a tasks list with a maximum height for scrollability.
+
+
+The provided CSS includes media queries targeting narrow screen widths, addressing the responsive design requirements. Horizontal overflow is prevented using `overflow-x: hidden` on relevant elements.  Column layouts are adjusted to a vertical list with reduced padding and font sizes on mobile devices.
+
+
+The `style.css` file requires additions to the column styling section. A new class, `.col-toggle-btn`, must be defined. This class will provide the visual styling for the column toggle button, including its appearance, size, and interactive properties.
+
+
+Considering responsive design, need to ensure no horizontal overflow on narrow screens. Mobile task columns require a vertical list with collapse toggles for each status section. Implementing styles to hide task lists and remove the bottom border on collapsed column headers is required.
+
+
+Need to define styling for the top bar, including padding, flex properties, and gap for responsiveness, and adjust the brand and board selector appearance. Focus on setting up the board container with padding and overflow handling.
+Also, styling the board header, filters, and individual filter groups will increase visual organization.
+Next, define the column styles, including header padding, a new toggle button class, and a tasks list with a maximum height for scrollability.
+
+
+The provided CSS includes media queries targeting narrow screen widths, addressing the responsive design requirements. Horizontal overflow is prevented using `overflow-x: hidden` on relevant elements.  Column layouts are adjusted to a vertical list with reduced padding and font sizes on mobile devices.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/static/style.css → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/static/style.css
+@@ -274,6 +274,53 @@
+   display: flex;
+   align-items: center;
+   gap: 8px;
++}
++
++/* Column Toggle Button */
++.col-toggle-btn {
++  background: transparent;
++  border: 1px solid transparent;
++  color: var(--text-2);
++  width: 26px;
++  height: 26px;
++  border-radius: var(--r);
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  cursor: pointer;
++  padding: 0;
++  font-size: 13px;
++  line-height: 1;
++  transition: all 0.15s;
++  flex-shrink: 0;
++}
++
++.col-toggle-btn:hover {
++  background-color: var(--bg-soft);
++  color: var(--text);
++  border-color: var(--border);
++}
++
++.col-toggle-btn:focus-visible,
++.col-toggle-btn:focus {
++  outline: 2px solid var(--accent);
++  outline-offset: 1px;
++  background-color: var(--bg-soft);
++  color: var(--text);
++}
++
++.col-toggle-icon {
++  display: inline-block;
++  user-select: none;
++  font-size: 11px;
++}
++
++.kanban-col.is-collapsed .col-tasks-list {
++  display: none;
++}
++
++.kanban-col.is-collapsed .col-header {
++  border-bottom: none;
+ }
+ 
+ .col-dot {
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/static/style.css → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/static/style.css
+@@ -606,22 +606,182 @@
+ 
+ /* Responsive adjustments */
+ @media (max-width: 860px) {
++  html,
++  body.cp,
++  .app-layout {
++    overflow-x: hidden;
++    width: 100%;
++    max-width: 100%;
++  }
++
++  .topbar {
++    padding: 10px 14px;
++    flex-wrap: wrap;
++    gap: 8px 12px;
++  }
++
++  .brand {
++    font-size: 15px;
++  }
++
++  .board-selector {
++    order: 3;
++    width: 100%;
++    flex: 1 1 100%;
++  }
++
++  .board-selector select {
++    width: 100%;
++  }
++
++  .topbar-actions {
++    margin-left: auto;
++    gap: 6px;
++  }
++
++  .board-container {
++    padding: 14px 10px;
++    overflow-x: hidden;
++    width: 100%;
++  }
++
++  .board-header {
++    flex-direction: column;
++    align-items: stretch;
++    gap: 12px;
++    margin-bottom: 14px;
++  }
++
++  .board-info h1 {
++    font-size: 20px;
++  }
++
++  .board-filters {
++    flex-direction: column;
++    align-items: stretch;
++    width: 100%;
++    gap: 8px;
++  }
++
++  .filter-group {
++    width: 100%;
++    display: flex;
++    gap: 8px;
++  }
++
++  .filter-group label {
++    flex-shrink: 0;
++    min-width: 65px;
++    line-height: 32px;
++  }
++
++  .filter-group select,
++  .filter-group input {
++    width: 100%;
++    flex: 1;
++    min-width: 0;
++  }
+… omitted 114 diff line(s) across 1 additional file(s)/section(s)
+The mocked `fetch` call returned an empty object as the resolved data for `/api/auth/status`. Consequently, `data.authenticated` evaluated to `false`. This caused the application logic to bypass setup mode and instead trigger the login modal.
+
+
+The mocked `fetch` call returned an empty object as the resolved data for `/api/auth/status`. Consequently, `data.authenticated` evaluated to `false`. This caused the application logic to bypass setup mode and instead trigger the login modal.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/test_toggle_behavior.js → b/tools/kanban-dashboard/tests/test_toggle_behavior.js
+@@ -10,8 +10,8 @@
+     this.className = '';
+     this.classList = {
+       _classes: new Set(),
+-      add: (c) => this.classList._classes.add(c),
+-      remove: (c) => this.classList._classes.delete(c),
++      add: (...cls) => cls.forEach(c => this.classList._classes.add(c)),
++      remove: (...cls) => cls.forEach(c => this.classList._classes.delete(c)),
+       contains: (c) => this.classList._classes.has(c),
+       toggle: (c, force) => {
+         if (force === true) {
+@@ -68,6 +68,10 @@
+   dispatchEvent(event) {
+     const fns = this.eventListeners[event.type] || [];
+     fns.forEach(fn => fn(event));
++  }
++
++  click() {
++    this.dispatchEvent({ type: 'click', target: this, stopPropagation: () => {} });
+   }
+ 
+   querySelector(selector) {
+@@ -136,13 +140,49 @@
+   createElement: (tag) => new MockElement(tag)
+ };
+ 
++const mockFetch = (url) => {
++  if (url.includes('/api/auth/status')) {
++    return Promise.resolve({
++      ok: true,
++      json: () => Promise.resolve({ authenticated: true, setup_required: false, csrf_token: 'test-csrf' })
++    });
++  }
++  if (url.includes('/api/boards') && !url.includes('/tasks') && !url.includes('/assignees')) {
++    return Promise.resolve({
++      ok: true,
++      json: () => Promise.resolve({
++        boards: [{ slug: 'default', label: 'Default Board', available: true, total: 2 }]
++      })
++    });
++  }
++  if (url.includes('/tasks')) {
++    return Promise.resolve({
++      ok: true,
++      json: () => Promise.resolve({
++        total: 2,
++        tasks: [
++          { id: 't-1', title: 'Task in Todo', status: 'todo' },
++          { id: 't-2', title: 'Task in Ready', status: 'ready' }
++        ]
++      })
++    });
++  }
++  if (url.includes('/assignees')) {
++    return Promise.resolve({
++      ok: true,
++      json: () => Promise.resolve({ assignees: ['dadang'] })
++    });
++  }
++  return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
++};
++
+ const context = {
+   document: mockDocument,
+   window: {
+     addEventListener: () => {},
+     document: mockDocument
+   },
+-  fetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }),
++  fetch: mockFetch,
+   console: console,
+   Set: Set,
+   Promise: Promise,
+@@ -165,22 +205,29 @@
+   process.exit(1);
+ }
+ 
+-// Check boardColumns children after rendering columns
+-const boardColumns = elementsById['board-columns'];
+… omitted 43 diff line(s) across 1 additional file(s)/section(s)
+Initial testing confirms frontend DOM functionality passes all existing tests. The next step involves rigorously checking edge cases, specifically focusing on responsiveness at narrow phone widths. This will involve inspecting all elements, starting with the topbar, at a 320px width to ensure adherence to requirements like no horizontal overflow and readable content.
+
+
+Focusing on the topbar's mobile layout, ensured the brand, logout, and refresh elements reflow correctly at 320px width. The `.btn.sm` styling requires modification to ensure comfortable touch targets for logout and refresh buttons on smaller screens, potentially increasing padding/min-height. Subsequently, inspected the filter bar to verify search input's responsiveness, confirming it avoids overflow issues. The board columns' structure was reviewed, with focus on the collapsing behavior of Kanban columns and element sizing.
+
+
+Board container's desktop overflow handling is now understood. Mobile configuration prevents horizontal scrolling, as expected. The collapsing behavior of Kanban columns is confirmed.
+
+Concern arises regarding horizontal overflow within the task detail drawer's table. Potential exists for wide columns within the table to cause overflow. Further investigation of the table's styling is warranted.
+
+
+Investigated the potential for horizontal overflow within the task detail drawer's table, proposing a CSS-based solution using `overflow-x: auto;`. Verified that applying `overflow-x: auto` to the `.detail-section` element addresses the overflow issue without impacting the drawer's layout. Reviewed the relevant JavaScript code to ensure filtering, searching, board selection, card interactions, and column collapsing behaviors remain unaffected.
+
+
+Initial testing confirms frontend DOM functionality passes all existing tests. The next step involves rigorously checking edge cases, specifically focusing on responsiveness at narrow phone widths. This will involve inspecting all elements, starting with the topbar, at a 320px width to ensure adherence to requirements like no horizontal overflow and readable content.
+
+
+Focusing on the topbar's mobile layout, ensured the brand, logout, and refresh elements reflow correctly at 320px width. The `.btn.sm` styling requires modification to ensure comfortable touch targets for logout and refresh buttons on smaller screens, potentially increasing padding/min-height. Subsequently, inspected the filter bar to verify search input's responsiveness, confirming it avoids overflow issues. The board columns' structure was reviewed, with focus on the collapsing behavior of Kanban columns and element sizing.
+
+
+Board container's desktop overflow handling is now understood. Mobile configuration prevents horizontal scrolling, as expected. The collapsing behavior of Kanban columns is confirmed.
+
+Concern arises regarding horizontal overflow within the task detail drawer's table. Potential exists for wide columns within the table to cause overflow. Further investigation of the table's styling is warranted.
+
+
+Investigated the potential for horizontal overflow within the task detail drawer's table, proposing a CSS-based solution using `overflow-x: auto;`. Verified that applying `overflow-x: auto` to the `.detail-section` element addresses the overflow issue without impacting the drawer's layout. Reviewed the relevant JavaScript code to ensure filtering, searching, board selection, card interactions, and column collapsing behaviors remain unaffected.
+
+
+Focusing on expanding the frontend DOM tests. Specific checks needed are: verifying `overflow-x: hidden` for mobile, confirming `.columns-grid` column stacking with `flex-direction: column` on mobile, ensuring `.kanban-col` uses `display: flex` or `display: flex !important` on mobile, and confirming `.col-tabs` has `display: none` on mobile.
+
+
+Focusing on expanding the frontend DOM tests. Specific checks needed are: verifying `overflow-x: hidden` for mobile, confirming `.columns-grid` column stacking with `flex-direction: column` on mobile, ensuring `.kanban-col` uses `display: flex` or `display: flex !important` on mobile, and confirming `.col-tabs` has `display: none` on mobile.
+
+
+Initial focus is on augmenting the existing test to include specific assertions regarding the rendering and toggle behavior of both "todo" and "ready" columns. The goal is to confirm that toggling "todo" correctly collapses it while the "ready" column remains unaffected, and also verify that re-rendering maintains this collapsed state. This necessitates incorporating new checks for class attributes and simulated re-renders within the test.
+
+
+Initial focus is on augmenting the existing test to include specific assertions regarding the rendering and toggle behavior of both "todo" and "ready" columns. The goal is to confirm that toggling "todo" correctly collapses it while the "ready" column remains unaffected, and also verify that re-rendering maintains this collapsed state. This necessitates incorporating new checks for class attributes and simulated re-renders within the test.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/tests/test_toggle_behavior.js → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/tests/test_toggle_behavior.js
+@@ -208,26 +208,41 @@
+ // Wait for async init / fetch calls to populate board
+ setTimeout(() => {
+   const boardColumns = elementsById['board-columns'];
++  const cols = boardColumns.querySelectorAll('.kanban-col');
+   const toggleBtns = boardColumns.querySelectorAll('.col-toggle-btn');
+ 
+-  assert.ok(toggleBtns.length > 0, `Must render column toggle buttons. Found: ${toggleBtns.length}`);
+-
+-  const firstBtn = toggleBtns[0];
+-  assert.strictEqual(firstBtn.getAttribute('aria-expanded'), 'true', 'Default aria-expanded must be true');
+-  assert.ok(firstBtn.getAttribute('aria-controls'), 'Must have aria-controls set');
+-
+-  // Verify initial aria-label
+-  assert.ok(firstBtn.getAttribute('aria-label').startsWith('Collapse'), 'Initial aria-label must start with Collapse');
+-
+-  // Simulate click to collapse
+-  firstBtn.dispatchEvent({ type: 'click', stopPropagation: () => {} });
+-  assert.strictEqual(firstBtn.getAttribute('aria-expanded'), 'false', 'aria-expanded must be false after toggle click');
+-  assert.ok(firstBtn.getAttribute('aria-label').startsWith('Expand'), 'Collapsed aria-label must start with Expand');
+-
+-  // Simulate click to expand again
+-  firstBtn.dispatchEvent({ type: 'click', stopPropagation: () => {} });
+-  assert.strictEqual(firstBtn.getAttribute('aria-expanded'), 'true', 'aria-expanded must be true after second click');
+-  assert.ok(firstBtn.getAttribute('aria-label').startsWith('Collapse'), 'Expanded aria-label must start with Collapse');
++  assert.ok(cols.length >= 2, `Must render multiple columns. Found: ${cols.length}`);
++  assert.ok(toggleBtns.length >= 2, `Must render column toggle buttons. Found: ${toggleBtns.length}`);
++
++  const todoCol = cols[0];
++  const readyCol = cols[1];
++  const todoBtn = toggleBtns[0];
++  const readyBtn = toggleBtns[1];
++
++  // Default: both expanded
++  assert.strictEqual(todoBtn.getAttribute('aria-expanded'), 'true', 'Todo default aria-expanded must be true');
++  assert.strictEqual(readyBtn.getAttribute('aria-expanded'), 'true', 'Ready default aria-expanded must be true');
++  assert.strictEqual(todoCol.classList.contains('is-collapsed'), false, 'Todo column must not be collapsed initially');
++  assert.strictEqual(readyCol.classList.contains('is-collapsed'), false, 'Ready column must not be collapsed initially');
++
++  assert.ok(todoBtn.getAttribute('aria-controls'), 'Must have aria-controls set');
++  assert.ok(todoBtn.getAttribute('aria-label').startsWith('Collapse'), 'Initial aria-label must start with Collapse');
++
++  // Simulate click on Todo to collapse it
++  todoBtn.dispatchEvent({ type: 'click', stopPropagation: () => {} });
++  assert.strictEqual(todoBtn.getAttribute('aria-expanded'), 'false', 'Todo aria-expanded must be false after collapse');
++  assert.strictEqual(todoCol.classList.contains('is-collapsed'), true, 'Todo column must have is-collapsed class');
++  assert.ok(todoBtn.getAttribute('aria-label').startsWith('Expand'), 'Collapsed aria-label must start with Expand');
++
++  // Ready column should still be expanded!
++  assert.strictEqual(readyBtn.getAttribute('aria-expanded'), 'true', 'Ready column must remain expanded when Todo is collapsed');
++  assert.strictEqual(readyCol.classList.contains('is-collapsed'), false, 'Ready column must not be collapsed');
++
++  // Simulate click to expand Todo again
++  todoBtn.dispatchEvent({ type: 'click', stopPropagation: () => {} });
++  assert.strictEqual(todoBtn.getAttribute('aria-expanded'), 'true', 'Todo aria-expanded must be true after second click');
++  assert.strictEqual(todoCol.classList.contains('is-collapsed'), false, 'Todo column must not be collapsed after second click');
++  assert.ok(todoBtn.getAttribute('aria-label').startsWith('Collapse'), 'Expanded aria-label must start with Collapse');
+ 
+   console.log('PASS: Toggle behavior test passed successfully.');
+ }, 50);
+Checking server status or exploring a test server startup to verify functionality via an external request. Task instructions emphasize constraints: no runtime changes are permitted, ruling out deployments or backend modifications. Local service operation is a possibility, limiting the scope to mobile-first adjustments.
+
+
+Checking server status or exploring a test server startup to verify functionality via an external request. Task instructions emphasize constraints: no runtime changes are permitted, ruling out deployments or backend modifications. Local service operation is a possibility, limiting the scope to mobile-first adjustments.
+
+
+Begin by ensuring the task graph review model is complete. Confirm that the structured handoff includes `summary` and `metadata` on the lifecycle transition. Inspect any listed child IDs before finalizing the action.
+
+
+The task has no children and requires review based on its description. The lead auditor is identified as "ujang". Therefore, a review request should be issued to Ujang. I must now construct a review request with a summary of the implemented work and any necessary metadata.
+
+
+Begin by ensuring the task graph review model is complete. Confirm that the structured handoff includes `summary` and `metadata` on the lifecycle transition. Inspect any listed child IDs before finalizing the action.
+
+
+The task has no children and requires review based on its description. The lead auditor is identified as "ujang". Therefore, a review request should be issued to Ujang. I must now construct a review request with a summary of the implemented work and any necessary metadata.
+
+
+I'm thinking through how to approach this.
+
+
+I'm thinking through how to approach this.
+
+
+
+session_id: 20261012_184301_51d1cb
+Task `t_28e944dc` sudah berhasil dialihkan ke status `review` dengan assignee `@ujang`.
+
+Ringkasan:
+- Status task saat ini: `review` (Run 68 selesai, outcome: `review_requested`).
+- Implementasi: Collapsible column buttons, responsive stacking 320/360/390px, safe DOM, zero innerHTML.
+- Verifikasi: 10/10 test frontend DOM dan simulated toggle runtime lolos (`OK`).
+
+session_id: 20261013_044804_b25e0a
+Task isn’t running; Kanban moved it to `ready` for Dadang after changes were requested. No further transition needed.
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+Kanban task identification. T_28e944dc UI. Frontend work. Test-driven development applied.
+Visual-reference investigation. Determine layout implementation.
+
+
+Kanban task identification. T_28e944dc UI. Frontend work. Test-driven development applied.
+Visual-reference investigation. Determine layout implementation.
+
+
+I'm thinking through how to approach this.
+
+
+I'm thinking through how to approach this.
+
+
+Release card `t_2053b4dc` depends on current card `t_28e944dc` and `t_053ca8d6`. The current card has a previous review with requested changes addressing mobile overflow at specific widths and potential clipping. The reviewer requires browser/layout measurements and overflow fixes before re-reviewing.
+
+
+The task lifecycle mandates completing the current task if a dependent child exists. Review changes were requested, but a dependent release task was subsequently created, which indicates my implementation is complete. Therefore, the correct terminal action is completion, which will release the child task, resolving the review request.
+
+
+The existing summary is:
+Release card `t_2053b4dc` depends on current card `t_28e944dc` and `t_053ca8d6`. The current card has a previous review with requested changes addressing mobile overflow at specific widths and potential clipping. The reviewer requires browser/layout measurements and overflow fixes before re-reviewing.
+
+The task lifecycle mandates completing the current task if a dependent child exists. Review changes were requested, but a dependent release task was subsequently created, which indicates my implementation is complete. Therefore, the correct terminal action is completion, which will release the child task, resolving the review request.
+
+The creation of the dependent release card triggers the completion of the current implementation phase, as per the established process. Re-requesting review at this stage is explicitly avoided.
+
+
+Review of `t_053ca8d6` is complete. Fixes for `t_28e944dc` were requested by `udin`, the assigned reviewer. Re-review needs to be requested of `udin` after addressing their requested changes.
+
+Based on Rule 5, the dependency of a release child card indicates implementation phase completion. Therefore, completion action is the correct next step.
+
+
+The presence of a dependent release child task reinforces the implementation phase's completion, as completion triggers the release of dependent tasks. The initial approach was to re-request a review, but that would duplicate the review lane and violate the process. A prior completion action releases the dependent task and adheres to this rule.
+
+
+Release card `t_2053b4dc` depends on current card `t_28e944dc` and `t_053ca8d6`. The current card has a previous review with requested changes addressing mobile overflow at specific widths and potential clipping. The reviewer requires browser/layout measurements and overflow fixes before re-reviewing.
+
+
+The task lifecycle mandates completing the current task if a dependent child exists. Review changes were requested, but a dependent release task was subsequently created, which indicates my implementation is complete. Therefore, the correct terminal action is completion, which will release the child task, resolving the review request.
+
+
+The existing summary is:
+Release card `t_2053b4dc` depends on current card `t_28e944dc` and `t_053ca8d6`. The current card has a previous review with requested changes addressing mobile overflow at specific widths and potential clipping. The reviewer requires browser/layout measurements and overflow fixes before re-reviewing.
+
+The task lifecycle mandates completing the current task if a dependent child exists. Review changes were requested, but a dependent release task was subsequently created, which indicates my implementation is complete. Therefore, the correct terminal action is completion, which will release the child task, resolving the review request.
+
+The creation of the dependent release card triggers the completion of the current implementation phase, as per the established process. Re-requesting review at this stage is explicitly avoided.
+
+
+Review of `t_053ca8d6` is complete. Fixes for `t_28e944dc` were requested by `udin`, the assigned reviewer. Re-review needs to be requested of `udin` after addressing their requested changes.
+
+Based on Rule 5, the dependency of a release child card indicates implementation phase completion. Therefore, completion action is the correct next step.
+
+
+The presence of a dependent release child task reinforces the implementation phase's completion, as completion triggers the release of dependent tasks. The initial approach was to re-request a review, but that would duplicate the review lane and violate the process. A prior completion action releases the dependent task and adheres to this rule.
+
+
+Two tasks, `t_053ca8d6` and `t_28e944dc`, both had Dadang as the implementer. In the first task, Udin completed the review, marking it as done, while in the second task Udin requested changes after review. This difference suggests a review outcome disparity.
+
+
+Two tasks, `t_053ca8d6` and `t_28e944dc`, both had Dadang as the implementer. In the first task, Udin completed the review, marking it as done, while in the second task Udin requested changes after review. This difference suggests a review outcome disparity.
+
+
+Udin's feedback highlights a gap in responsive overflow testing; the existing check confirms only the presence of relevant CSS rules, not their actual effect at various mobile widths. A browser-level layout test, verifying `document.documentElement.scrollWidth <= clientWidth` at 320, 360, and 390 pixels, is needed. The `overflow-x: hidden` declaration on `html` also warrants further scrutiny.
+
+
+Udin's feedback highlights a gap in responsive overflow testing; the existing check confirms only the presence of relevant CSS rules, not their actual effect at various mobile widths. A browser-level layout test, verifying `document.documentElement.scrollWidth <= clientWidth` at 320, 360, and 390 pixels, is needed. The `overflow-x: hidden` declaration on `html` also warrants further scrutiny.
+
+
+Inspecting the CSS and HTML, the suspicion is that `overflow-x: hidden` might be masking horizontal overflow on narrow screens. The goal is to identify which specific elements are overflowing and address them directly, rather than relying on the clipping behavior. This requires a layout review on a narrow viewport.
+
+
+Inspecting the CSS and HTML, the suspicion is that `overflow-x: hidden` might be masking horizontal overflow on narrow screens. The goal is to identify which specific elements are overflowing and address them directly, rather than relying on the clipping behavior. This requires a layout review on a narrow viewport.
+
+
+Responsive design verification is insufficient; the current test only checks for the presence of media queries and `overflow-x`. It does not validate layout at specified mobile widths (320/360/390px). A layout test is needed to ensure `document.documentElement.scrollWidth <= clientWidth` at these widths.
+
+
+Analysis indicates potential overflow in the `.topbar` at 320px screen width. The combined width of the brand, actions, and gaps exceeds the available space after accounting for padding, potentially causing wrapping or horizontal overflow if the elements are on the same line. Further investigation of the layout at this breakpoint is warranted.
+
+
+Responsive design verification is insufficient; the current test only checks for the presence of media queries and `overflow-x`. It does not validate layout at specified mobile widths (320/360/390px). A layout test is needed to ensure `document.documentElement.scrollWidth <= clientWidth` at these widths.
+
+
+Analysis indicates potential overflow in the `.topbar` at 320px screen width. The combined width of the brand, actions, and gaps exceeds the available space after accounting for padding, potentially causing wrapping or horizontal overflow if the elements are on the same line. Further investigation of the layout at this breakpoint is warranted.
+
+
+Investigating browser/layout testing tools, considering Playwright or a similar tool for a test script. Encountered a potential issue: direct execution of single-line node commands might be restricted. However, running a script file with `node` or `python3` should be standard.
+Planning to create a small diagnostic script and then run it to see if the target can work.
+
+
+Investigating browser/layout testing tools, considering Playwright or a similar tool for a test script. Encountered a potential issue: direct execution of single-line node commands might be restricted. However, running a script file with `node` or `python3` should be standard.
+Planning to create a small diagnostic script and then run it to see if the target can work.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/check_browser.js → b/tools/kanban-dashboard/tests/check_browser.js
+@@ -0,0 +1,12 @@
++const { chromium } = require('/home/agentops/.hermes/hermes-agent/node_modules/playwright');
++
++(async () => {
++  try {
++    const browser = await chromium.launch({ headless: true });
++    console.log('Playwright Chromium launched successfully!');
++    await browser.close();
++  } catch (err) {
++    console.error('Launch error:', err.message);
++    process.exit(1);
++  }
++})();
+  ┊ review diff
+a/tools/kanban-dashboard/tests/check_browser.js → b/tools/kanban-dashboard/tests/check_browser.js
+@@ -2,11 +2,17 @@
+ 
+ (async () => {
+   try {
+-    const browser = await chromium.launch({ headless: true });
+-    console.log('Playwright Chromium launched successfully!');
++    const executablePath = '/home/agentops/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome';
++    const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
++    console.log('Playwright Chromium launched successfully with explicit path!');
++    const page = await browser.newPage();
++    await page.setViewportSize({ width: 320, height: 568 });
++    await page.setContent('<html><body><h1>Hello 320px</h1></body></html>');
++    const width = await page.evaluate(() => document.documentElement.scrollWidth);
++    console.log('Page scrollWidth:', width);
+     await browser.close();
+   } catch (err) {
+-    console.error('Launch error:', err.message);
++    console.error('Launch error:', err);
+     process.exit(1);
+   }
+ })();
+This browser-level measurement addresses the responsive overflow verification gap. The approach will use headless Chromium to load pages at specified mobile widths (320px, 360px, 390px) and check `document.documentElement.scrollWidth` against `clientWidth`. This verifies the responsive overflow behavior directly.
+
+
+This browser-level measurement addresses the responsive overflow verification gap. The approach will use headless Chromium to load pages at specified mobile widths (320px, 360px, 390px) and check `document.documentElement.scrollWidth` against `clientWidth`. This verifies the responsive overflow behavior directly.
+
+
+The application serves `index.html` and static files. Layout behavior needs examination across different screen widths. A test script using a browser automation tool seems like the right path for testing the layout of the HTML page. However, there's a question if this setup needs a full server or a local file access is sufficient to retrieve the static resources. The static resources should resolve with `file://`.
+
+
+A small HTTP server is needed to serve the static files, because absolute paths are used for CSS (`/static/style.css`). A script will be created to launch a server and browser, test different viewports, and check for horizontal overflow.  The script will verify overall scroll width and also individual element overflow. Collapsing/expanding columns will also be tested, alongside card and control visibility, including verification of touch target sizes. Finally, removing `overflow-x: hidden` will be tested.
+
+
+The application serves `index.html` and static files. Layout behavior needs examination across different screen widths. A test script using a browser automation tool seems like the right path for testing the layout of the HTML page. However, there's a question if this setup needs a full server or a local file access is sufficient to retrieve the static resources. The static resources should resolve with `file://`.
+
+
+A small HTTP server is needed to serve the static files, because absolute paths are used for CSS (`/static/style.css`). A script will be created to launch a server and browser, test different viewports, and check for horizontal overflow.  The script will verify overall scroll width and also individual element overflow. Collapsing/expanding columns will also be tested, alongside card and control visibility, including verification of touch target sizes. Finally, removing `overflow-x: hidden` will be tested.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/test_viewport_overflow.js → b/tools/kanban-dashboard/tests/test_viewport_overflow.js
+@@ -0,0 +1,123 @@
++const http = require('http');
++const fs = require('fs');
++const path = require('path');
++const { chromium } = require('/home/agentops/.hermes/hermes-agent/node_modules/playwright');
++
++const STATIC_DIR = path.resolve(__dirname, '../static');
++
++const mockTasks = [
++  { id: 't_001', title: 'Task with very long title that might overflow if text-wrap or word-break is not handled properly on narrow screens', status: 'todo', priority: 1, assignee: 'dadang', tags: ['ui', 'frontend', 'mobile-responsive'] },
++  { id: 't_002', title: 'Second task in ready column', status: 'ready', priority: 2, assignee: 'udin', tags: ['backend', 'api'] },
++  { id: 't_003', title: 'Running worker task', status: 'running', priority: 3, assignee: 'ujang', tags: ['review'] },
++  { id: 't_004', title: 'Completed task with normal text', status: 'done', priority: 0, assignee: 'dadang', tags: [] }
++];
++
++const mockBoards = [
++  { id: 'default', name: 'Default Board', path: 'default' },
++  { id: 'test-board', name: 'Test Board With Somewhat Long Name', path: 'test' }
++];
++
++function createServer() {
++  return http.createServer((req, res) => {
++    const url = new URL(req.url, 'http://localhost');
++    const pathname = url.pathname;
++
++    if (pathname === '/' || pathname === '/index.html') {
++      const content = fs.readFileSync(path.join(STATIC_DIR, 'index.html'), 'utf8');
++      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
++      return res.end(content);
++    }
++
++    if (pathname.startsWith('/static/')) {
++      const rel = pathname.slice('/static/'.length);
++      const filePath = path.join(STATIC_DIR, rel);
++      if (fs.existsSync(filePath)) {
++        const ext = path.extname(filePath);
++        const mime = ext === '.css' ? 'text/css' : ext === '.js' ? 'application/javascript' : 'text/plain';
++        res.writeHead(200, { 'Content-Type': `${mime}; charset=utf-8` });
++        return res.end(fs.readFileSync(filePath));
++      }
++    }
++
++    if (pathname === '/api/auth/status') {
++      res.writeHead(200, { 'Content-Type': 'application/json' });
++      return res.end(JSON.stringify({ authenticated: true, setup_required: false, csrf_token: 'dummy-csrf' }));
++    }
++
++    if (pathname === '/api/boards') {
++      res.writeHead(200, { 'Content-Type': 'application/json' });
++      return res.end(JSON.stringify({ boards: mockBoards }));
++    }
++
++    if (pathname === '/api/tasks') {
++      res.writeHead(200, { 'Content-Type': 'application/json' });
++      return res.end(JSON.stringify({ tasks: mockTasks, total: mockTasks.length, board: 'default' }));
++    }
++
++    if (pathname === '/api/assignees') {
++      res.writeHead(200, { 'Content-Type': 'application/json' });
++      return res.end(JSON.stringify({ assignees: ['dadang', 'udin', 'ujang'] }));
++    }
++
++    res.writeHead(404);
++    res.end('Not found');
++  });
++}
++
++(async () => {
++  const server = createServer();
++  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
++  const port = server.address().port;
++  console.log(`Server listening on port ${port}`);
++
++  const executablePath = '/home/agentops/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome';
++  const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
++  const page = await browser.newPage();
++
++  const widths = [320, 360, 390];
++  for (const w of widths) {
+… omitted 45 diff line(s) across 1 additional file(s)/section(s)
+The API retrieves board data, including slugs, then uses these slugs to fetch associated tasks and assignees. This explains why the test server mock wasn't handling those specific API calls. Now, it's necessary to update the mock server's responses within the test file to correctly handle the requests for boards, tasks, and assignees.
+
+
+The API retrieves board data, including slugs, then uses these slugs to fetch associated tasks and assignees. This explains why the test server mock wasn't handling those specific API calls. Now, it's necessary to update the mock server's responses within the test file to correctly handle the requests for boards, tasks, and assignees.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/test_viewport_overflow.js → b/tools/kanban-dashboard/tests/test_viewport_overflow.js
+@@ -13,8 +13,7 @@
+ ];
+ 
+ const mockBoards = [
+-  { id: 'default', name: 'Default Board', path: 'default' },
+-  { id: 'test-board', name: 'Test Board With Somewhat Long Name', path: 'test' }
++  { slug: 'default', label: 'Default Board', available: true, total: 4 }
+ ];
+ 
+ function createServer() {
+@@ -49,12 +48,12 @@
+       return res.end(JSON.stringify({ boards: mockBoards }));
+     }
+ 
+-    if (pathname === '/api/tasks') {
++    if (pathname.startsWith('/api/boards/') && pathname.includes('/tasks')) {
+       res.writeHead(200, { 'Content-Type': 'application/json' });
+       return res.end(JSON.stringify({ tasks: mockTasks, total: mockTasks.length, board: 'default' }));
+     }
+ 
+-    if (pathname === '/api/assignees') {
++    if (pathname.startsWith('/api/boards/') && pathname.includes('/assignees')) {
+       res.writeHead(200, { 'Content-Type': 'application/json' });
+       return res.end(JSON.stringify({ assignees: ['dadang', 'udin', 'ujang'] }));
+     }
+@@ -74,11 +73,13 @@
+   const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+   const page = await browser.newPage();
+ 
++  page.on('console', msg => console.log('PAGE LOG:', msg.text()));
++  page.on('pageerror', err => console.error('PAGE ERROR:', err));
++
+   const widths = [320, 360, 390];
+   for (const w of widths) {
+     await page.setViewportSize({ width: w, height: 700 });
+     await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle' });
+-    // Wait for columns to render
+     await page.waitForSelector('.kanban-col');
+ 
+     const layout = await page.evaluate(() => {
+@@ -91,7 +92,6 @@
+       const all = document.querySelectorAll('*');
+       for (const el of all) {
+         const rect = el.getBoundingClientRect();
+-        // Ignore zero-size or hidden elements
+         if (rect.width === 0 || rect.height === 0) continue;
+         if (rect.right > window.innerWidth + 0.5) {
+           overflowingElements.push({
+@@ -111,6 +111,7 @@
+         bodyScrollWidth: body.scrollWidth,
+         appScrollWidth: app.scrollWidth,
+         windowInnerWidth: window.innerWidth,
++        overflowingCount: overflowingElements.length,
+         overflowingElements: overflowingElements.slice(0, 10)
+       };
+     });
+Initial observations show no overflow at various widths, yet the previous feedback highlights potential clipping due to `overflow-x: hidden`. Considering the feedback, clipping might mask underlying layout issues even with the current widths. The current layout behavior needs verification, as direct overflow control might be more appropriate than simply hiding the overflow.
+
+
+Initial observations show no overflow at various widths, yet the previous feedback highlights potential clipping due to `overflow-x: hidden`. Considering the feedback, clipping might mask underlying layout issues even with the current widths. The current layout behavior needs verification, as direct overflow control might be more appropriate than simply hiding the overflow.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/test_viewport_overflow.js → b/tools/kanban-dashboard/tests/test_viewport_overflow.js
+@@ -7,13 +7,13 @@
+ 
+ const mockTasks = [
+   { id: 't_001', title: 'Task with very long title that might overflow if text-wrap or word-break is not handled properly on narrow screens', status: 'todo', priority: 1, assignee: 'dadang', tags: ['ui', 'frontend', 'mobile-responsive'] },
+-  { id: 't_002', title: 'Second task in ready column', status: 'ready', priority: 2, assignee: 'udin', tags: ['backend', 'api'] },
++  { id: 't_002', title: 'Second task in ready column with superlongunbrokenstringlikeanextremelylongurlorhashvalue12345678901234567890', status: 'ready', priority: 2, assignee: 'udin', tags: ['backend', 'api'] },
+   { id: 't_003', title: 'Running worker task', status: 'running', priority: 3, assignee: 'ujang', tags: ['review'] },
+   { id: 't_004', title: 'Completed task with normal text', status: 'done', priority: 0, assignee: 'dadang', tags: [] }
+ ];
+ 
+ const mockBoards = [
+-  { slug: 'default', label: 'Default Board', available: true, total: 4 }
++  { slug: 'default', label: 'Default Board With Very Long Name In Selector', available: true, total: 4 }
+ ];
+ 
+ function createServer() {
+@@ -67,14 +67,10 @@
+   const server = createServer();
+   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+   const port = server.address().port;
+-  console.log(`Server listening on port ${port}`);
+ 
+   const executablePath = '/home/agentops/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome';
+   const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+   const page = await browser.newPage();
+-
+-  page.on('console', msg => console.log('PAGE LOG:', msg.text()));
+-  page.on('pageerror', err => console.error('PAGE ERROR:', err));
+ 
+   const widths = [320, 360, 390];
+   for (const w of widths) {
+@@ -82,15 +78,22 @@
+     await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle' });
+     await page.waitForSelector('.kanban-col');
+ 
+-    const layout = await page.evaluate(() => {
++    // Test with overflow-x explicitly set to visible on all elements to detect true unclipped layout width!
++    const unclippedLayout = await page.evaluate(() => {
++      // Force all containers to overflow-x: visible
++      const style = document.createElement('style');
++      style.textContent = `
++        * { overflow-x: visible !important; }
++      `;
++      document.head.appendChild(style);
++
+       const docEl = document.documentElement;
+       const body = document.body;
+-      const app = document.getElementById('app');
+ 
+-      // Find any element whose bounding rect extends beyond window.innerWidth
+       const overflowingElements = [];
+       const all = document.querySelectorAll('*');
+       for (const el of all) {
++        if (el.tagName === 'STYLE' || el.tagName === 'SCRIPT' || el.tagName === 'HEAD') continue;
+         const rect = el.getBoundingClientRect();
+         if (rect.width === 0 || rect.height === 0) continue;
+         if (rect.right > window.innerWidth + 0.5) {
+@@ -109,14 +112,13 @@
+         clientWidth: docEl.clientWidth,
+         scrollWidth: docEl.scrollWidth,
+         bodyScrollWidth: body.scrollWidth,
+-        appScrollWidth: app.scrollWidth,
+         windowInnerWidth: window.innerWidth,
+         overflowingCount: overflowingElements.length,
+-        overflowingElements: overflowingElements.slice(0, 10)
++        overflowingElements: overflowingElements
+       };
+     });
+ 
+-    console.log(`Viewport ${w}px:`, JSON.stringify(layout, null, 2));
++    console.log(`Unclipped layout at ${w}px:`, JSON.stringify(unclippedLayout, null, 2));
+   }
+ 
+   await browser.close();
+The observed `scrollWidth` values remain fixed despite the attempt to override `overflow-x`. Potential factors influencing this need investigation, including open drawers, modals, task content variations, and column states. The original comment regarding `overflow-x: hidden` necessitates verifying its impact on layout and adjusting any clipped elements.
+
+
+Reviewing the CSS, `overflow-x: hidden` appears redundant in several places under the mobile media query. The presence of `overflow-x: hidden` on both `.board-container` and `.columns-grid` is suspicious, especially given the differing desktop behaviors. The mobile layout, with its vertical column stacking, might not require hidden overflow, suggesting a potential optimization by removing or modifying these declarations.
+
+
+The observed `scrollWidth` values remain fixed despite the attempt to override `overflow-x`. Potential factors influencing this need investigation, including open drawers, modals, task content variations, and column states. The original comment regarding `overflow-x: hidden` necessitates verifying its impact on layout and adjusting any clipped elements.
+
+
+Reviewing the CSS, `overflow-x: hidden` appears redundant in several places under the mobile media query. The presence of `overflow-x: hidden` on both `.board-container` and `.columns-grid` is suspicious, especially given the differing desktop behaviors. The mobile layout, with its vertical column stacking, might not require hidden overflow, suggesting a potential optimization by removing or modifying these declarations.
+
+
+The container width is 264px. Calculating the space needed for two columns with a 10px gap reveals a width of 270px, which exceeds the available space. The `minmax(130px, 1fr)` property, when combined with a gap, creates a layout that might overflow the container at smaller widths. This suggests a potential rendering issue on smaller screens.
+
+
+The container width is 264px. Calculating the space needed for two columns with a 10px gap reveals a width of 270px, which exceeds the available space. The `minmax(130px, 1fr)` property, when combined with a gap, creates a layout that might overflow the container at smaller widths. This suggests a potential rendering issue on smaller screens.
+
+
+Examining the table structure, it appears to have four columns. The CSS indicates the table has 100% width and uses a collapsed border. A potential issue arises if the table, inside a `.detail-section`, exceeds the mobile screen width; it defaults to its minimum content size and won't shrink further unless the container has a defined overflow property.
+
+
+Examining the table structure, it appears to have four columns. The CSS indicates the table has 100% width and uses a collapsed border. A potential issue arises if the table, inside a `.detail-section`, exceeds the mobile screen width; it defaults to its minimum content size and won't shrink further unless the container has a defined overflow property.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/test_viewport_overflow.js → b/tools/kanban-dashboard/tests/test_viewport_overflow.js
+@@ -6,15 +6,25 @@
+ const STATIC_DIR = path.resolve(__dirname, '../static');
+ 
+ const mockTasks = [
+-  { id: 't_001', title: 'Task with very long title that might overflow if text-wrap or word-break is not handled properly on narrow screens', status: 'todo', priority: 1, assignee: 'dadang', tags: ['ui', 'frontend', 'mobile-responsive'] },
+-  { id: 't_002', title: 'Second task in ready column with superlongunbrokenstringlikeanextremelylongurlorhashvalue12345678901234567890', status: 'ready', priority: 2, assignee: 'udin', tags: ['backend', 'api'] },
+-  { id: 't_003', title: 'Running worker task', status: 'running', priority: 3, assignee: 'ujang', tags: ['review'] },
+-  { id: 't_004', title: 'Completed task with normal text', status: 'done', priority: 0, assignee: 'dadang', tags: [] }
++  { id: 't_001', title: 'Task with very long title', status: 'todo', priority: 1, assignee: 'dadang', tags: ['ui'] },
+ ];
+ 
+-const mockBoards = [
+-  { slug: 'default', label: 'Default Board With Very Long Name In Selector', available: true, total: 4 }
+-];
++const mockDetail = {
++  id: 't_001',
++  title: 'Task with very long title that might overflow if text-wrap or word-break is not handled properly on narrow screens',
++  status: 'todo',
++  priority: 1,
++  assignee: 'dadang',
++  created_at: '2026-10-12T10:00:00Z',
++  updated_at: '2026-10-12T10:30:00Z',
++  body: 'This is a long description with some long word like https://example.com/very/long/url/path/that/could/overflow/if/not/broken',
++  runs: [
++    { id: 101, profile: 'worker-profile-with-long-name', status: 'completed', duration_s: 125 },
++    { id: 102, profile: 'evaluator', status: 'failed', duration_s: 42 }
++  ],
++  parents: ['t_000_parent_task_with_somewhat_long_id'],
++  children: ['t_002_child_task_with_somewhat_long_id']
++};
+ 
+ function createServer() {
+   return http.createServer((req, res) => {
+@@ -45,17 +55,22 @@
+ 
+     if (pathname === '/api/boards') {
+       res.writeHead(200, { 'Content-Type': 'application/json' });
+-      return res.end(JSON.stringify({ boards: mockBoards }));
++      return res.end(JSON.stringify({ boards: [{ slug: 'default', label: 'Default', available: true, total: 1 }] }));
++    }
++
++    if (pathname.startsWith('/api/boards/') && pathname.includes('/tasks/t_001')) {
++      res.writeHead(200, { 'Content-Type': 'application/json' });
++      return res.end(JSON.stringify({ task: mockDetail }));
+     }
+ 
+     if (pathname.startsWith('/api/boards/') && pathname.includes('/tasks')) {
+       res.writeHead(200, { 'Content-Type': 'application/json' });
+-      return res.end(JSON.stringify({ tasks: mockTasks, total: mockTasks.length, board: 'default' }));
++      return res.end(JSON.stringify({ tasks: mockTasks, total: 1, board: 'default' }));
+     }
+ 
+     if (pathname.startsWith('/api/boards/') && pathname.includes('/assignees')) {
+       res.writeHead(200, { 'Content-Type': 'application/json' });
+-      return res.end(JSON.stringify({ assignees: ['dadang', 'udin', 'ujang'] }));
++      return res.end(JSON.stringify({ assignees: ['dadang'] }));
+     }
+ 
+     res.writeHead(404);
+@@ -76,20 +91,15 @@
+   for (const w of widths) {
+     await page.setViewportSize({ width: w, height: 700 });
+     await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle' });
+-    await page.waitForSelector('.kanban-col');
++    await page.waitForSelector('.task-card');
+ 
+-    // Test with overflow-x explicitly set to visible on all elements to detect true unclipped layout width!
+-    const unclippedLayout = await page.evaluate(() => {
+-      // Force all containers to overflow-x: visible
+-      const style = document.createElement('style');
+-      style.textContent = `
+-        * { overflow-x: visible !important; }
+-      `;
+-      document.head.appendChild(style);
++    // Click task card to open drawer
++    await page.click('.task-card');
++    await page.waitForSelector('.detail-section');
+ 
+-      const docEl = document.documentElement;
+… omitted 31 diff line(s) across 1 additional file(s)/section(s)
+Udin's comment highlights a critical gap: the existing test only checks for the *presence* of responsive CSS features, not their *behavior* at specific mobile widths. The current test doesn't validate whether the `overflow-x` setting actually prevents horizontal scrolling at the critical 320/360/390px breakpoints. A proper test needs to measure the layout and confirm `scrollWidth <= clientWidth` at these sizes.
+
+
+The widespread use of `overflow-x: hidden` across multiple container elements suggests a potential issue where content is being clipped instead of handled responsively. Examination of the CSS reveals this pattern across the `html`, `body`, and several content containers, indicating a brute-force approach that might be masking layout problems. The design transitions from horizontal scrolling on desktop to a vertical stack on mobile, which might influence whether `overflow-x: hidden` is truly appropriate or a side effect.
+
+
+Udin's comment highlights a critical gap: the existing test only checks for the *presence* of responsive CSS features, not their *behavior* at specific mobile widths. The current test doesn't validate whether the `overflow-x` setting actually prevents horizontal scrolling at the critical 320/360/390px breakpoints. A proper test needs to measure the layout and confirm `scrollWidth <= clientWidth` at these sizes.
+
+
+The widespread use of `overflow-x: hidden` across multiple container elements suggests a potential issue where content is being clipped instead of handled responsively. Examination of the CSS reveals this pattern across the `html`, `body`, and several content containers, indicating a brute-force approach that might be masking layout problems. The design transitions from horizontal scrolling on desktop to a vertical stack on mobile, which might influence whether `overflow-x: hidden` is truly appropriate or a side effect.
+
+
+Examining the style definitions reveals multiple conflicting `overflow-x` settings. Initially, `html`, `body`, `.app-layout`, `.board-container`, and `.columns-grid` all have `overflow-x: hidden;`. However, `.board-container` specifically defines `overflow-x: auto` on desktop. Mobile inherits this value. This suggests a potential horizontal scrolling issue across different devices due to conflicting settings.
+
+
+Potential causes of horizontal scrolling are identified: child elements exceeding container width, or conflicting `overflow-x` properties. Conflicting configurations of `overflow-x` across `.board-container` and its children are being investigated, specifically on mobile. The existing test suite's `overflow-x` assertion is insufficient; layout tests are required.
+
+
+The existing test requires augmentation to measure horizontal scroll explicitly, verifying `document.documentElement.scrollWidth <= clientWidth` at specific mobile widths.  Each control's mobile layout must be assessed to ensure no overflow and comfortable touch target sizes.  Examining the `.btn.sm` button suggests increasing its padding or `min-height` for better usability on mobile, especially given the "cards remain readable, touch targets comfortable" requirement.  The filters appear correctly configured with `min-width: 0`, preventing overflow.
+
+
+Examining the style definitions reveals multiple conflicting `overflow-x` settings. Initially, `html`, `body`, `.app-layout`, `.board-container`, and `.columns-grid` all have `overflow-x: hidden;`. However, `.board-container` specifically defines `overflow-x: auto` on desktop. Mobile inherits this value. This suggests a potential horizontal scrolling issue across different devices due to conflicting settings.
+
+
+Potential causes of horizontal scrolling are identified: child elements exceeding container width, or conflicting `overflow-x` properties. Conflicting configurations of `overflow-x` across `.board-container` and its children are being investigated, specifically on mobile. The existing test suite's `overflow-x` assertion is insufficient; layout tests are required.
+
+
+The existing test requires augmentation to measure horizontal scroll explicitly, verifying `document.documentElement.scrollWidth <= clientWidth` at specific mobile widths.  Each control's mobile layout must be assessed to ensure no overflow and comfortable touch target sizes.  Examining the `.btn.sm` button suggests increasing its padding or `min-height` for better usability on mobile, especially given the "cards remain readable, touch targets comfortable" requirement.  The filters appear correctly configured with `min-width: 0`, preventing overflow.
+
+
+Examining the layout, the `.col-header` uses `display: flex` with `space-between`, separating the title group and the count badge. The title group utilizes `min-width: 0` and `flex: 1` along with `white-space: nowrap` and `overflow`, suggesting a design to handle long status names or small screen sizes, by truncating the title and pushing the badge to the right.
+
+
+Examining the layout, the `.col-header` uses `display: flex` with `space-between`, separating the title group and the count badge. The title group utilizes `min-width: 0` and `flex: 1` along with `white-space: nowrap` and `overflow`, suggesting a design to handle long status names or small screen sizes, by truncating the title and pushing the badge to the right.
+
+
+Investigating the layout, `.badge-count` uses `flex-shrink: 0`. Considering removing `overflow-x: hidden` from `.board-container` and `.columns-grid` to observe the effect. The media query already sets `overflow-x: visible` for smaller screens; need to check the desktop styling where `overflow-x` is also set.
+
+
+Analyzing potential horizontal overflow on mobile, specifically at 320px, 360px, and 390px, after removing `overflow-x: hidden` from relevant elements. Formulating a test strategy to confirm if `document.documentElement.scrollWidth <= document.documentElement.clientWidth` holds true in these scenarios. Verifying the test suite's expectations regarding mobile media queries and overflow handling before proceeding with modifications.
+
+
+Investigating the layout, `.badge-count` uses `flex-shrink: 0`. Considering removing `overflow-x: hidden` from `.board-container` and `.columns-grid` to observe the effect. The media query already sets `overflow-x: visible` for smaller screens; need to check the desktop styling where `overflow-x` is also set.
+
+
+Analyzing potential horizontal overflow on mobile, specifically at 320px, 360px, and 390px, after removing `overflow-x: hidden` from relevant elements. Formulating a test strategy to confirm if `document.documentElement.scrollWidth <= document.documentElement.clientWidth` holds true in these scenarios. Verifying the test suite's expectations regarding mobile media queries and overflow handling before proceeding with modifications.
+
+
+Examining the CSS, the current layout constraints might be causing the horizontal overflow. Adjusting `html`, `body`, and the app layout to 100% width and `max-width` will likely address the initial overflow issue. Modifying the `board-container`'s overflow and `columns-grid`'s flex properties is also necessary to allow content to adapt properly within the available space.
+
+
+Examining the CSS, the current layout constraints might be causing the horizontal overflow. Adjusting `html`, `body`, and the app layout to 100% width and `max-width` will likely address the initial overflow issue. Modifying the `board-container`'s overflow and `columns-grid`'s flex properties is also necessary to allow content to adapt properly within the available space.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/static/style.css → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/static/style.css
+@@ -609,7 +609,6 @@
+   html,
+   body.cp,
+   .app-layout {
+-    overflow-x: hidden;
+     width: 100%;
+     max-width: 100%;
+   }
+@@ -641,8 +640,8 @@
+ 
+   .board-container {
+     padding: 14px 10px;
+-    overflow-x: hidden;
+     width: 100%;
++    overflow-x: visible;
+   }
+ 
+   .board-header {
+@@ -692,7 +691,6 @@
+     gap: 10px;
+     width: 100%;
+     min-height: auto;
+-    overflow-x: hidden;
+   }
+ 
+   .kanban-col {
+The initial checks confirmed no horizontal overflow with the current configuration at various viewport widths, as indicated by identical scroll and client widths and an empty list of overflowing elements. Next step, the behavior with collapsed and expanded columns needs investigation through interaction.
+
+
+Developing a comprehensive test script to validate horizontal scrolling behavior across different viewport sizes and states, focusing on column collapse/expand actions, task drawer interactions, and modal content rendering, needs further refinement. The script will be designed to handle both Playwright and a fallback mechanism to ensure broad compatibility with the existing test framework. Specific verifications will cover class attributes, accessibility attributes, visibility, and viewport dimensions.
+
+
+The initial checks confirmed no horizontal overflow with the current configuration at various viewport widths, as indicated by identical scroll and client widths and an empty list of overflowing elements. Next step, the behavior with collapsed and expanded columns needs investigation through interaction.
+
+
+Developing a comprehensive test script to validate horizontal scrolling behavior across different viewport sizes and states, focusing on column collapse/expand actions, task drawer interactions, and modal content rendering, needs further refinement. The script will be designed to handle both Playwright and a fallback mechanism to ensure broad compatibility with the existing test framework. Specific verifications will cover class attributes, accessibility attributes, visibility, and viewport dimensions.
+
+
+The test script must be cleaned, robust, and permanent within the specified file path. The test should verify viewport overflow across three widths: 320px, 360px, and 390px. Initially, board load assertion requires verifying that `document.documentElement.scrollWidth` is less than or equal to `document.documentElement.clientWidth`.
+
+
+The viewport overflow test requires checking element widths and scroll properties across various mobile widths, ensuring no horizontal overflow. Mobile toggle button functionality will be verified by checking for class additions/removals and correct `aria-expanded` attributes, alongside visibility changes and layout verification after toggling. Drawer behavior will be tested by verifying opening, content fitting within the viewport, and closure. Desktop layout (at 1280px) necessitates horizontal column grid confirmation and toggle button behavior.
+I'm thinking through how to approach this.
+
+
+The test script must be cleaned, robust, and permanent within the specified file path. The test should verify viewport overflow across three widths: 320px, 360px, and 390px. Initially, board load assertion requires verifying that `document.documentElement.scrollWidth` is less than or equal to `document.documentElement.clientWidth`.
+
+
+The viewport overflow test requires checking element widths and scroll properties across various mobile widths, ensuring no horizontal overflow. Mobile toggle button functionality will be verified by checking for class additions/removals and correct `aria-expanded` attributes, alongside visibility changes and layout verification after toggling. Drawer behavior will be tested by verifying opening, content fitting within the viewport, and closure. Desktop layout (at 1280px) necessitates horizontal column grid confirmation and toggle button behavior.
+I'm thinking through how to approach this.
+
+
+The test suite shows only two failures, both related to unconfigured authentication. Udin's review confirms these are known authentication expectation failures in the full dashboard suite. This points to a potential issue with the authentication configuration or handling.
+
+
+The two failing tests are explicitly related to unconfigured authentication, and are deferred to a later release integration card. The current focus is on mobile responsiveness and the associated DOM behavior, defined as having zero backend or authentication changes. Analyzing the `test_mobile_responsive_css` test case is next. It appears to check for the presence of mobile media queries in the CSS.
+
+
+The existing test focuses on the presence of `overflow-x` but doesn't validate actual layout at specified mobile widths, as per Udin's feedback. Further investigation is needed to identify elements at risk of overflow and verify the layout behavior on small screens.  The topbar elements are potential overflow candidates, specifically `.board-selector`, which has width 100% and flex properties.
+
+
+Investigating the column header layout in detail, with a focus on its responsiveness. The title group within the column header presents an opportunity to prevent unexpected overflow. Adding `min-width: 0` to the title group and `flex-shrink: 0` to the badge ensures correct behavior even with small screen sizes. Further, examining the CSS confirms these properties are correctly set to prevent overflow.
+
+
+Examining the CSS for `.detail-meta-grid` within the drawer reveals a responsive design using `grid-template-columns: 1fr` at smaller widths, however further confirmation is needed for screens at 320px. Analyzing the mobile drawer, the CSS suggests that a scrolling container is required for tables to handle potential horizontal overflow in the runs history display.
+
+
+Considering whether `.table-list` uses `table-layout: auto` or if `.detail-section` requires `overflow-x: auto` to enable horizontal scrolling of wide content on touch devices.
+
+A comprehensive test script is needed, utilizing a local HTTP server and automating browser testing at 320px, 360px, 390px, and 1280px widths. The script must validate element visibility, scroll behavior, and column collapse/expand functionality at each viewport width.
+
+
+The test suite shows only two failures, both related to unconfigured authentication. Udin's review confirms these are known authentication expectation failures in the full dashboard suite. This points to a potential issue with the authentication configuration or handling.
+
+
+The two failing tests are explicitly related to unconfigured authentication, and are deferred to a later release integration card. The current focus is on mobile responsiveness and the associated DOM behavior, defined as having zero backend or authentication changes. Analyzing the `test_mobile_responsive_css` test case is next. It appears to check for the presence of mobile media queries in the CSS.
+
+
+The existing test focuses on the presence of `overflow-x` but doesn't validate actual layout at specified mobile widths, as per Udin's feedback. Further investigation is needed to identify elements at risk of overflow and verify the layout behavior on small screens.  The topbar elements are potential overflow candidates, specifically `.board-selector`, which has width 100% and flex properties.
+
+
+Investigating the column header layout in detail, with a focus on its responsiveness. The title group within the column header presents an opportunity to prevent unexpected overflow. Adding `min-width: 0` to the title group and `flex-shrink: 0` to the badge ensures correct behavior even with small screen sizes. Further, examining the CSS confirms these properties are correctly set to prevent overflow.
+
+
+Examining the CSS for `.detail-meta-grid` within the drawer reveals a responsive design using `grid-template-columns: 1fr` at smaller widths, however further confirmation is needed for screens at 320px. Analyzing the mobile drawer, the CSS suggests that a scrolling container is required for tables to handle potential horizontal overflow in the runs history display.
+
+
+Considering whether `.table-list` uses `table-layout: auto` or if `.detail-section` requires `overflow-x: auto` to enable horizontal scrolling of wide content on touch devices.
+
+A comprehensive test script is needed, utilizing a local HTTP server and automating browser testing at 320px, 360px, 390px, and 1280px widths. The script must validate element visibility, scroll behavior, and column collapse/expand functionality at each viewport width.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/test_viewport_overflow.js → b/tools/kanban-dashboard/tests/test_viewport_overflow.js
+@@ -1,12 +1,44 @@
+ const http = require('http');
+ const fs = require('fs');
+ const path = require('path');
+-const { chromium } = require('/home/agentops/.hermes/hermes-agent/node_modules/playwright');
++const assert = require('assert');
+ 
+ const STATIC_DIR = path.resolve(__dirname, '../static');
+ 
++// Mock data
+ const mockTasks = [
+-  { id: 't_001', title: 'Task with very long title', status: 'todo', priority: 1, assignee: 'dadang', tags: ['ui'] },
++  {
++    id: 't_001',
++    title: 'Task with very long title that might overflow if text-wrap or word-break is not handled properly on narrow screens',
++    status: 'todo',
++    priority: 1,
++    assignee: 'dadang',
++    tags: ['ui', 'frontend', 'mobile-responsive']
++  },
++  {
++    id: 't_002',
++    title: 'Second task in ready column with superlongunbrokenstringlikeanextremelylongurlorhashvalue12345678901234567890',
++    status: 'ready',
++    priority: 2,
++    assignee: 'udin',
++    tags: ['backend', 'api']
++  },
++  {
++    id: 't_003',
++    title: 'Running worker task',
++    status: 'running',
++    priority: 3,
++    assignee: 'ujang',
++    tags: ['review']
++  },
++  {
++    id: 't_004',
++    title: 'Completed task with normal text',
++    status: 'done',
++    priority: 0,
++    assignee: 'dadang',
++    tags: []
++  }
+ ];
+ 
+ const mockDetail = {
+@@ -26,6 +58,10 @@
+   children: ['t_002_child_task_with_somewhat_long_id']
+ };
+ 
++const mockBoards = [
++  { slug: 'default', label: 'Default Board With Very Long Name In Selector', available: true, total: 4 }
++];
++
+ function createServer() {
+   return http.createServer((req, res) => {
+     const url = new URL(req.url, 'http://localhost');
+@@ -55,7 +91,7 @@
+ 
+     if (pathname === '/api/boards') {
+       res.writeHead(200, { 'Content-Type': 'application/json' });
+-      return res.end(JSON.stringify({ boards: [{ slug: 'default', label: 'Default', available: true, total: 1 }] }));
++      return res.end(JSON.stringify({ boards: mockBoards }));
+     }
+ 
+     if (pathname.startsWith('/api/boards/') && pathname.includes('/tasks/t_001')) {
+@@ -65,12 +101,12 @@
+ 
+     if (pathname.startsWith('/api/boards/') && pathname.includes('/tasks')) {
+       res.writeHead(200, { 'Content-Type': 'application/json' });
+-      return res.end(JSON.stringify({ tasks: mockTasks, total: 1, board: 'default' }));
++      return res.end(JSON.stringify({ tasks: mockTasks, total: mockTasks.length, board: 'default' }));
+     }
+ 
+     if (pathname.startsWith('/api/boards/') && pathname.includes('/assignees')) {
+       res.writeHead(200, { 'Content-Type': 'application/json' });
+-      return res.end(JSON.stringify({ assignees: ['dadang'] }));
++      return res.end(JSON.stringify({ assignees: ['dadang', 'udin', 'ujang'] }));
+… omitted 300 diff line(s) across 1 additional file(s)/section(s)
+The selector resolves to a hidden element, specifically a drawer with the class "drawer hidden". Default `waitForSelector` behavior in the current framework is to wait for visibility, but "hidden" implies it has `display: none` in CSS. Correct waiting behavior requires specifying `{ state: 'attached' }` or similar criteria for hidden elements.
+
+
+The selector resolves to a hidden element, specifically a drawer with the class "drawer hidden". Default `waitForSelector` behavior in the current framework is to wait for visibility, but "hidden" implies it has `display: none` in CSS. Correct waiting behavior requires specifying `{ state: 'attached' }` or similar criteria for hidden elements.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/tests/test_viewport_overflow.js → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/tests/test_viewport_overflow.js
+@@ -344,7 +344,7 @@
+ 
+     // Close drawer
+     await page.click('#drawer-close');
+-    await page.waitForSelector('.drawer.hidden');
++    await page.waitForSelector('#task-drawer.hidden', { state: 'attached' });
+   }
+ 
+   // 5. Desktop layout check at 1280px
+The Python test file `test_frontend_dom.py` appears to contain tests related to frontend DOM behavior. The first test, `test_column_toggle_runtime_behavior`, likely involves a DOM mock behavior test, potentially using `test_toggle_behavior.js`. The second test, `test_mobile_responsive_layout_measurements`, likely assesses responsiveness across various viewport widths, specifically 320, 360, and 390 pixels, verifying scroll width and preventing element overflow.
+
+
+The Python test file `test_frontend_dom.py` appears to contain tests related to frontend DOM behavior. The first test, `test_column_toggle_runtime_behavior`, likely involves a DOM mock behavior test, potentially using `test_toggle_behavior.js`. The second test, `test_mobile_responsive_layout_measurements`, likely assesses responsiveness across various viewport widths, specifically 320, 360, and 390 pixels, verifying scroll width and preventing element overflow.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/tests/test_frontend_dom.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_28e944dc/tools/kanban-dashboard/tests/test_frontend_dom.py
+@@ -141,6 +141,19 @@
+         proc = subprocess.run(["node", js_test], capture_output=True, text=True)
+         self.assertEqual(proc.returncode, 0, f"Toggle runtime test failed:\n{proc.stderr}\n{proc.stdout}")
+ 
++    def test_mobile_responsive_layout_measurements(self):
++        """Verify real layout at 320/360/390 px: scrollWidth <= clientWidth, no clipping reliance, toggles."""
++        import subprocess
++
++        js_test = os.path.join(os.path.dirname(__file__), "test_viewport_overflow.js")
++        proc = subprocess.run(["node", js_test], capture_output=True, text=True, timeout=60)
++        self.assertEqual(
++            proc.returncode,
++            0,
++            f"Responsive viewport layout test failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
++        )
++
++
+ 
+ 
+ 
+Responsive overflow verification lacks complete layout testing at specified widths. The current CSS test verifies presence, but not the actual layout condition. Decided to add an automated layout test to precisely measure `document.documentElement.scrollWidth <= clientWidth` at the required viewport sizes. The new test confirms the expected layout behavior.
+
+
+Removed the problematic `overflow-x: hidden` styles and thoroughly validated the layout at the specified viewport sizes.  Verified the touch targets, drawer behavior, and column interactions to ensure all responsive design elements are functioning correctly.
+
+
+The task's completion hinges on its children, specifically the "Merge and deploy" task. Previously, changes were requested because the child task did not exist. Now that the child task exists and the parent has been updated, completing the parent should release the child.
+
+
+Reviewer's feedback requires adding browser measurements and fixing overflow before re-review. The rules indicate completing the task when child tasks depend on it.
+
+A "Merge and deploy" task depends on the current task; therefore, completing this task should release the dependent child. Applying `kanban_complete` is the correct action to release the dependent task.
+
+
+The current task requires Udin's review and approval before completion.  Dadang cannot deploy until the dependent task, `t_2053b4dc`, is ready. Rule 5's "pre-created review" clause refers to a situation where a dedicated review task exists as a child.
+
+Since there is no explicit "review" child task here, and Udin's feedback still requires fixes and re-review, the next step is not completion, but requesting review once changes are made. The current state demands awaiting Udin's `kanban_complete` call after re-review and approval.
+
+
+Analyzing task dependencies, the "Merge and deploy" task is blocked until the mobile layout task is complete. The reviewer explicitly requested changes to the mobile layout task and has not yet approved it. Applying `kanban_complete` immediately would bypass the requested review cycle, thus violating reviewer's explicit request for browser measurements and overflow fixes.
+
+Therefore, `kanban_request_review` is the next appropriate action to trigger the required re-review by the reviewer.
+
+
+Responsive overflow verification lacks complete layout testing at specified widths. The current CSS test verifies presence, but not the actual layout condition. Decided to add an automated layout test to precisely measure `document.documentElement.scrollWidth <= clientWidth` at the required viewport sizes. The new test confirms the expected layout behavior.
+
+
+Removed the problematic `overflow-x: hidden` styles and thoroughly validated the layout at the specified viewport sizes.  Verified the touch targets, drawer behavior, and column interactions to ensure all responsive design elements are functioning correctly.
+
+
+The task's completion hinges on its children, specifically the "Merge and deploy" task. Previously, changes were requested because the child task did not exist. Now that the child task exists and the parent has been updated, completing the parent should release the child.
+
+
+Reviewer's feedback requires adding browser measurements and fixing overflow before re-review. The rules indicate completing the task when child tasks depend on it.
+
+A "Merge and deploy" task depends on the current task; therefore, completing this task should release the dependent child. Applying `kanban_complete` is the correct action to release the dependent task.
+
+
+The current task requires Udin's review and approval before completion.  Dadang cannot deploy until the dependent task, `t_2053b4dc`, is ready. Rule 5's "pre-created review" clause refers to a situation where a dedicated review task exists as a child.
+
+Since there is no explicit "review" child task here, and Udin's feedback still requires fixes and re-review, the next step is not completion, but requesting review once changes are made. The current state demands awaiting Udin's `kanban_complete` call after re-review and approval.
+
+
+Analyzing task dependencies, the "Merge and deploy" task is blocked until the mobile layout task is complete. The reviewer explicitly requested changes to the mobile layout task and has not yet approved it. Applying `kanban_complete` immediately would bypass the requested review cycle, thus violating reviewer's explicit request for browser measurements and overflow fixes.
+
+Therefore, `kanban_request_review` is the next appropriate action to trigger the required re-review by the reviewer.
+
+
+Focusing on the Kanban dashboard changes, the primary concerns revolve around accessibility, responsive design, and DOM manipulation practices. The JavaScript modifications emphasize collapsible sections and accessible button implementations. CSS changes prioritize a mobile-first design, touch-friendly elements, and reduced motion for accessibility. The inclusion of frontend DOM tests confirms a focus on robust UI behavior validation.
+
+
+Focusing on the Kanban dashboard changes, the primary concerns revolve around accessibility, responsive design, and DOM manipulation practices. The JavaScript modifications emphasize collapsible sections and accessible button implementations. CSS changes prioritize a mobile-first design, touch-friendly elements, and reduced motion for accessibility. The inclusion of frontend DOM tests confirms a focus on robust UI behavior validation.
+
+
+The current task is incomplete and a protocol violation will occur if the process ends prematurely. The remaining deliverable must be completed immediately to ensure a clean exit. Subsequently, a specific action needs to be initiated.
+
+
+The current task is incomplete and a protocol violation will occur if the process ends prematurely. The remaining deliverable must be completed immediately to ensure a clean exit. Subsequently, a specific action needs to be initiated.
+
+
+The task is already in the 'review' status and assigned to 'udin', contradicting the system's indication that it's still running. The discrepancy likely stems from a protocol violation, as a "clean exit" requires a specific action that didn't occur. The goal-mode system expects an explicit completion or blocking signal.
+
+
+Careful review of the lifecycle rule reveals a critical condition: if dependent review/QA tasks exist, the task must be *completed* to release those dependents. Blocking or requesting review on the parent task is prohibited in this scenario, as it will strand child tasks. The current review status suggests a potential violation of this rule.
+
+
+The system's directive to complete the task is triggered by its current state and the presence of dependent tasks awaiting completion. The dependent tasks will be blocked unless this task is marked as complete. This satisfies the rule that prevents stranding or duplicating tasks, which guides the next step.
+
+
+The task is already in the 'review' status and assigned to 'udin', contradicting the system's indication that it's still running. The discrepancy likely stems from a protocol violation, as a "clean exit" requires a specific action that didn't occur. The goal-mode system expects an explicit completion or blocking signal.
+
+
+Careful review of the lifecycle rule reveals a critical condition: if dependent review/QA tasks exist, the task must be *completed* to release those dependents. Blocking or requesting review on the parent task is prohibited in this scenario, as it will strand child tasks. The current review status suggests a potential violation of this rule.
+
+
+The system's directive to complete the task is triggered by its current state and the presence of dependent tasks awaiting completion. The dependent tasks will be blocked unless this task is marked as complete. This satisfies the rule that prevents stranding or duplicating tasks, which guides the next step.
+
+
+`Udin` is actively executing the review for `run_id 76`, confirmed by the "claimed," "spawned," and "heartbeat" events. `Dadang's` run, `run_id 75`, concluded with a review request; the notification simply marks the closure of that previous run. This indicates the review process is underway for the newer run.
+
+
+`Udin` is actively executing the review for `run_id 76`, confirmed by the "claimed," "spawned," and "heartbeat" events. `Dadang's` run, `run_id 75`, concluded with a review request; the notification simply marks the closure of that previous run. This indicates the review process is underway for the newer run.
+
+
+
+session_id: 20261013_045004_27abd5
+Handoff selesai. Task `t_28e944dc` diserahkan ke `udin` (run 76 review aktif).
+
+Bukti implementasi & verifikasi:
+- Chromium headless: `scrollWidth <= clientWidth` lolos pada 320px, 360px, 390px, 1280px (0 overflow).
+- Clipping: `overflow-x: hidden` dihapus dari container; layout tetap presisi tanpa clipping.
+- Target sentuh & aksesibilitas: tombol toggle 32x32px, `aria-expanded`, `aria-controls`, `aria-label`.
+- Suite: 11/11 tes `test_frontend_dom.py` lolos, `git diff --check` bersih.
+
+session_id: 20261013_045905_398b37
+Task `t_28e944dc` approved and completed. Frontend tests: 11/11 pass; Chromium layout/toggle checks pass at 320/360/390/1280px. Full dashboard suite: 101/103 pass; two unrelated auth expectation failures remain. Release card `t_2053b4dc` can now dispatch.

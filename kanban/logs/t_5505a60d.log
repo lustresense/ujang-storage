@@ -1,0 +1,947 @@
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+Show Kanban task. Expect task ID t_5505a60d.
+
+
+Show Kanban task. Expect task ID t_5505a60d.
+
+
+The server mandates Bearer authentication on all endpoints, including the root path. Browser-based direct navigation cannot natively inject the required `Authorization: Bearer` header during the initial page load, causing the unauthorized response. This suggests the need for a workaround to bypass this authentication requirement for the initial access. The goal is to ensure the user can load the dashboard without initially providing authentication.
+
+
+The server mandates Bearer authentication on all endpoints, including the root path. Browser-based direct navigation cannot natively inject the required `Authorization: Bearer` header during the initial page load, causing the unauthorized response. This suggests the need for a workaround to bypass this authentication requirement for the initial access. The goal is to ensure the user can load the dashboard without initially providing authentication.
+
+
+Initial investigation targets the contents of the `tools/kanban-dashboard` directory within the specified worktree. The lack of a commit necessitates checking the commit history to understand the state and potential reasons for the lack of commitment. Understanding of the agent's operating model clarifies that workers operate in worktrees, and therefore, they are not intended to commit changes without explicit direction. The next step is to prepare to sync the Kanban tool.
+
+
+Initial investigation targets the contents of the `tools/kanban-dashboard` directory within the specified worktree. The lack of a commit necessitates checking the commit history to understand the state and potential reasons for the lack of commitment. Understanding of the agent's operating model clarifies that workers operate in worktrees, and therefore, they are not intended to commit changes without explicit direction. The next step is to prepare to sync the Kanban tool.
+
+
+The `do_GET` method in `server.py` implements a strict authentication gate for all incoming GET requests. It extracts the path and query parameters from the URL. Authentication is enforced through a pre-check (`_auth_precheck`) that, if unsuccessful, immediately terminates the request.
+
+
+The current implementation strictly enforces authentication, preventing the loading of frontend assets and the execution of the token prompt. This contradicts the requirement for a user-friendly token entry flow before API access. The authentication mechanism needs to be adjusted to allow the frontend to load and prompt the user for a token before restricting access to the API.
+
+
+The `do_GET` method in `server.py` implements a strict authentication gate for all incoming GET requests. It extracts the path and query parameters from the URL. Authentication is enforced through a pre-check (`_auth_precheck`) that, if unsuccessful, immediately terminates the request.
+
+
+The current implementation strictly enforces authentication, preventing the loading of frontend assets and the execution of the token prompt. This contradicts the requirement for a user-friendly token entry flow before API access. The authentication mechanism needs to be adjusted to allow the frontend to load and prompt the user for a token before restricting access to the API.
+
+
+The user's clarification demands a shift from Bearer token handling to a password-based login flow, specifically within the dashboard domain. This requires immediate adaptation of the existing work on the static shell. It appears the password creation and login will be incorporated in the initial setup, eliminating manual token management. The current focus must change.
+
+
+The authentication precheck in the request handler incorrectly applies to all GET requests, including the static assets and login shell. This behavior violates the requirement to serve the login page unauthenticated. The logic needs to be revised to selectively bypass authentication for `/` and `/static/*` routes while maintaining strict authentication for all `/api/*` endpoints.
+
+
+Reviewing existing tests is necessary to understand current assumptions about authentication for specific routes. The goal is to identify tests that might need modification to align with the new requirement for unauthenticated access to the login page and static assets. This requires searching for tests that check the authentication status of `/` or `/static/*` routes.
+
+
+The user's clarification demands a shift from Bearer token handling to a password-based login flow, specifically within the dashboard domain. This requires immediate adaptation of the existing work on the static shell. It appears the password creation and login will be incorporated in the initial setup, eliminating manual token management. The current focus must change.
+
+
+The authentication precheck in the request handler incorrectly applies to all GET requests, including the static assets and login shell. This behavior violates the requirement to serve the login page unauthenticated. The logic needs to be revised to selectively bypass authentication for `/` and `/static/*` routes while maintaining strict authentication for all `/api/*` endpoints.
+
+
+Reviewing existing tests is necessary to understand current assumptions about authentication for specific routes. The goal is to identify tests that might need modification to align with the new requirement for unauthenticated access to the login page and static assets. This requires searching for tests that check the authentication status of `/` or `/static/*` routes.
+
+
+The test `test_unauthenticated_static_routes_blocked` verifies unauthenticated access to static routes is blocked, explicitly checking specific routes. It iterates through a list of routes, attempting unauthenticated access to each, expecting an HTTP error. The assertion ensures these static resources cannot be accessed without proper authentication.
+
+
+The test `test_unauthenticated_static_routes_blocked` verifies unauthenticated access to static routes is blocked, explicitly checking specific routes. It iterates through a list of routes, attempting unauthenticated access to each, expecting an HTTP error. The assertion ensures these static resources cannot be accessed without proper authentication.
+
+
+The test focuses on unauthenticated access to various HTTP methods on different routes, primarily investigating security vulnerabilities. A potential oversight arises regarding HEAD/GET requests on the root path and static resources, requiring further investigation to ensure comprehensive coverage. Security requirement 4 necessitates verifying token security across different potential leakage points, with specific attention to header policies for non-static and API routes.
+
+
+It's crucial to clarify the intended behavior for unsupported HTTP methods on static routes, specifically considering potential security implications. The current requirement's focus on non-static routes necessitates explicitly defining handling for POST, DELETE, TRACE, and especially HEAD on paths like `/` and `/static/*`. Examination of existing test cases reveals discrepancies; while `HEAD` on API routes returns 401, testing on static paths is inconsistent, raising a potential vulnerability if not handled correctly.
+
+
+The original implementation's overzealous authentication caused a poor user experience by returning an unauthorized JSON response instead of the expected login page. The revised approach requires serving a static, unauthenticated login shell while keeping all API routes secured. This necessitates testing that all API endpoints correctly return 401 Unauthorized without a token.
+
+
+Full testing requires simulating a local loopback environment with a temporary token to verify static route responses (200 OK) and API responses (401 Unauthorized without a token, 200 OK with a token). Static routes, even with GET, require loopback access; non-loopback clients must receive a 403 Forbidden.
+
+The system's behavior when authentication is unconfigured needs clarification, particularly whether static routes should remain accessible, fail-closed, or serve a login shell. The server's logic returns 401 Unauthorized when an expected token is not provided, but the implications for the root path require further scrutiny.
+
+
+The test case aims to verify that the system fails closed when authentication is unconfigured, by checking if all specified paths return a 401 error. The server's logic indicates unconfigured authentication results in fail-closed behavior, meaning no token exists for authentication. Considering this and requirement 2, unauthenticated requests to `/` should serve a login shell, even when no token is configured. However, if no token exists, serving a login shell becomes pointless, implying a conflict in behavior needs resolution.
+
+
+If authentication is unconfigured, the system *should* fail closed. The intention is for unauthenticated access to be permitted only for static content (the login shell and static assets). This implies that unconfigured authentication is not an allowed state.
+
+A review of prior changes suggests that previous attempts to enable "blanket static-auth" were problematic, indicating the login shell/static content should remain unauthenticated. The prompt's requirement is for a static, data-free login shell when `KANBAN_AUTH_TOKEN` is unset. There's an apparent conflict: if no token exists, the login shell should not be served.
+
+
+API routes must fail closed (401) when the authentication token is unconfigured, as confirmed by requirements. Static files at the root, specifically the login shell, should be served unauthenticated. This allows the frontend to load and prompt the user for the authentication token.
+
+Subsequent API calls, like `/api/boards`, must return a 401 if the authentication token is not present. This will display a specific message ("Authentication gate is unconfigured. Set KANBAN_AUTH_TOKEN.") in the UI. Testing will need to verify this behavior, by ensuring these static routes are accessible without a token but API calls are rejected if the token is absent.
+
+
+Static assets and the login shell must be accessible via unauthenticated GET requests, while API endpoints should remain protected. Previous tests enforced unnecessary authentication on static content, contradicting current requirements. Unsupported HTTP methods (e.g., POST, DELETE) on static paths require explicit handling to prevent unauthorized actions and ensure secure behavior.
+
+
+The system's `_handle_unsupported_method` function invokes an authentication precheck. This precheck yields a 401 Unauthorized for unauthenticated requests and a 405 Method Not Allowed for authenticated ones. API routes adhere to this pattern. Static routes' behavior requires further investigation, to determine the effect of the precheck. Requirement 4's wording clarifies that static content should not be subject to blanket authorization checks.
+
+
+The test focuses on unauthenticated access to various HTTP methods on different routes, primarily investigating security vulnerabilities. A potential oversight arises regarding HEAD/GET requests on the root path and static resources, requiring further investigation to ensure comprehensive coverage. Security requirement 4 necessitates verifying token security across different potential leakage points, with specific attention to header policies for non-static and API routes.
+
+
+It's crucial to clarify the intended behavior for unsupported HTTP methods on static routes, specifically considering potential security implications. The current requirement's focus on non-static routes necessitates explicitly defining handling for POST, DELETE, TRACE, and especially HEAD on paths like `/` and `/static/*`. Examination of existing test cases reveals discrepancies; while `HEAD` on API routes returns 401, testing on static paths is inconsistent, raising a potential vulnerability if not handled correctly.
+
+
+The original implementation's overzealous authentication caused a poor user experience by returning an unauthorized JSON response instead of the expected login page. The revised approach requires serving a static, unauthenticated login shell while keeping all API routes secured. This necessitates testing that all API endpoints correctly return 401 Unauthorized without a token.
+
+
+Full testing requires simulating a local loopback environment with a temporary token to verify static route responses (200 OK) and API responses (401 Unauthorized without a token, 200 OK with a token). Static routes, even with GET, require loopback access; non-loopback clients must receive a 403 Forbidden.
+
+The system's behavior when authentication is unconfigured needs clarification, particularly whether static routes should remain accessible, fail-closed, or serve a login shell. The server's logic returns 401 Unauthorized when an expected token is not provided, but the implications for the root path require further scrutiny.
+
+
+The test case aims to verify that the system fails closed when authentication is unconfigured, by checking if all specified paths return a 401 error. The server's logic indicates unconfigured authentication results in fail-closed behavior, meaning no token exists for authentication. Considering this and requirement 2, unauthenticated requests to `/` should serve a login shell, even when no token is configured. However, if no token exists, serving a login shell becomes pointless, implying a conflict in behavior needs resolution.
+
+
+If authentication is unconfigured, the system *should* fail closed. The intention is for unauthenticated access to be permitted only for static content (the login shell and static assets). This implies that unconfigured authentication is not an allowed state.
+
+A review of prior changes suggests that previous attempts to enable "blanket static-auth" were problematic, indicating the login shell/static content should remain unauthenticated. The prompt's requirement is for a static, data-free login shell when `KANBAN_AUTH_TOKEN` is unset. There's an apparent conflict: if no token exists, the login shell should not be served.
+
+
+API routes must fail closed (401) when the authentication token is unconfigured, as confirmed by requirements. Static files at the root, specifically the login shell, should be served unauthenticated. This allows the frontend to load and prompt the user for the authentication token.
+
+Subsequent API calls, like `/api/boards`, must return a 401 if the authentication token is not present. This will display a specific message ("Authentication gate is unconfigured. Set KANBAN_AUTH_TOKEN.") in the UI. Testing will need to verify this behavior, by ensuring these static routes are accessible without a token but API calls are rejected if the token is absent.
+
+
+Static assets and the login shell must be accessible via unauthenticated GET requests, while API endpoints should remain protected. Previous tests enforced unnecessary authentication on static content, contradicting current requirements. Unsupported HTTP methods (e.g., POST, DELETE) on static paths require explicit handling to prevent unauthorized actions and ensure secure behavior.
+
+
+The system's `_handle_unsupported_method` function invokes an authentication precheck. This precheck yields a 401 Unauthorized for unauthenticated requests and a 405 Method Not Allowed for authenticated ones. API routes adhere to this pattern. Static routes' behavior requires further investigation, to determine the effect of the precheck. Requirement 4's wording clarifies that static content should not be subject to blanket authorization checks.
+
+
+The test case explicitly defines routes including root and static assets. Unsupported methods on API endpoints and nonexistent paths trigger different responses depending on authentication. Questioning if similar authentication checks are applied to root and static asset routes.
+
+
+Analyzing the `server.py` code, `_handle_unsupported_method` is invoked for all methods except `GET`, which bypasses authentication for static routes. This suggests an unintended consequence: all unsupported methods (HEAD, OPTIONS, POST, etc.) on *any* route would return a 401 unauthenticated or 405 authenticated response due to the `_auth_precheck`. Requirements 2 and 4 clarify that static routes and API endpoints have distinct authentication behavior.
+
+
+Reviewing the code reveals that root and static routes have a loopback client check which enforces access control. Static files also undergo path traversal checks before being served. The security tests confirm that unauthenticated access to these routes is blocked, ensuring that they correctly require authentication.
+
+
+The existing test, `test_unauthenticated_static_routes_blocked`, needs modification to align with the new authentication requirements for static routes and API endpoints. Specifically, the test must confirm the return of a static login shell without any task data or secrets for unauthenticated `GET /`, successful retrieval of static assets, and 401 Unauthorized responses for API endpoints. The test should now be renamed `test_unauthenticated_static_routes_serve_data_free_shell` and include the revised assertions, and I should examine the existing test's structure for opportunities for a good starting point.
+
+
+Considering scenarios where authentication is unconfigured, the agent is exploring how the system behaves. The behavior of static routes (`/` and `/static/style.css`) when unconfigured is under investigation. The system's response when an unauthenticated user attempts to access the API (`/api/boards`) and the associated error messages are examined. A test case's scope is evaluated, specifically if it should cover API endpoints.
+
+
+The requirements confirm that the root path should serve a data-free login shell, and all API routes require bearer authentication. Examining the frontend code reveals no UI element for token input, implying that the initial implementation is incomplete regarding the required UI interaction. The existing test case needs updating to reflect the intended behavior of the data-free shell.
+
+
+The test case explicitly defines routes including root and static assets. Unsupported methods on API endpoints and nonexistent paths trigger different responses depending on authentication. Questioning if similar authentication checks are applied to root and static asset routes.
+
+
+Analyzing the `server.py` code, `_handle_unsupported_method` is invoked for all methods except `GET`, which bypasses authentication for static routes. This suggests an unintended consequence: all unsupported methods (HEAD, OPTIONS, POST, etc.) on *any* route would return a 401 unauthenticated or 405 authenticated response due to the `_auth_precheck`. Requirements 2 and 4 clarify that static routes and API endpoints have distinct authentication behavior.
+
+
+Reviewing the code reveals that root and static routes have a loopback client check which enforces access control. Static files also undergo path traversal checks before being served. The security tests confirm that unauthenticated access to these routes is blocked, ensuring that they correctly require authentication.
+
+
+The existing test, `test_unauthenticated_static_routes_blocked`, needs modification to align with the new authentication requirements for static routes and API endpoints. Specifically, the test must confirm the return of a static login shell without any task data or secrets for unauthenticated `GET /`, successful retrieval of static assets, and 401 Unauthorized responses for API endpoints. The test should now be renamed `test_unauthenticated_static_routes_serve_data_free_shell` and include the revised assertions, and I should examine the existing test's structure for opportunities for a good starting point.
+
+
+Considering scenarios where authentication is unconfigured, the agent is exploring how the system behaves. The behavior of static routes (`/` and `/static/style.css`) when unconfigured is under investigation. The system's response when an unauthenticated user attempts to access the API (`/api/boards`) and the associated error messages are examined. A test case's scope is evaluated, specifically if it should cover API endpoints.
+
+
+The requirements confirm that the root path should serve a data-free login shell, and all API routes require bearer authentication. Examining the frontend code reveals no UI element for token input, implying that the initial implementation is incomplete regarding the required UI interaction. The existing test case needs updating to reflect the intended behavior of the data-free shell.
+
+
+A dedicated modal for authentication is necessary; relying on the basic prompt is insufficient. This modal will include a secure password/token input, a submit button, and a prominent area for clear error messages. This will be implemented directly within the `index.html` file.
+
+
+The authentication modal will be a persistent overlay, appearing when the in-memory token is absent or invalidated. A dedicated "Update Token" and "Logout" mechanism within the application's top bar will allow users to refresh or remove their credentials. The application's JavaScript code will manage the token strictly in memory, avoiding any form of browser storage.
+
+
+The frontend should render a functional authentication modal, with elements for token input, submission, and error display. Verify this by asserting the existence of the relevant DOM elements and the correct input type within the `index.html` file and app.js. Also confirm that the application logic handles the token in memory safely.
+
+
+Examining existing tests, the unauthenticated request assertion confirms a 401 status, while the root serves HTML. Need to create a new test to confirm the unauthenticated root serves a login shell.
+
+Hypothesis: When accessing the root without authentication, a different static login page is served, not the main application HTML. A test needs to verify this behavior.
+
+The test should verify a 200 status code, and then make a content type assertion to check for specific elements to confirm static login page rendering.
+
+
+The existing tests for unauthenticated requests confirm a 401 for API endpoints and serve HTML at the root. Now, to verify the expected behavior for the login shell I'll adapt an existing test, checking for a 200 status code and specifically for DOM elements associated with the authentication modal.  This prevents any task or secret data from leaking into the login shell.
+
+
+The existing test will be updated to focus on the behavior of unauthenticated static routes. The root route will now return a 200 status and specifically serve a login shell with an authentication modal, verified by asserting specific HTML elements and ensuring the absence of sensitive data. CSS and JavaScript files will also be served unauthenticated with a 200 status, verifying content types for each.
+
+
+The tests confirm API routes return a 401 when unauthenticated. Adapting the existing `test_unconfigured_auth_fails_closed` is necessary. It will check unauthenticated static routes return a 200 with the login shell HTML. The existing test framework will be updated to handle the new static route checks.
+
+
+Examining the existing test code, the test for unauthenticated access to the root currently verifies a 200 status, indicating the serving of a login shell. The code snippet suggests an existing test that checks unauthenticated access and that includes `<!DOCTYPE html>`. This implies that the initial HTML returned, despite being unauthenticated, is expected.
+
+The investigation shifts to understanding what the server does with HEAD requests, particularly when unauthenticated. The `test_methods.py` shows attempts to access various routes with HEAD, and the `server.py` defines `_handle_unsupported_method` for unsupported methods. It is necessary to determine if `HEAD /` (and other static routes) correctly invokes `_handle_unsupported_method` when unauthenticated. The question is if this returns 401, 405, or something else.
+
+
+The `_handle_unsupported_method` will return a 401 (unauthorized) if the request is unauthenticated, even for HEAD requests to static resources. This behavior ensures that unsupported methods, including those for static files, remain protected. This aligns with requirement four, which prioritizes security for non-API routes. The test `test_methods.py` confirms this behavior and will pass without any changes to its checks.
+
+The planned changes to `test_frontend_dom.py` include adding DOM elements like an authentication modal container, input fields for the token, a submit button, an error message container, and a reset/logout button.  These will be added to `index.html`, and `app.js` will handle the token in memory, without utilizing browser storage mechanisms.
+
+
+A dedicated modal for authentication is necessary; relying on the basic prompt is insufficient. This modal will include a secure password/token input, a submit button, and a prominent area for clear error messages. This will be implemented directly within the `index.html` file.
+
+
+The authentication modal will be a persistent overlay, appearing when the in-memory token is absent or invalidated. A dedicated "Update Token" and "Logout" mechanism within the application's top bar will allow users to refresh or remove their credentials. The application's JavaScript code will manage the token strictly in memory, avoiding any form of browser storage.
+
+
+The frontend should render a functional authentication modal, with elements for token input, submission, and error display. Verify this by asserting the existence of the relevant DOM elements and the correct input type within the `index.html` file and app.js. Also confirm that the application logic handles the token in memory safely.
+
+
+Examining existing tests, the unauthenticated request assertion confirms a 401 status, while the root serves HTML. Need to create a new test to confirm the unauthenticated root serves a login shell.
+
+Hypothesis: When accessing the root without authentication, a different static login page is served, not the main application HTML. A test needs to verify this behavior.
+
+The test should verify a 200 status code, and then make a content type assertion to check for specific elements to confirm static login page rendering.
+
+
+The existing tests for unauthenticated requests confirm a 401 for API endpoints and serve HTML at the root. Now, to verify the expected behavior for the login shell I'll adapt an existing test, checking for a 200 status code and specifically for DOM elements associated with the authentication modal.  This prevents any task or secret data from leaking into the login shell.
+
+
+The existing test will be updated to focus on the behavior of unauthenticated static routes. The root route will now return a 200 status and specifically serve a login shell with an authentication modal, verified by asserting specific HTML elements and ensuring the absence of sensitive data. CSS and JavaScript files will also be served unauthenticated with a 200 status, verifying content types for each.
+
+
+The tests confirm API routes return a 401 when unauthenticated. Adapting the existing `test_unconfigured_auth_fails_closed` is necessary. It will check unauthenticated static routes return a 200 with the login shell HTML. The existing test framework will be updated to handle the new static route checks.
+
+
+Examining the existing test code, the test for unauthenticated access to the root currently verifies a 200 status, indicating the serving of a login shell. The code snippet suggests an existing test that checks unauthenticated access and that includes `<!DOCTYPE html>`. This implies that the initial HTML returned, despite being unauthenticated, is expected.
+
+The investigation shifts to understanding what the server does with HEAD requests, particularly when unauthenticated. The `test_methods.py` shows attempts to access various routes with HEAD, and the `server.py` defines `_handle_unsupported_method` for unsupported methods. It is necessary to determine if `HEAD /` (and other static routes) correctly invokes `_handle_unsupported_method` when unauthenticated. The question is if this returns 401, 405, or something else.
+
+
+The `_handle_unsupported_method` will return a 401 (unauthorized) if the request is unauthenticated, even for HEAD requests to static resources. This behavior ensures that unsupported methods, including those for static files, remain protected. This aligns with requirement four, which prioritizes security for non-API routes. The test `test_methods.py` confirms this behavior and will pass without any changes to its checks.
+
+The planned changes to `test_frontend_dom.py` include adding DOM elements like an authentication modal container, input fields for the token, a submit button, an error message container, and a reset/logout button.  These will be added to `index.html`, and `app.js` will handle the token in memory, without utilizing browser storage mechanisms.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/tests/test_api.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/tests/test_api.py
+@@ -184,6 +184,48 @@
+         self.assertIn("error", body)
+         self.assertIn("token required", body["error"].lower())
+ 
++    def test_unauthenticated_root_serves_static_login_shell(self):
++        resp = self._get("/", token=None)
++        self.assertEqual(resp.status, 200)
++        content_type = resp.headers.get("Content-Type", "")
++        self.assertIn("text/html", content_type)
++        body = resp.read().decode("utf-8")
++        self.assertIn("<!DOCTYPE html>", body)
++        self.assertIn('id="auth-modal"', body)
++        # Assert NO task or secret data leaks into unauthenticated HTML
++        self.assertNotIn("t_101", body)
++        self.assertNotIn("Task One", body)
++        self.assertNotIn("Private details", body)
++        self.assertNotIn("/secret/", body)
++
++    def test_unauthenticated_static_assets_served(self):
++        for path, expected_mime in [
++            ("/static/style.css", "text/css"),
++            ("/static/app.js", "application/javascript"),
++        ]:
++            resp = self._get(path, token=None)
++            self.assertEqual(resp.status, 200)
++            self.assertIn(expected_mime, resp.headers.get("Content-Type", ""))
++            self.assertEqual(resp.headers.get("Cache-Control"), "no-store")
++            self.assertEqual(resp.headers.get("Referrer-Policy"), "no-referrer")
++            self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")
++            body = resp.read().decode("utf-8")
++            self.assertNotIn("t_101", body)
++
++    def test_unauthenticated_api_endpoints_strictly_rejected(self):
++        for path in [
++            "/api/boards",
++            "/api/boards/test-board/tasks",
++            "/api/boards/test-board/tasks/t_101",
++            "/api/boards/test-board/assignees",
++        ]:
++            with self.assertRaises(HTTPError) as ctx:
++                self._get(path, token=None)
++            self.assertEqual(ctx.exception.code, 401)
++            body = json.loads(ctx.exception.read().decode("utf-8"))
++            self.assertIn("error", body)
++            self.assertIn("token required", body["error"].lower())
++
+     def test_invalid_token_rejected(self):
+         with self.assertRaises(HTTPError) as ctx:
+             self._get("/api/boards", token="wrong-invalid-token")
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/tests/test_security.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/tests/test_security.py
+@@ -187,17 +187,42 @@
+                 self._get(route, token=None)
+             self.assertEqual(ctx.exception.code, 401)
+ 
+-    def test_unauthenticated_static_routes_blocked(self):
+-        routes = [
+-            "/",
+-            "/static/app.js",
+-            "/static/style.css",
+-            "/static/index.html",
++    def test_unauthenticated_static_routes_serve_data_free_shell(self):
++        # 1. Root HTML is served unauthenticated as login shell with zero secrets
++        resp = self._get("/", token=None)
++        self.assertEqual(resp.status, 200)
++        body = resp.read().decode("utf-8")
++        self.assertIn("<!DOCTYPE html>", body)
++        self.assertIn("auth-modal", body)
++        self.assertNotIn("t_sec_1", body)
++        self.assertNotIn("Sec Task", body)
++        self.assertNotIn("/secret/", body)
++
++        # 2. Static CSS & JS are served unauthenticated
++        for path, expected_mime in [
++            ("/static/style.css", "text/css"),
++            ("/static/app.js", "application/javascript"),
++        ]:
++            resp = self._get(path, token=None)
++            self.assertEqual(resp.status, 200)
++            self.assertIn(expected_mime, resp.headers.get("Content-Type", ""))
++            self.assertEqual(resp.headers.get("Cache-Control"), "no-store")
++            self.assertEqual(resp.headers.get("Referrer-Policy"), "no-referrer")
++            self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")
++
++        # 3. All API routes stay strictly 401 unauthenticated
++        api_routes = [
++            "/api/boards",
++            "/api/boards/sec-test/tasks",
++            "/api/boards/sec-test/tasks/t_sec_1",
++            "/api/boards/sec-test/assignees",
+         ]
+-        for route in routes:
++        for path in api_routes:
+             with self.assertRaises(HTTPError) as ctx:
+-                self._get(route, token=None)
++                self._get(path, token=None)
+             self.assertEqual(ctx.exception.code, 401)
++            body = json.loads(ctx.exception.read().decode("utf-8"))
++            self.assertIn("token required", body["error"].lower())
+ 
+     # 3. Untrusted Cloudflare Access Header Cannot Authenticate
+     def test_untrusted_cf_header_cannot_authenticate(self):
+The test case initializes a server with authentication disabled and verifies expected failure behavior. This involves creating a server instance, starting it in a separate thread, and then attempting an interaction to confirm access is blocked. The goal is to ensure security is properly enforced when no authentication is configured.
+
+
+The test case initializes a server with authentication disabled and verifies expected failure behavior. This involves creating a server instance, starting it in a separate thread, and then attempting an interaction to confirm access is blocked. The goal is to ensure security is properly enforced when no authentication is configured.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/tests/test_security.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/tests/test_security.py
+@@ -243,14 +243,22 @@
+         raw_thread.start()
+ 
+         try:
+-            # Check HTML root, static file, and API routes all fail closed
+-            for test_path in ["/", "/static/style.css", "/api/boards"]:
++            # API routes strictly fail closed when unconfigured
++            for test_path in ["/api/boards", "/api/boards/sec-test/tasks"]:
+                 url = f"http://127.0.0.1:{raw_port}{test_path}"
+                 with self.assertRaises(HTTPError) as ctx:
+                     urlopen(Request(url))
+                 self.assertEqual(ctx.exception.code, 401)
+                 body = json.loads(ctx.exception.read().decode("utf-8"))
+                 self.assertIn("unconfigured", body["error"].lower())
++
++            # Static shell is data-free
++            url = f"http://127.0.0.1:{raw_port}/"
++            resp = urlopen(Request(url))
++            self.assertEqual(resp.status, 200)
++            body = resp.read().decode("utf-8")
++            self.assertIn("<!DOCTYPE html>", body)
++            self.assertNotIn("t_sec_1", body)
+         finally:
+             raw_server.shutdown()
+             raw_server.server_close()
+The plan is to enhance the existing frontend DOM tests. Specifically, I'll add assertions to verify the presence of key login UI components within the `index.html` structure. These components include the `auth-modal`, a password-typed `auth-token-input`, `auth-token-submit`, and an `auth-error-msg`. Also, I'll need to confirm that `app.js` is managing the login dialog, ensuring no innerHTML manipulation and strict in-memory token storage. I'll focus these additions within a specified test file.
+
+
+The plan is to enhance the existing frontend DOM tests. Specifically, I'll add assertions to verify the presence of key login UI components within the `index.html` structure. These components include the `auth-modal`, a password-typed `auth-token-input`, `auth-token-submit`, and an `auth-error-msg`. Also, I'll need to confirm that `app.js` is managing the login dialog, ensuring no innerHTML manipulation and strict in-memory token storage. I'll focus these additions within a specified test file.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/tests/test_frontend_dom.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/tests/test_frontend_dom.py
+@@ -18,6 +18,12 @@
+         self.assertIn('id="search-input"', content)
+         self.assertIn('id="board-columns"', content)
+         self.assertIn('id="task-drawer"', content)
++        # Login shell authentication prompt elements
++        self.assertIn('id="auth-modal"', content)
++        self.assertIn('id="auth-token-input"', content)
++        self.assertIn('id="auth-token-submit"', content)
++        self.assertIn('id="auth-error-msg"', content)
++        self.assertIn('type="password"', content)
+ 
+     def test_js_no_unsafe_innerhtml_assignments(self):
+         js_path = os.path.join(STATIC_DIR, "app.js")
+Tests indicate authentication issues. The API endpoints require a bearer token, resulting in 401 Unauthorized errors when accessed without it. The frontend test failure suggests the authentication modal, crucial for login, isn't present in the expected DOM structure.
+
+
+The tests highlight that unauthenticated access to the root path and static files results in unauthorized errors. The plan involves implementing specific logic within the request handler to address these unauthorized access attempts. This includes checking for loopback access, serving the login shell for the root path, securely serving static content, and enforcing authentication prechecks for API endpoints.
+
+
+Security reviews confirm static frontend files contain no sensitive data. Bearer authentication remains enforced for API endpoints. Loopback client restrictions and path traversal prevention are still effective, with security headers consistently applied across all responses. Additionally, unsupported methods correctly fail with appropriate HTTP status codes.
+
+
+The authentication modal's HTML structure has been defined, incorporating a token input field and an authentication button. Added a "Token" button to the top bar for access token management, enabling token modification or clearance. CSS styles for the modal are pending implementation to achieve proper visual presentation.
+
+
+Initial focus is on the client-side authentication flow, specifically the `app.js` logic.  The authentication modal's visibility, input focus, and API request triggering depend on the presence or absence of a valid access token in memory.  Form submission is the trigger for validation and subsequent API calls.
+
+Error handling is critical: Empty token submissions trigger a specific message. Unauthorized responses (401) reset the token and display a tailored message, keeping the modal open. Other errors display a generic connection error, also keeping the modal active.
+
+
+Tests indicate authentication issues. The API endpoints require a bearer token, resulting in 401 Unauthorized errors when accessed without it. The frontend test failure suggests the authentication modal, crucial for login, isn't present in the expected DOM structure.
+
+
+The tests highlight that unauthenticated access to the root path and static files results in unauthorized errors. The plan involves implementing specific logic within the request handler to address these unauthorized access attempts. This includes checking for loopback access, serving the login shell for the root path, securely serving static content, and enforcing authentication prechecks for API endpoints.
+
+
+Security reviews confirm static frontend files contain no sensitive data. Bearer authentication remains enforced for API endpoints. Loopback client restrictions and path traversal prevention are still effective, with security headers consistently applied across all responses. Additionally, unsupported methods correctly fail with appropriate HTTP status codes.
+
+
+The authentication modal's HTML structure has been defined, incorporating a token input field and an authentication button. Added a "Token" button to the top bar for access token management, enabling token modification or clearance. CSS styles for the modal are pending implementation to achieve proper visual presentation.
+
+
+Initial focus is on the client-side authentication flow, specifically the `app.js` logic.  The authentication modal's visibility, input focus, and API request triggering depend on the presence or absence of a valid access token in memory.  Form submission is the trigger for validation and subsequent API calls.
+
+Error handling is critical: Empty token submissions trigger a specific message. Unauthorized responses (401) reset the token and display a tailored message, keeping the modal open. Other errors display a generic connection error, also keeping the modal active.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/server.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/server.py
+@@ -200,16 +200,19 @@
+             path = parsed.path
+             query_params = parse_qs(parsed.query)
+ 
+-            # Strict Auth Gate across all routes (HTML, static, and API)
+-            if not self._auth_precheck(query_params):
+-                return
+-
+-            # 1. Root route -> static/index.html
++            # Fail-closed for non-loopback clients across all routes
++            if not self._is_loopback_client():
++                return self._send_error_json(
++                    HTTPStatus.FORBIDDEN,
++                    "Forbidden: Non-loopback client access denied",
++                )
++
++            # 1. Root route -> static/index.html (data-free login shell without Bearer auth)
+             if path in ("", "/"):
+                 index_path = os.path.join(STATIC_DIR, "index.html")
+                 return self._send_file(index_path, "text/html; charset=utf-8")
+ 
+-            # 2. Static files route -> /static/*
++            # 2. Static files route -> /static/* (data-free assets without Bearer auth)
+             if path.startswith("/static/"):
+                 rel_path = path[len("/static/"):]
+                 # Prevent directory traversal
+@@ -223,11 +226,15 @@
+                     content_type += "; charset=utf-8"
+                 return self._send_file(target_path, content_type)
+ 
+-            # 3. API routes
++            # 3. API routes -> strictly require Bearer token auth
+             if path.startswith("/api/"):
++                if not self._auth_precheck(query_params):
++                    return
+                 return self._handle_api(path, query_params)
+ 
+-            # Unmatched route
++            # Unmatched route -> auth precheck then 404
++            if not self._auth_precheck(query_params):
++                return
+             return self._send_error_json(HTTPStatus.NOT_FOUND, "Endpoint not found")
+ 
+         except Exception:
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/static/index.html → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/static/index.html
+@@ -20,6 +20,7 @@
+         </select>
+       </div>
+       <div class="topbar-actions">
++        <button id="auth-logout-btn" class="btn sm" title="Change or clear access token">Token</button>
+         <button id="refresh-btn" class="btn sm" title="Refresh board data">Refresh</button>
+       </div>
+     </header>
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/static/index.html → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/static/index.html
+@@ -62,6 +62,31 @@
+         <div id="drawer-body" class="drawer-body"></div>
+       </div>
+     </div>
++
++    <!-- Authentication Modal (Login Shell) -->
++    <div id="auth-modal" class="modal-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
++      <div class="modal-backdrop"></div>
++      <div class="modal-card">
++        <header class="modal-header">
++          <div class="brand-badge">
++            <span class="mark">◫</span>
++            <span class="brand-text">Hermes Kanban</span>
++          </div>
++          <h2 id="auth-modal-title">Authentication Required</h2>
++          <p class="modal-desc">Enter your Kanban Access Token to authenticate this session. Tokens are stored only in memory and never saved to disk or URL.</p>
++        </header>
++        <form id="auth-form" class="auth-form" onsubmit="return false;">
++          <div class="form-group">
++            <label for="auth-token-input">Bearer Token</label>
++            <input type="password" id="auth-token-input" placeholder="Enter KANBAN_AUTH_TOKEN..." autocomplete="off" required spellcheck="false">
++          </div>
++          <div id="auth-error-msg" class="auth-error-msg hidden" role="alert"></div>
++          <div class="modal-actions">
++            <button type="submit" id="auth-token-submit" class="btn primary">Authenticate</button>
++          </div>
++        </form>
++      </div>
++    </div>
+   </div>
+   <script src="/static/app.js"></script>
+ </body>
+The plan is to add CSS for the login shell modal, starting by examining the existing style sheet for relevant color variables and class names. Identified key variables: application background, panel background, card background, soft background, accent colors (hover and normal), border colors, text colors, and shadow. Noted existing classes for buttons, modal dialogs, backdrops, and cards.
+
+
+The plan is to add CSS for the login shell modal, starting by examining the existing style sheet for relevant color variables and class names. Identified key variables: application background, panel background, card background, soft background, accent colors (hover and normal), border colors, text colors, and shadow. Noted existing classes for buttons, modal dialogs, backdrops, and cards.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/static/style.css → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/static/style.css
+@@ -577,3 +577,140 @@
+     display: flex;
+   }
+ }
++
++/* Modal Dialog / Login Shell */
++.modal-dialog {
++  position: fixed;
++  inset: 0;
++  z-index: 200;
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  padding: 16px;
++}
++
++.modal-dialog.hidden {
++  display: none;
++}
++
++.modal-backdrop {
++  position: absolute;
++  inset: 0;
++  background-color: rgba(6, 13, 16, 0.78);
++  backdrop-filter: blur(6px);
++}
++
++.modal-card {
++  position: relative;
++  z-index: 10;
++  width: 100%;
++  max-width: 440px;
++  background-color: var(--bg-panel);
++  border: 1px solid var(--border);
++  border-radius: 10px;
++  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
++  padding: 28px;
++  display: flex;
++  flex-direction: column;
++  gap: 20px;
++}
++
++.brand-badge {
++  display: inline-flex;
++  align-items: center;
++  gap: 8px;
++  font-size: 13px;
++  font-weight: 700;
++  color: var(--accent);
++  margin-bottom: 8px;
++}
++
++.modal-header h2 {
++  font-size: 20px;
++  font-weight: 700;
++  color: var(--text);
++  margin: 0 0 6px 0;
++}
++
++.modal-desc {
++  font-size: 13px;
++  color: var(--text-2);
++  line-height: 1.5;
++  margin: 0;
++}
++
++.auth-form {
++  display: flex;
++  flex-direction: column;
++  gap: 16px;
++}
++
++.auth-form .form-group {
++  display: flex;
++  flex-direction: column;
++  gap: 6px;
++}
++
++.auth-form label {
+… omitted 62 diff line(s) across 1 additional file(s)/section(s)
+Authentication in `app.js` will move away from prompting in favor of DOM elements for a better user experience. These include a modal, form, input field for the token, submit button, error message display, and a logout button. The application's authentication state will be managed with an `inMemoryToken` variable and a function to show the authentication modal with potential error messages.
+
+
+The authentication modal logic involves showing the modal, displaying error messages if available, and clearing the input field.  A `hideAuthModal` function will clear the input, hide the modal, and remove the error message. Authentication headers will be constructed based on the presence of the in-memory token.
+
+The `fetchWithAuth` function will use these headers and handle 401 Unauthorized responses, removing the token and re-prompting the user with an error message extracted from the response if possible.  The application will initialize by setting event listeners for form submission and logout, displaying the modal if no token exists, and fetching initial data otherwise.  The submit handler validates the token input, preventing empty submissions and displaying an error message.
+
+
+The authentication submission handler will disable the submit button and display "Authenticating..." while making the API request.  It will handle three possible API responses: success (200), unauthorized (401), or other status codes. A 200 response stores the token, hides the authentication modal, and processes board data.
+
+A 401 response clears the in-memory token, extracts an error message from the response (falling back to a generic message if parsing fails), and displays the error in the modal. Other status codes also trigger an error message in the modal. Finally, the submit button is re-enabled and its text reset to "Authenticate." The logout handler clears the in-memory token, resets the board view, and displays the authentication modal.
+
+
+Authentication in `app.js` will move away from prompting in favor of DOM elements for a better user experience. These include a modal, form, input field for the token, submit button, error message display, and a logout button. The application's authentication state will be managed with an `inMemoryToken` variable and a function to show the authentication modal with potential error messages.
+
+
+The authentication modal logic involves showing the modal, displaying error messages if available, and clearing the input field.  A `hideAuthModal` function will clear the input, hide the modal, and remove the error message. Authentication headers will be constructed based on the presence of the in-memory token.
+
+The `fetchWithAuth` function will use these headers and handle 401 Unauthorized responses, removing the token and re-prompting the user with an error message extracted from the response if possible.  The application will initialize by setting event listeners for form submission and logout, displaying the modal if no token exists, and fetching initial data otherwise.  The submit handler validates the token input, preventing empty submissions and displaying an error message.
+
+
+The authentication submission handler will disable the submit button and display "Authenticating..." while making the API request.  It will handle three possible API responses: success (200), unauthorized (401), or other status codes. A 200 response stores the token, hides the authentication modal, and processes board data.
+
+A 401 response clears the in-memory token, extracts an error message from the response (falling back to a generic message if parsing fails), and displays the error in the modal. Other status codes also trigger an error message in the modal. Finally, the submit button is re-enabled and its text reset to "Authenticate." The logout handler clears the in-memory token, resets the board view, and displays the authentication modal.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/static/app.js → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/static/app.js
+@@ -40,12 +40,66 @@
+   const drawerTitle = document.getElementById('drawer-title');
+   const drawerBody = document.getElementById('drawer-body');
+ 
++  // Authentication dialog elements (Login Shell)
++  const authModal = document.getElementById('auth-modal');
++  const authForm = document.getElementById('auth-form');
++  const authTokenInput = document.getElementById('auth-token-input');
++  const authTokenSubmit = document.getElementById('auth-token-submit');
++  const authErrorMsg = document.getElementById('auth-error-msg');
++  const authLogoutBtn = document.getElementById('auth-logout-btn');
++
++  let inMemoryToken = null;
++
+   function init() {
+     setupEventListeners();
+-    fetchBoards();
++    if (!inMemoryToken) {
++      showAuthModal();
++    } else {
++      fetchBoards();
++    }
++  }
++
++  function showAuthModal(errorText) {
++    if (authModal) {
++      authModal.classList.remove('hidden');
++    }
++    if (authErrorMsg) {
++      if (errorText) {
++        authErrorMsg.textContent = errorText;
++        authErrorMsg.classList.remove('hidden');
++      } else {
++        authErrorMsg.textContent = '';
++        authErrorMsg.classList.add('hidden');
++      }
++    }
++    if (authTokenInput) {
++      authTokenInput.value = '';
++      authTokenInput.focus();
++    }
++  }
++
++  function hideAuthModal() {
++    if (authModal) {
++      authModal.classList.add('hidden');
++    }
++    if (authErrorMsg) {
++      authErrorMsg.textContent = '';
++      authErrorMsg.classList.add('hidden');
++    }
++    if (authTokenInput) {
++      authTokenInput.value = '';
++    }
+   }
+ 
+   function setupEventListeners() {
++    if (authForm) {
++      authForm.addEventListener('submit', handleAuthSubmit);
++    }
++
++    if (authLogoutBtn) {
++      authLogoutBtn.addEventListener('click', handleLogout);
++    }
++
+     boardSelect.addEventListener('change', (e) => {
+       const slug = e.target.value;
+       if (slug) {
+@@ -60,6 +114,8 @@
+     refreshBtn.addEventListener('click', () => {
+       if (state.currentBoardSlug) {
+         fetchBoardData(state.currentBoardSlug);
++      } else if (inMemoryToken) {
++        fetchBoards();
+       }
+     });
+ 
+@@ -83,45 +139,119 @@
+     });
+… omitted 142 diff line(s) across 1 additional file(s)/section(s)
+The assertion error highlights a mismatch between expected and actual MIME types for JavaScript files. Examining the `server.py` code, the MIME type check seems to assume "application/javascript," while standard library behavior on Linux yields "text/javascript" as per RFC 9239. The issue likely stems from this discrepancy in MIME type detection. The code needs to handle both "application/javascript" and "text/javascript" or standardize the expected type.
+
+
+The assertion error highlights a mismatch between expected and actual MIME types for JavaScript files. Examining the `server.py` code, the MIME type check seems to assume "application/javascript," while standard library behavior on Linux yields "text/javascript" as per RFC 9239. The issue likely stems from this discrepancy in MIME type detection. The code needs to handle both "application/javascript" and "text/javascript" or standardize the expected type.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/server.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/server.py
+@@ -222,7 +222,7 @@
+                     return self._send_error_json(HTTPStatus.NOT_FOUND, "Static file not found")
+                 mime_type, _ = mimetypes.guess_type(target_path)
+                 content_type = mime_type or "application/octet-stream"
+-                if mime_type in ("text/html", "text/css", "application/javascript"):
++                if mime_type in ("text/html", "text/css", "application/javascript", "text/javascript"):
+                     content_type += "; charset=utf-8"
+                 return self._send_file(target_path, content_type)
+ 
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/tests/test_api.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/tests/test_api.py
+@@ -199,13 +199,13 @@
+         self.assertNotIn("/secret/", body)
+ 
+     def test_unauthenticated_static_assets_served(self):
+-        for path, expected_mime in [
++        for path, expected_snippet in [
+             ("/static/style.css", "text/css"),
+-            ("/static/app.js", "application/javascript"),
++            ("/static/app.js", "javascript"),
+         ]:
+             resp = self._get(path, token=None)
+             self.assertEqual(resp.status, 200)
+-            self.assertIn(expected_mime, resp.headers.get("Content-Type", ""))
++            self.assertIn(expected_snippet, resp.headers.get("Content-Type", ""))
+             self.assertEqual(resp.headers.get("Cache-Control"), "no-store")
+             self.assertEqual(resp.headers.get("Referrer-Policy"), "no-referrer")
+             self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/tests/test_security.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_5505a60d/tools/kanban-dashboard/tests/test_security.py
+@@ -199,13 +199,13 @@
+         self.assertNotIn("/secret/", body)
+ 
+         # 2. Static CSS & JS are served unauthenticated
+-        for path, expected_mime in [
++        for path, expected_snippet in [
+             ("/static/style.css", "text/css"),
+-            ("/static/app.js", "application/javascript"),
++            ("/static/app.js", "javascript"),
+         ]:
+             resp = self._get(path, token=None)
+             self.assertEqual(resp.status, 200)
+-            self.assertIn(expected_mime, resp.headers.get("Content-Type", ""))
++            self.assertIn(expected_snippet, resp.headers.get("Content-Type", ""))
+             self.assertEqual(resp.headers.get("Cache-Control"), "no-store")
+             self.assertEqual(resp.headers.get("Referrer-Policy"), "no-referrer")
+             self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")
+A temporary, random token must be generated within the subprocess environment to prevent leakage, ensuring the token isn't printed. The script should then verify the root endpoint returns a 200 status, and the API returns 401 without the token and 200 with it. The process needs to avoid starting any persistent services.
+
+
+A temporary, random token must be generated within the subprocess environment to prevent leakage, ensuring the token isn't printed. The script should then verify the root endpoint returns a 200 status, and the API returns 401 without the token and 200 with it. The process needs to avoid starting any persistent services.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/verify_loopback.py → b/tools/kanban-dashboard/tests/verify_loopback.py
+@@ -0,0 +1,66 @@
++import json
++import os
++import secrets
++import sys
++import threading
++from urllib.error import HTTPError
++from urllib.request import Request, urlopen
++
++sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
++from server import create_server
++
++def main():
++    tmp_token = secrets.token_hex(16)
++    server = create_server("127.0.0.1", port=0, auth_token=tmp_token)
++    port = server.server_port
++    t = threading.Thread(target=server.serve_forever, daemon=True)
++    t.start()
++
++    try:
++        # 1. Unauthenticated root GET
++        resp = urlopen(f"http://127.0.0.1:{port}/")
++        assert resp.status == 200, f"Expected 200, got {resp.status}"
++        html = resp.read().decode("utf-8")
++        assert "<!DOCTYPE html>" in html, "Missing <!DOCTYPE html>"
++        assert "auth-modal" in html, "Missing auth-modal in static login shell"
++        assert tmp_token not in html, "Secret token leaked into HTML"
++        assert resp.headers.get("Cache-Control") == "no-store", "Missing Cache-Control: no-store"
++        assert resp.headers.get("Referrer-Policy") == "no-referrer", "Missing Referrer-Policy: no-referrer"
++        print("VERIFIED: root GET 200 static login shell without auth")
++
++        # 2. Unauthenticated static asset GET
++        resp = urlopen(f"http://127.0.0.1:{port}/static/app.js")
++        assert resp.status == 200, f"Expected 200, got {resp.status}"
++        js = resp.read().decode("utf-8")
++        assert "inMemoryToken" in js, "app.js missing inMemoryToken"
++        assert tmp_token not in js, "Secret token leaked into JS"
++        assert resp.headers.get("Cache-Control") == "no-store", "Missing Cache-Control: no-store"
++        assert resp.headers.get("Referrer-Policy") == "no-referrer", "Missing Referrer-Policy: no-referrer"
++        assert resp.headers.get("X-Content-Type-Options") == "nosniff", "Missing X-Content-Type-Options"
++        print("VERIFIED: static asset GET 200 with security headers")
++
++        # 3. Unauthenticated API GET -> 401
++        try:
++            urlopen(f"http://127.0.0.1:{port}/api/boards")
++            assert False, "Expected 401 for unauthenticated API"
++        except HTTPError as e:
++            assert e.code == 401, f"Expected 401, got {e.code}"
++            err_body = json.loads(e.read().decode("utf-8"))
++            assert "token required" in err_body["error"].lower(), f"Unexpected error body: {err_body}"
++            print("VERIFIED: unauthenticated /api/boards returns 401")
++
++        # 4. Authenticated API GET -> 200
++        req = Request(f"http://127.0.0.1:{port}/api/boards", headers={"Authorization": f"Bearer {tmp_token}"})
++        resp = urlopen(req)
++        assert resp.status == 200, f"Expected 200, got {resp.status}"
++        data = json.loads(resp.read().decode("utf-8"))
++        assert "boards" in data, f"Missing 'boards' in response: {data}"
++        print("VERIFIED: authenticated /api/boards returns 200")
++
++    finally:
++        server.shutdown()
++        server.server_close()
++        print("VERIFIED: server shut down cleanly (no persistent service)")
++
++if __name__ == "__main__":
++    main()
+The process ID (PID) from the `ps aux` output appears to match the user's previously reported running dashboard process. Reviewing the task instructions confirms the dashboard's successful startup at the specified address and the subsequent "Unauthorized" error message.
+
+
+Unauthenticated access to static content and the root path is now permitted, while the API remains secured with Bearer authentication. Frontend authentication is implemented using an in-memory token. Thorough testing, including live loopback verification, confirms expected 200/401 behavior. Preparing a review request with the summary and metadata is the next step.
+
+
+The process ID (PID) from the `ps aux` output appears to match the user's previously reported running dashboard process. Reviewing the task instructions confirms the dashboard's successful startup at the specified address and the subsequent "Unauthorized" error message.
+
+
+Unauthenticated access to static content and the root path is now permitted, while the API remains secured with Bearer authentication. Frontend authentication is implemented using an in-memory token. Thorough testing, including live loopback verification, confirms expected 200/401 behavior. Preparing a review request with the summary and metadata is the next step.
+
+
+Need to address the protocol violation immediately. The task isn't complete; a clean exit requires calling the necessary function. The deliverable(s) must be finalized before signaling completion.
+
+
+Need to address the protocol violation immediately. The task isn't complete; a clean exit requires calling the necessary function. The deliverable(s) must be finalized before signaling completion.
+
+
+
+session_id: 20261012_164044_185ee2
+Status tugas `t_5505a60d`: `review` (assignee: `udin`).
+
+Transisi selesai via `kanban_request_review`. Run id 48 berakhir dengan outcome `review_requested`. Implementasi login shell data-free dan hardening auth telah siap untuk review Udin.
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+Kanban task identify. Task details retrieve. MediaPipe connection verify.
+
+
+Kanban task identify. Task details retrieve. MediaPipe connection verify.
+
+
+Reviewing the handed-off work, the initial focus is verifying the implementation against the acceptance criteria. The work will be examined for any potential logical flaws or deviations from the requirements. Thorough testing is necessary to ensure the implementation functions as intended.
+
+
+Reviewing the handed-off work, the initial focus is verifying the implementation against the acceptance criteria. The work will be examined for any potential logical flaws or deviations from the requirements. Thorough testing is necessary to ensure the implementation functions as intended.
+
+
+The initial test setup likely involves issues with the testing framework's availability. `python3 -m unittest` is a more standard approach that may avoid these potential path problems.
+
+It's necessary to review the requirements and edge cases, taking an independent reviewer perspective, especially those defined for the work from the kanban. The requirements include inspecting the repository's instructions and dashboard source and ensuring an unauthenticated GET request to the root path returns only the static login page.
+
+
+Reviewing the provided server code, it's crucial to examine how unsupported HTTP methods are handled, focusing on potential authentication bypass vulnerabilities. Specifically, the code's behavior when encountering non-GET methods and their interaction with the authentication pre-check mechanism warrants closer scrutiny. The `_handle_unsupported_method` function's logic needs to ensure non-GET requests are properly authenticated before allowing or denying access.
+
+It's necessary to analyze how query parameters are passed and used in the authentication pre-check (`_auth_precheck`), and whether this method is correctly enforcing authentication for all non-GET requests. The goal is to determine if any bypass or security holes are present.
+
+
+Examining unsupported HTTP methods shows unauthenticated `POST /` and `HEAD /` correctly return 401 Unauthorized. The code includes a check to prevent directory traversal in requests to `/static/*`, preventing access to files outside of the static directory. Non-loopback clients attempting GET requests (including `/` and `/static/*`) are correctly rejected with a 403 Forbidden error.
+
+
+The initial test setup likely involves issues with the testing framework's availability. `python3 -m unittest` is a more standard approach that may avoid these potential path problems.
+
+It's necessary to review the requirements and edge cases, taking an independent reviewer perspective, especially those defined for the work from the kanban. The requirements include inspecting the repository's instructions and dashboard source and ensuring an unauthenticated GET request to the root path returns only the static login page.
+
+
+Reviewing the provided server code, it's crucial to examine how unsupported HTTP methods are handled, focusing on potential authentication bypass vulnerabilities. Specifically, the code's behavior when encountering non-GET methods and their interaction with the authentication pre-check mechanism warrants closer scrutiny. The `_handle_unsupported_method` function's logic needs to ensure non-GET requests are properly authenticated before allowing or denying access.
+
+It's necessary to analyze how query parameters are passed and used in the authentication pre-check (`_auth_precheck`), and whether this method is correctly enforcing authentication for all non-GET requests. The goal is to determine if any bypass or security holes are present.
+
+
+Examining unsupported HTTP methods shows unauthenticated `POST /` and `HEAD /` correctly return 401 Unauthorized. The code includes a check to prevent directory traversal in requests to `/static/*`, preventing access to files outside of the static directory. Non-loopback clients attempting GET requests (including `/` and `/static/*`) are correctly rejected with a 403 Forbidden error.
+
+
+The application manages the authentication token strictly in memory, using a closure variable. On token submission, it makes an API call with the token in the `Authorization` header. A 401 response invalidates the token, clearing the in-memory store; a 200 response validates the token.
+
+
+Upon successful login, the application loads the user's boards and displays a modal. Logging out invalidates the in-memory token, clears boards and state, then shows the modal. The current task addresses the immediate UX fix for API headers; a separate task is tracked for first-run password setup, which is not included in this task's scope. Review requires verifying acceptance criteria.
+
+
+Verifying the implemented API header fixes requires functional tests. All acceptance criteria for the current task are validated after running tests; the dependent child task, currently blocked on review of this task, may now be unblocked. Since this task is in review, and a child depends on it, completing this review releases the child.
+```
+
+The application manages the authentication token strictly in memory, using a closure variable. On token submission, it makes an API call with the token in the `Authorization` header. A 401 response invalidates the token, clearing the in-memory store; a 200 response validates the token.
+
+
+Upon successful login, the application loads the user's boards and displays a modal. Logging out invalidates the in-memory token, clears boards and state, then shows the modal. The current task addresses the immediate UX fix for API headers; a separate task is tracked for first-run password setup, which is not included in this task's scope. Review requires verifying acceptance criteria.
+
+
+Verifying the implemented API header fixes requires functional tests. All acceptance criteria for the current task are validated after running tests; the dependent child task, currently blocked on review of this task, may now be unblocked. Since this task is in review, and a child depends on it, completing this review releases the child.
+```
+
+Verification checklist items are complete. `kanban_show` was read and executed for the current task. Every acceptance criterion has been mapped to evidence within the worktree inspection and regression test of the unauthenticated GET request.
+
+
+All static assets are correctly served unauthenticated, while API endpoints require a valid token, returning a 401 otherwise. The frontend prompts for and utilizes an in-memory token, displaying user-friendly error messages for invalid tokens. Response headers and configurations prevent token leakage and maintain security policies. The full test suite confirms proper loopback functionality and token handling, with no persistent service or unintended changes.
+
+
+Verification checklist items are complete. `kanban_show` was read and executed for the current task. Every acceptance criterion has been mapped to evidence within the worktree inspection and regression test of the unauthenticated GET request.
+
+
+All static assets are correctly served unauthenticated, while API endpoints require a valid token, returning a 401 otherwise. The frontend prompts for and utilizes an in-memory token, displaying user-friendly error messages for invalid tokens. Response headers and configurations prevent token leakage and maintain security policies. The full test suite confirms proper loopback functionality and token handling, with no persistent service or unintended changes.
+
+
+Proyek selesai, promosi otomatis. Dadang siap.
+
+
+Proyek selesai, promosi otomatis. Dadang siap.
+
+
+
+session_id: 20261012_165045_7eabef
+Task `t_5505a60d` review completed. Verdict: approved.
+
+Checks:
+- `python3 -m unittest discover -s tools/kanban-dashboard/tests` (69/69 pass).
+- `python3 tools/kanban-dashboard/tests/verify_loopback.py` (pass).
+- Static login shell serves data-free on `/` and `/static/*`.
+- All `/api/*` endpoints and non-GET methods remain strictly gated.
+- No secrets or credentials leaked in HTML/DOM/logs.
+
+Next step: child task `t_fe655b5d` auto-promoted to `ready` for Dadang implementation.

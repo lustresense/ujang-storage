@@ -1,0 +1,226 @@
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css
+@@ -1016,4 +1016,59 @@
+   .drawing-tools-left .tool-btn.swatch { width: 22px; min-height: 22px; }
+   #screen-drawing.drawing-screen-svg::before { left: 25%; right: 10%; }
+   .global-camera-host.mode-floating.is-recessed, .global-camera-host.mode-floating.is-recessed.camera-prototype-root { bottom: 12px !important; left: 12px !important; }
+-}
++ }
++
++/* Camera preview framing: keep the actual video viewport 16:9 in every mode. */
++.global-camera-host.mode-cover .camera-widget-card .video-wrap,
++.global-camera-host.mode-cover .camera-widget-card.on .video-wrap {
++  height: auto !important;
++  aspect-ratio: 16 / 9 !important;
++  border-radius: 12px !important;
++  overflow: hidden !important;
++}
++
++.global-camera-host.mode-floating .camera-widget-card,
++.global-camera-host.mode-floating .camera-widget-card.on,
++.global-camera-host.mode-floating.is-recessed .camera-widget-card,
++.global-camera-host.mode-floating.is-recessed .camera-widget-card.on {
++  width: 160px !important;
++  height: 90px !important;
++  min-width: 0 !important;
++  aspect-ratio: 16 / 9 !important;
++  border: 0 !important;
++  border-radius: 14px !important;
++  box-shadow: 0 0 0 3px #d0622a, 0 4px 12px rgba(0, 0, 0, 0.28) !important;
++  background: #1e2126 !important;
++}
++
++.global-camera-host.mode-floating .camera-widget-card .video-wrap,
++.global-camera-host.mode-floating .camera-widget-card.on .video-wrap,
++.global-camera-host.mode-floating.is-recessed .camera-widget-card .video-wrap,
++.global-camera-host.mode-floating.is-recessed .camera-widget-card.on .video-wrap {
++  position: absolute !important;
++  inset: 0 !important;
++  width: 100% !important;
++  height: 100% !important;
++  aspect-ratio: 16 / 9 !important;
++  border: 0 !important;
++  border-radius: inherit !important;
++  overflow: hidden !important;
++  background: #1e2126 !important;
++}
++
++.global-camera-host .camera-video {
++  width: 100% !important;
++  height: 100% !important;
++  aspect-ratio: 16 / 9 !important;
++  object-fit: cover !important;
++}
++
++@media (max-width: 640px) {
++  .global-camera-host.mode-floating .camera-widget-card,
++  .global-camera-host.mode-floating .camera-widget-card.on,
++  .global-camera-host.mode-floating.is-recessed .camera-widget-card,
++  .global-camera-host.mode-floating.is-recessed .camera-widget-card.on {
++    width: 144px !important;
++    height: 81px !important;
++  }
++}
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/prototype-camera.css → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/prototype-camera.css
+@@ -120,12 +120,19 @@
+       opacity .18s ease;
+   }.camera-prototype-root .toggle-card.on .video-wrap{
+     display:block;
+-    height:164px;
++    height:auto;
++    aspect-ratio:16 / 9 !important;
+     border-width:2px;
+     background:var(--ink);
+     opacity:1;
+     pointer-events:auto;
+   }
++  .camera-prototype-root .video-wrap,
++  .camera-prototype-root .camera-video{
++    aspect-ratio:16 / 9 !important;
++  }
++  .camera-prototype-root .video-wrap{overflow:hidden;border-radius:14px;}
++  .camera-prototype-root .camera-video{width:100%;height:100%;object-fit:cover;}
+   .camera-prototype-root .camera-video{
+     position:absolute;
+     inset:0;
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+Let me examine the screenshot to understand the issue better, and then fix the CSS.
+Let me examine the screenshot to understand the issue better, and then fix the CSS.
+The card and wrap are both 160x90, exactly. But the border: the card border is 0px,
+ and the box-shadow `0 0 0 3px #d0622a` is used instead of border — that renders outside
+. But the screenshot showed dark underlayer... Actually the analysis said "black shell
+ with orange border". Wait the vision model earlier said "dark, textured underlayer around the orange
+ viewport, especially along lower and side edges, white circular control overlaps lower-right corner."
+
+Hmm. The box-shadow orange ring is outside the card. The toggle switch sits at bottom-right inside
+ — white dot. The video-wrap fills the card exactly, so video should fill everything
+. But the video-inner (placeholder) background... that's fine.
+
+Wait — actually the border orange: I used box-shadow instead of border because border adds
+ to box... Actually with box-sizing:border-box (globals has *{box-sizing:border-box}
+ likely), a 3px border would be inside the 160x90 and video-wrap inset:0 would be
+ inside the border too. That's cleaner: border 3px solid #d0622a, and the wrap fills
+ the content box. Then the card total160x90 including border → wrap = 154x84, ratio 1.
+833. Not 16:9.
+
+Task requires: card outer 16:9 AND video 16:9 ideally. Options: outer box = 160x90 with border
+ inside, video wrap = full card but under the border — border overlays on top of video edge
+. Actually with border-box, the border occupies outer 3px and content box is 154x84
+; an absolutely positioned child with inset:0 is positioned relative to the padding box (inside
+ border), so 154x84 = 1.833 ratio. Not exact.
+
+Alternative: keep border but make card 166x96 so content box is 160x90 (16:9). Then card
+ ratio = 166/96 = 1.729 — not 16:9. Task says card160x90 (16:9) and video 16/9. Contr
+adiction unless border drawn as box-shadow (outside) or outline.
+
+Current: box-shadow ring outside → visual orange frame outside the 160x90 video box. Video
+ = 160x90 exact16:9. Task says "Border oranye craft 3px solid membungkus rapi sel
+uruh video" — a ring around video. box-shadow spread achieves the look. But `border: 0 !
+important` and the ring is a box-shadow. Acceptable visually.
+
+But the vision flagged dark underlayer along lower/side edges + white control overlapping.
+ The toggle-switch is inside at bottom-right overlapping video. That's per task: "Tombol toggle k
+amera dan REC dot diposisikan rapi di overlay" — it's allowed as overlay but "tan
+pa menutupi bagian penting video". White dot overlapping is arguably fine (small corner).
+
+The "dark underlayer" is probably the ::before dashed stitch and ::after MOMO CAM badge? Or
+ the card background #1e2126 visible where video hasn't loaded (video opacity 0 when
+ no stream, showing video-inner background #1e2126). Camera off → dark placeholder fills
+ viewport. That's expected placeholder, not leakage outside border.
+
+Hmm, but the earlier vision said underlayer "outside orange viewport especially lower
+ and side edges". Possibly the box-shadow ring renders around card, and card bg #
+1e2126 shows at edges... Let me just take an actual screenshot cropped and inspect pixels
+.
+
+Also concern: earlier CSS at line 710 sets card `border: 3px solid #d0622a !important
+` plus background orange gradient. My later rule (line ~1024) overrides border:0 with
+ box-shadow. The earlier rule also had `.toggle-card::before` inset 2px dashed stitch
+ — decorative, sits over video edges. And ::after "MOMO CAM" badge top-left. These overlay
+ on the video.
+
+Order of my new rule: appended at file end → wins ties. Good.
+
+But wait: does the orange ring look like "3px solid"? box-shadow spread 3px ring outside
+ the box — yes visually.
+
+Potential issue: box-shadow ring at bottom-left corner with parent `overflow: visible` — fine.
+
+Let me screenshot region and inspect pixel ratio of the ring vs video.
+
+Actually, more important: verify no dark slate leaks OUTSIDE the orange ring. The
+ card itself has background #1e2126 and the ring is outside it. If anything, the video
+ (when off) is dark — inside. Outside ring should be page background.
+
+Let me zoom the screenshot to the PIP.The card and wrap are both 160x90, exactly. But the border: the card border is 0px, and the box-shadow `0 0 0 3px #d0622a` is used instead of border — that renders outside. But the screenshot showed dark underlayer... Actually the analysis said "black shell with orange border". Wait the vision model earlier said "dark, textured underlayer around the orange viewport, especially along lower and side edges, white circular control overlaps lower-right corner."
+
+Hmm. The box-shadow orange ring is outside the card. The toggle switch sits at bottom-right inside — white dot. The video-wrap fills the card exactly, so video should fill everything. But the video-inner (placeholder) background... that's fine.
+
+Wait — actually the border orange: I used box-shadow instead of border because border adds to box... Actually with box-sizing:border-box (globals has *{box-sizing:border-box} likely), a 3px border would be inside the 160x90 and video-wrap inset:0 would be inside the border too. That's cleaner: border 3px solid #d0622a, and the wrap fills the content box. Then the card total160x90 including border → wrap = 154x84, ratio 1.833. Not 16:9.
+
+Task requires: card outer 16:9 AND video 16:9 ideally. Options: outer box = 160x90 with border inside, video wrap = full card but under the border — border overlays on top of video edge. Actually with border-box, the border occupies outer 3px and content box is 154x84; an absolutely positioned child with inset:0 is positioned relative to the padding box (inside border), so 154x84 = 1.833 ratio. Not exact.
+
+Alternative: keep border but make card 166x96 so content box is 160x90 (16:9). Then card ratio = 166/96 = 1.729 — not 16:9. Task says card160x90 (16:9) and video 16/9. Contradiction unless border drawn as box-shadow (outside) or outline.
+
+Current: box-shadow ring outside → visual orange frame outside the 160x90 video box. Video = 160x90 exact16:9. Task says "Border oranye craft 3px solid membungkus rapi seluruh video" — a ring around video. box-shadow spread achieves the look. But `border: 0 !important` and the ring is a box-shadow. Acceptable visually.
+
+But the vision flagged dark underlayer along lower/side edges + white control overlapping. The toggle-switch is inside at bottom-right overlapping video. That's per task: "Tombol toggle kamera dan REC dot diposisikan rapi di overlay" — it's allowed as overlay but "tanpa menutupi bagian penting video". White dot overlapping is arguably fine (small corner).
+
+The "dark underlayer" is probably the ::before dashed stitch and ::after MOMO CAM badge? Or the card background #1e2126 visible where video hasn't loaded (video opacity 0 when no stream, showing video-inner background #1e2126). Camera off → dark placeholder fills viewport. That's expected placeholder, not leakage outside border.
+
+Hmm, but the earlier vision said underlayer "outside orange viewport especially lower and side edges". Possibly the box-shadow ring renders around card, and card bg #1e2126 shows at edges... Let me just take an actual screenshot cropped and inspect pixels.
+
+Also concern: earlier CSS at line 710 sets card `border: 3px solid #d0622a !important` plus background orange gradient. My later rule (line ~1024) overrides border:0 with box-shadow. The earlier rule also had `.toggle-card::before` inset 2px dashed stitch — decorative, sits over video edges. And ::after "MOMO CAM" badge top-left. These overlay on the video.
+
+Order of my new rule: appended at file end → wins ties. Good.
+
+But wait: does the orange ring look like "3px solid"? box-shadow spread 3px ring outside the box — yes visually.
+
+Potential issue: box-shadow ring at bottom-left corner with parent `overflow: visible` — fine.
+
+Let me screenshot region and inspect pixel ratio of the ring vs video.
+
+Actually, more important: verify no dark slate leaks OUTSIDE the orange ring. The card itself has background #1e2126 and the ring is outside it. If anything, the video (when off) is dark — inside. Outside ring should be page background.
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css → b//srv/sketchbook/Sketchbook-Universe-v2/implementation/app/globals.css
+@@ -735,9 +735,9 @@
+   content: "" !important;
+   display: block !important;
+   position: absolute !important;
+-  inset: 2px !important;
+-  border: 1.5px dashed rgba(255, 250, 240, 0.65) !important;
+-  border-radius: 10px !important;
++  inset: 0 !important;
++  border: 3px solid #d0622a !important;
++  border-radius: 14px !important;
+   pointer-events: none !important;
+   z-index: 10 !important;
+ }
+  ┊ review diff
+a/scripts/verify-camera-ratio.mjs → b/scripts/verify-camera-ratio.mjs
+@@ -0,0 +1,19 @@
++import { chromium } from "playwright-core";
++
++const browser = await chromium.launch({
++  headless: true,
++  executablePath: "/home/agentops/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
++});
++for (const viewport of [{ width: 1280, height: 800, name: "desktop" }, { width: 390, height: 844, name: "mobile" }]) {
++  const page = await browser.newPage({ viewport });
++  await page.goto("http://127.0.0.1:3000/levels", { waitUntil: "networkidle" });
++  const measured = await page.locator(".camera-widget-card").evaluate((card) => {
++    const frame = card.getBoundingClientRect();
++    const video = card.querySelector(".video-wrap").getBoundingClientRect();
++    return { card: [frame.width, frame.height, frame.width / frame.height], video: [video.width, video.height, video.width / video.height] };
++  });
++  await page.screenshot({ path: `/tmp/camera-pip-${viewport.name}.png`, fullPage: false });
++  console.log(`${viewport.name}: ${JSON.stringify(measured)}`);
++  await page.close();
++}
++await browser.close();
+
+session_id: 20261013_124442_ca98ca
+Task `t_55ddcca2` is already `done`; Kanban rejected a duplicate completion. Verification and handoff were recorded earlier.

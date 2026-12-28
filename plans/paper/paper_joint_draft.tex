@@ -1,0 +1,170 @@
+\documentclass[journal,compsoc]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+\begin{document}
+
+\title{Interface Supporting Evaluation of AI Predictions in Middle School AI Literacy:
+A Conceptual Design and Study Protocol}
+
+\author{Anonymous Authors}
+\markboth{Conceptual Design Manuscript}{Anonymous Authors: Interface for AI Prediction Evaluation}
+
+\IEEEtitleabstractindextext{%
+\begin{abstract}
+This manuscript presents a conceptual design for an embodied pedagogical game, \textit{Sketchbook Universe}, that integrates on-device vision-based hand tracking with a Human-in-the-Loop (HITL) decision framework to support critical AI literacy among middle school students (ages 12–15). The system decouples noisy optical hand gestures from deterministic game physics using an adaptive One Euro filter and a conflict-resolving \textit{InputArbiter}. To challenge passive algorithmic trust, probabilistic sketch predictions are rendered via a non-disruptive floating Top-3 canvas interface, structuring cognitive evaluation into four explicit decision branches: \textit{Accept}, \textit{Correct}, \textit{Override}, and \textit{Redraw}. A three-tier progression framework maps against Bloom's cognitive taxonomy: Level 1 (Foundation) establishes causal mapping between sketch, prediction, decision, and consequence; Level 2 (Ambiguity) trains confidence calibration through multi-class probability comparison; Level 3 (Adversarial Validation) presents context-dependent semantic divergence where a high-confidence rank-1 candidate maps to a fatal gameplay hazard, forcing override. The partner HITL backend (MobileNetV2, QuickDraw-20 categories) and the frontend level definitions (Indonesian vocabulary: \texttt{papan}, \texttt{balok}, \texttt{tangga}, \texttt{batu}, \texttt{duri}, \texttt{tali}, \texttt{ember}) exhibit a category taxonomy mismatch; integration is incomplete and no end-to-end runtime proof exists. This manuscript does not report empirical results. It contributes a detailed study protocol for a controlled experiment comparing calibrated reliance (correct/incorrect predictions, reliance indices) against baselines, with pre-registered hypotheses, limitations, and minor consent/data considerations. Automation bias mitigation is hypothesized only; no causal claim is made.
+\end{abstract}
+
+\begin{IEEEkeywords}
+AI literacy, human-in-the-loop, natural user interface, computer vision, pedagogical agents, game-based learning, automation bias, study protocol.
+\end{IEEEkeywords}}
+
+\maketitle
+\IEEEdisplaynontitleabstractindextext
+\IEEEpeerreviewmaketitle
+
+\section{Introduction}
+\IEEEPARstart{T}{he} rapid integration of artificial intelligence (AI) into daily cognitive workflows has elevated AI literacy from a specialized technical competency to an essential civic capability for secondary education \cite{ng2021ai, long2020ai}. Existing K-12 AI curricula predominantly rely either on abstract conceptual discussions or black-box graphical playgrounds where students manipulate algorithmic knobs without confronting the probabilistic, fallible nature of machine inferences \cite{touretzky2019enlisting, kastner2022teaching}. Consequently, middle school learners exhibit pronounced \textit{automation bias}, a psychological phenomenon wherein algorithmic recommendations are accepted as inherently authoritative, suppressing critical verification \cite{parasuraman1997humans, buccinca2020trust}.
+
+Recent educational paradigms emphasize embodied interaction and game-based learning as effective mechanisms for demystifying computing concepts \cite{abrams2020embodied, weintrop2021constructionist}. By coupling bodily kinetics with computational representations, learners anchor abstract logic in physical action \cite{abrahamson2020embodied}. However, deploying camera-driven Natural User Interfaces (NUI) on standard consumer hardware poses engineering challenges: high-frequency hand tremors induce stroke jitter, lighting fluctuations destabilize tracking landmarks, and modal switching between pointer devices can trigger race conditions \cite{lugaresi2019mediapipe, kane2021accessibility}. Moreover, when machine classification errors occur in fast-paced interactive games, young learners may experience abrupt task frustration rather than reflective inquiry.
+
+This manuscript presents the engineering design, system architecture, and a pre-registered study protocol for \textit{Sketchbook Universe}, a game-based learning system designed for middle school students. The contribution is threefold:
+\begin{enumerate}
+    \item \textbf{A Noise-Resilient Web NUI Pipeline:} An on-device vision architecture utilizing 21-point spatial landmarks from MediaPipe Hands, stabilized by an adaptive One Euro filter and an asynchronous \textit{InputArbiter} that eliminates pointer-camera state conflicts.
+    \item \textbf{Scaffolded Human-in-the-Loop Evaluation Interface:} A floating Top-3 prediction modal situated directly atop a clean drawing canvas, structuring cognitive evaluation into four discrete, traceable decisions: \textit{Accept}, \textit{Correct}, \textit{Override}, and \textit{Redraw}.
+    \item \textbf{Contextual Hazard Mechanics and Fault-Tolerant Platforming:} A three-tier progression framework mapped against Bloom's cognitive taxonomy, stabilized by a 100 ms coyote time and jump buffer algorithm (\textit{JumpAssist}) to preserve flow state amidst sketch irregularity.
+\end{enumerate}
+
+Critically, the partner HITL backend (GitHub: MuhammadDias/HITL) and the frontend (sketchbook-universe, branch \texttt{can}, SHA 7613bd3) are not yet integrated end-to-end. The backend serves a MobileNetV2 model trained on QuickDraw-20 categories (English: apple, banana, bicycle, bird, book, car, cat, cloud, dog, fish, flower, house, moon, star, sun, tree, airplane, sailboat, chair, mountain) and returns Top-3 candidates with confidence scores via \texttt{POST /predict}. The frontend level definitions (in \texttt{implementation/src/domain/levels.ts}) explicitly declare ``DEV / PLACEHOLDER LEVEL DATA'' and use an Indonesian vocabulary (\texttt{papan}, \texttt{balok}, \texttt{tangga}, \texttt{batu}, \texttt{duri}, \texttt{tali}, \texttt{ember}) that does not match the backend's taxonomy. No retraining or mapping layer has been completed. This manuscript distinguishes proposal from integration throughout.
+
+\section{System Architecture and Theoretical Framing}
+
+\subsection{Pedagogical Framework: Critical AI Literacy}
+Drawing on Ng et al.'s four-dimensional AI literacy framework \cite{ng2021ai} and cognitive scaffolding models \cite{cler2023cognitive}, the learning experience is formulated around three sequential milestones:
+\begin{enumerate}
+    \item \textbf{Level 1 (Foundation):} Causal mapping between raw sketch inputs, model feature extraction, user confirmation, and deterministic physical manifestation.
+    \item \textbf{Level 2 (Ambiguity and Confidence Calibration):} Multi-class probability comparison, training learners to interpret confidence percentages and recognize that rank-1 predictions are not categorically correct.
+    \item \textbf{Level 3 (Adversarial Context and Critical Override):} Context-dependent semantic divergence, where a high-confidence rank-1 candidate represents a fatal gameplay hazard (e.g., \texttt{tali} mapped to \texttt{danger} in a spike pit), forcing learners to assert human agency by overriding algorithmic output.
+\end{enumerate}
+
+The joint thesis is that an interface supporting evaluation of AI predictions can mitigate automation bias \textit{only after} a controlled study validates this hypothesis. This manuscript does not present mitigation as a result.
+
+\subsection{Diegetic Neo-Brutalist Visual Design}
+To minimize extraneous cognitive load, the visual design avoids diffuse drop-shadows, glossy skeuomorphism, and blurred text-shadows. The system adopts a high-contrast neo-brutalist notebook theme characterized by 3 px black ink borders, solid offset container shadows, and flat fills. Physical school stationery serves as diegetic interface metaphors:
+\begin{itemize}
+    \item \textbf{Student Ruler (\texttt{StudentRulerSelector}):} Replaces keyboard entry with a continuous horizontal snapping ruler calibrated to 44 px touch-target increments, compliant with WCAG accessibility guidelines.
+    \item \textbf{Fan-out Brochure Cards (\texttt{TutorialBrochure}):} Employs Sweller's cognitive chunking to partition onboarding into three unfoldable booklets: locomotion control, physical semantics (Solid vs. Danger), and mid-air pinch gesture rehearsal.
+    \item \textbf{Notched Bookmark Ribbons (\texttt{LevelRibbonBookmark}):} Simulates spiral sketchbook cloth ribbons. Players drag a ribbon through four 38 px tactile resistance notches (yielding auditory and haptic feedback) to trigger dynamic chapter transitions.
+\end{itemize}
+
+\subsection{Touchless Hand Tracking and Signal Filtering}
+Camera input is processed via WebAssembly-accelerated MediaPipe Hands at 30 FPS \cite{lugaresi2019mediapipe}. Raw landmark coordinates $L_i = (x_i, y_i, z_i)$ for $i \in [0, 20]$ exhibit high-frequency tremor during sustained mid-air finger extensions. To achieve jitter-free canvas strokes without introducing perceptible lag, an adaptive One Euro filter is applied to the index fingertip ($L_8$) and thumb tip ($L_4$):
+\begin{equation}
+\hat{X}_k = \alpha X_k + (1 - \alpha) \hat{X}_{k-1}
+\end{equation}
+where the smoothing factor $\alpha$ dynamically modulates based on instantaneous velocity $\dot{X}_k$:
+\begin{equation}
+\alpha = \frac{1}{1 + \frac{\tau}{T_e}}, \quad \tau = \frac{1}{2\pi (f_c + \beta |\dot{X}_k|)}
+\end{equation}
+Here, $T_e$ is the sampling interval, $f_c$ is the minimum cutoff frequency (set to 1.0 Hz to suppress resting tremor), and $\beta$ is the velocity coefficient (set to 0.007 to eliminate latency during rapid stroke trajectories).
+
+Gesture discrimination evaluates the Euclidean distance $D = \|L_8 - L_4\|_2$. A dynamic hysteresis threshold governs stroke lifecycle: drawing initiates when $D < \theta_{\text{pinch}}$ (0.045 normalized viewport units) and terminates when $D > \theta_{\text{release}}$ (0.065 units), preventing transient boundary flicker.
+
+\subsection{Rigging and Kinematic Wing Dynamics}
+The player character, \textit{Thinman}, was transitioned from an ambiguous stick figure to a parametric SVG vector rig featuring defined anatomical joints, four-directional sprite orientation, and six procedural rigs for running, jumping, and platform resting. The pedagogical agent, \textit{Momo}, is visually structured as a traditional paper kite. Initial rotational flapping models caused the upper apex of the triangular cloth wing to disconnect from the kite body. To resolve this, the wing transformation was reformulated from pure axial rotation to a vertical shear mapping along the kite margin:
+\begin{equation}
+\begin{bmatrix} x' \\ y' \end{bmatrix} = \begin{bmatrix} 1 & 0 \\ \lambda \sin(\omega t) & 1 \end{bmatrix} \begin{bmatrix} x - x_0 \\ y - y_0 \end{bmatrix} + \begin{bmatrix} x_0 \\ y_0 \end{bmatrix}
+\end{equation}
+where $(x_0, y_0)$ defines the fixed body attachment boundary, $\lambda$ is the shear magnitude, and $\omega$ is flapping frequency. Automated evaluation across kinematic frames verified that vertical boundary drift at the apex remained below $0.0002$ normalized units.
+
+\subsection{Affective State Machine and Lore Invariance}
+Momo incorporates 12 parameterized facial expressions to provide emotional resonance during learning. An architectural invariant dictates that Momo acts strictly as a non-decisional companion: expressions provide feedback on state transitions (e.g., confusion on empty canvas, celebration on win) but never hint at correct puzzle solutions.
+
+\subsection{Physics Solvability Engine: JumpAssist}
+Student sketches exhibit unavoidable dimensional variance. In a rigid Newtonian simulation, minor deficits in drawn platform length cause severe player frustration. To decouple motor drawing precision from cognitive literacy goals, the KAPLAY 2D physics engine ($g = 1600\,\text{px/s}^2$, $v_{\text{jump}} = -520\,\text{px/s}$) integrates \textit{JumpAssist}:
+\begin{itemize}
+    \item \textbf{Coyote Time ($T_c = 100\,\text{ms}$):} Permits jump execution for 100 ms after the character's bounding box loses contact with the platform edge.
+    \item \textbf{Jump Buffer ($T_b = 100\,\text{ms}$):} Latches jump inputs registered while airborne up to 100 ms prior to surface contact, executing instantly upon landing.
+\end{itemize}
+
+\section{Partner Backend and Integration Status}
+The partner HITL repository (MuhammadDias/HITL) provides a FastAPI service (\texttt{main.py}) exposing \texttt{POST /predict} which accepts a drawing JSON and returns Top-3 candidates with confidence scores. The inference pipeline (\texttt{backend/app/inference.py}) loads a Keras model (default \texttt{model\_4\_mobilenetv2\_best.keras}) trained on QuickDraw-20 categories (20 English classes, see \texttt{config.py}). The model expects a 28$\times$28$\times$1 grayscale tensor normalized to $[0,1]$.
+
+The frontend level definitions (\texttt{implementation/src/domain/levels.ts}) explicitly declare placeholder status and use Indonesian labels: \texttt{papan} (plank), \texttt{balok} (block), \texttt{tangga} (ladder), \texttt{batu} (stone), \texttt{duri} (thorn), \texttt{tali} (rope), \texttt{ember} (bucket). These seven labels do not overlap with the backend's 20 English QuickDraw classes. The \texttt{behaviorMap} assigns physical properties (\texttt{solid} or \texttt{danger}) per level. The \texttt{providerVocabulary} function constructs the candidate set from \texttt{behaviorMap} keys and \texttt{vocabulary}, but no mapping to backend categories exists.
+
+Integration is incomplete. Required work includes: (a) category taxonomy alignment or retraining on the Indonesian vocabulary; (b) a middleware layer translating frontend labels to backend classes; (c) end-to-end runtime verification. This manuscript treats the integrated system as a design target, not a deployed artifact.
+
+\section{Study Protocol}
+
+\subsection{Research Questions and Hypotheses}
+\begin{itemize}
+    \item \textbf{RQ1:} Does the scaffolded Top-3 interface (Accept, Correct, Override, Redraw) increase calibrated reliance compared to a baseline showing only the rank-1 prediction?
+    \item \textbf{RQ2:} Does the three-tier progression (Foundation $\rightarrow$ Ambiguity $\rightarrow$ Adversarial) produce measurable gains in AI literacy assessment scores?
+    \item \textbf{H1 (pre-registered):} Participants in the scaffolded condition will show higher reliance on correct predictions and lower reliance on incorrect predictions (calibrated reliance) than control.
+    \item \textbf{H2 (pre-registered):} Automation bias (measured as overreliance on incorrect rank-1 predictions) will be reduced in the scaffolded condition.
+\end{itemize}
+Automation bias mitigation is hypothesized; no causal claim is made without controlled evidence.
+
+\subsection{Experimental Design}
+\begin{itemize}
+    \item \textbf{Design:} Between-subjects randomized controlled trial with two arms: Scaffolded (Top-3 + four decision branches) vs. Baseline (rank-1 only, binary accept/reject).
+    \item \textbf{Participants:} Middle school students (ages 12–15), target $N = 120$ (60 per arm), recruited via school partnerships with parental consent and child assent.
+    \item \textbf{Stimuli:} Pre-generated sketch sequences yielding controlled prediction outcomes: 50\% correct rank-1, 50\% incorrect rank-1 (where rank-2 or rank-3 is correct). Level 3 includes adversarial items where rank-1 is high-confidence but maps to \texttt{danger}.
+    \item \textbf{Measures:} Reliance Index (RI = proportion of accepted predictions that are correct), Overreliance Rate (OR = proportion of incorrect predictions accepted), AI Literacy Assessment (validated instrument, pre/post), NASA-TLX (cognitive load), System Usability Scale (SUS).
+    \item \textbf{Procedure:} Pre-assessment $\rightarrow$ Tutorial $\rightarrow$ Three levels (counterbalanced order within arm) $\rightarrow$ Post-assessment $\rightarrow$ Debrief.
+    \item \textbf{Analysis:} Mixed-effects logistic regression for RI/OR with random intercepts for participant and item; ANCOVA for literacy gains controlling for pre-score.
+\end{itemize}
+
+\subsection{Limitations}
+\begin{itemize}
+    \item The category taxonomy mismatch means the study must use a mock provider or a retrained model; ecological validity depends on integration completion.
+    \item Sample limited to one geographic region; generalizability requires replication.
+    \item Short-term exposure; long-term retention and transfer not measured.
+    \item The adversarial Level 3 design assumes learners recognize semantic mismatch; alternative explanations (e.g., risk aversion) must be ruled out.
+    \item No eye-tracking or process-tracing data; reliance inferred from decision logs only.
+\end{itemize}
+
+\subsection{Ethical Considerations}
+\begin{itemize}
+    \item Minor consent: Parental opt-in consent and child assent per institutional IRB protocol. Data collected: decision logs, assessment scores, demographic questionnaire. No biometric data, no video recording.
+    \item Data retention: Pseudonymized logs retained for 3 years on encrypted institutional storage; destroyed thereafter.
+    \item Risk mitigation: Game frustration monitored; participants may withdraw at any time without penalty.
+\end{itemize}
+
+\section{Software Verification (Frontend Only)}
+The frontend client has undergone automated verification independent of backend integration:
+\begin{itemize}
+    \item Vitest unit suite: vector parsers, One Euro filter convergence, event bus telemetry, kinematic transforms.
+    \item TypeScript strict compilation (TS 5.x): zero errors.
+    \item Next.js SSG build: static HTML/WASM export routes.
+    \item Playwright E2E journeys: full user progression Level 1 $\rightarrow$ Level 2 $\rightarrow$ Level 3 WIN; recovery paths (fallback, retry, redraw, hazard recovery); hand-control probe (dual mouse-camera modal arbitration).
+    \item Momo kinematics audit: wing shear apex displacement verified $<0.0002$ normalized units.
+\end{itemize}
+These verify the frontend client only. No end-to-end system tests with the partner backend exist.
+
+\section{Conclusion and Future Work}
+This manuscript presents a conceptual design for an embodied, vision-based educational game that structures AI prediction evaluation into explicit, traceable decisions. The three-tier progression framework maps cognitive milestones to gameplay mechanics, and the scaffolded Top-3 interface operationalizes calibrated reliance. The partner HITL backend (MobileNetV2, QuickDraw-20) and frontend (Indonesian vocabulary, placeholder levels) are not yet integrated; category taxonomy alignment and end-to-end runtime verification remain.
+
+Future work: (1) Complete category mapping or retrain on the Indonesian vocabulary; (2) Deploy integrated system for pilot testing; (3) Execute the pre-registered controlled study; (4) Report empirical results with calibrated reliance indices and automation bias measures. Until controlled evidence is obtained, automation bias mitigation remains a design hypothesis, not a validated outcome.
+
+\bibliographystyle{IEEEtran}
+\bibliography{pustaka}
+
+\end{document}

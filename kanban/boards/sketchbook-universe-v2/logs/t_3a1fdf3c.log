@@ -1,0 +1,15 @@
+
+session_id: 20261013_202341_71d25c
+Task **t_3a1fdf3c** terblokir menunggu operator. Read-only audit membuktikan `model_aliases` top-level valid; 18 alias terbaca, default tetap `cx/gpt-5.6-terra`. Uji `astra` timeout lalu fallback—switch belum terbukti. Tidak ada konfigurasi yang diubah. Catatan dan blocker sudah diperbarui di Kanban.
+
+session_id: 20261013_203643_40bc8e
+Task `t_3a1fdf3c` diblokir di triage. Schema alias valid; 18 alias dan default `cx/gpt-5.6-terra` terbaca dari profile `paorchestrator`. Switch belum diuji: restart gateway ditolak safety guard, dan service env `HERMES_HOME` menunjuk ke `/home/agentops/.hermes`, bukan profile tersebut. Konfigurasi tidak diubah. Operator perlu rekonsiliasi profile dan restart dari shell independen, lalu unblock untuk uji alias.
+
+session_id: 20261013_205520_2bd5f1
+Selesai.
+
+- Root cause: picker Telegram pakai allowlist 42 model statis.
+- Fix: allowlist aktif jadi 196 ID exact endpoint. Nemotron masuk.
+- Alias: 18 tetap valid di `model_aliases` canonical.
+- Default: `cx/gpt-5.6-terra` tetap.
+- Gateway: USR1 reload sukses.

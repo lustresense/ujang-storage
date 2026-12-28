@@ -1,0 +1,271 @@
+#!/usr/bin/env bash
+# daily-briefing.sh — generate morning briefing from Notion
+# Usage: daily-briefing.sh [--dry-run] [--date YYYY-MM-DD]
+#   --dry-run  : print to stdout instead of writing /tmp/morning-brief.txt
+#   --date     : override date (default: today WIB)
+
+set -euo pipefail
+
+DRY_RUN=false
+OVERRIDE_DATE=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --dry-run) DRY_RUN=true; shift ;;
+    --date) OVERRIDE_DATE="$2"; shift 2 ;;
+    --date=*) OVERRIDE_DATE="${1#*=}"; shift ;;
+    *) echo "Unknown option: $1" >&2; exit 1 ;;
+  esac
+done
+
+# Lock file for atomic/idempotent execution
+LOCK_FILE="/tmp/daily-briefing.lock"
+exec 9>"$LOCK_FILE"
+if ! flock -n 9; then
+  echo "Another instance is running. Exiting." >&2
+  exit 1
+fi
+
+# Load Notion token from environment or .env safely without printing
+if [[ -z "${NOTION_API_KEY:-}" && -z "${NOTION_API_TOKEN:-}" ]]; then
+  if [[ -f /home/agentops/.hermes/.env ]]; then
+    NOTION_API_KEY=$(grep -E '^(NOTION_API_KEY|NOTION_API_TOKEN)=' /home/agentops/.hermes/.env 2>/dev/null | head -1 | cut -d= -f2- | tr -d '\r\n')
+  fi
+fi
+
+NOTION_API_KEY="${NOTION_API_KEY:-${NOTION_API_TOKEN:-}}"
+if [[ -z "$NOTION_API_KEY" ]]; then
+  echo "Error: Notion credentials not found in NOTION_API_KEY, NOTION_API_TOKEN, or ~/.hermes/.env" >&2
+  exit 1
+fi
+
+export NOTION_API_TOKEN="$NOTION_API_KEY"
+export NOTION_KEYRING=0
+
+# Date handling (WIB = UTC+7)
+if [[ -n "$OVERRIDE_DATE" ]]; then
+  TODAY="$OVERRIDE_DATE"
+  TODAY_DAY_NAME=$(date -d "$TODAY" +%A 2>/dev/null | tr '[:lower:]' '[:upper:]' || date -j -f "%Y-%m-%d" "$TODAY" +%A 2>/dev/null | tr '[:lower:]' '[:upper:]')
+else
+  # WIB date
+  TODAY=$(TZ=Asia/Jakarta date +%Y-%m-%d)
+  TODAY_DAY_NAME=$(TZ=Asia/Jakarta date +%A | tr '[:lower:]' '[:upper:]')
+fi
+
+# Day to-do mapping (Indonesian)
+case "$TODAY_DAY_NAME" in
+  MONDAY) DAY_TODO="Senin" ;;
+  TUESDAY) DAY_TODO="Selasa" ;;
+  WEDNESDAY) DAY_TODO="Rabu" ;;
+  THURSDAY) DAY_TODO="Kamis" ;;
+  FRIDAY) DAY_TODO="Jumat" ;;
+  SATURDAY) DAY_TODO="Sabtu" ;;
+  SUNDAY) DAY_TODO="Minggu" ;;
+  *) DAY_TODO="" ;;
+esac
+
+# Notion Data Source endpoint and API version (notion skill / Notion-Version: 2025-09-03)
+DATA_SOURCE_ID="${NOTION_DATA_SOURCE_ID:-29d27120-1743-812f-84ea-000b32c43c64}"
+API_VERSION="2025-09-03"
+
+# Query Notion data source with pagination
+query_data_source_all() {
+  local filter_json="$1"
+  local accumulated_results="[]"
+  local has_more=true
+  local start_cursor=""
+
+  while [[ "$has_more" == "true" ]]; do
+    local req_payload
+    if [[ -n "$start_cursor" ]]; then
+      req_payload=$(echo "$filter_json" | jq -c --arg cursor "$start_cursor" '. + {start_cursor: $cursor}')
+    else
+      req_payload="$filter_json"
+    fi
+
+    local resp
+    resp=$(curl -s -X POST "https://api.notion.com/v1/data_sources/${DATA_SOURCE_ID}/query" \
+      -H "Authorization: Bearer ${NOTION_API_KEY}" \
+      -H "Notion-Version: ${API_VERSION}" \
+      -H "Content-Type: application/json" \
+      -d "$req_payload")
+
+    if ! echo "$resp" | jq -e '.object == "list"' >/dev/null 2>&1; then
+      local err_msg
+      err_msg=$(echo "$resp" | jq -r '.message // "Unknown API error"' 2>/dev/null || echo "Non-JSON response")
+      echo "Notion API error: $err_msg" >&2
+      return 1
+    fi
+
+    local page_results
+    page_results=$(echo "$resp" | jq -c '.results // []')
+    accumulated_results=$(jq -c -n --argjson acc "$accumulated_results" --argjson page "$page_results" '$acc + $page')
+
+    has_more=$(echo "$resp" | jq -r '.has_more // false')
+    if [[ "$has_more" == "true" ]]; then
+      start_cursor=$(echo "$resp" | jq -r '.next_cursor // empty')
+      if [[ -z "$start_cursor" ]]; then
+        break
+      fi
+    else
+      break
+    fi
+  done
+
+  echo "$accumulated_results"
+}
+
+# Query Notion for tasks
+# Filter: tasks where (Day to-do = today) OR (Timeline.start <= today) OR (Deadline <= today)
+FILTER='{
+  "filter": {
+    "or": [
+      {"property": "ukk%7B", "select": {"equals": "'$DAY_TODO'"}},
+      {"property": "E%7DXp", "date": {"on_or_before": "'$TODAY'"}},
+      {"property": "w%5DGj", "date": {"on_or_before": "'$TODAY'"}}
+    ]
+  },
+  "page_size": 100,
+  "sorts": [
+    {"property": "f%7Dt%60", "direction": "ascending"},
+    {"property": "w%5DGj", "direction": "ascending"},
+    {"property": "E%7DXp", "direction": "ascending"}
+  ]
+}'
+
+TASKS_JSON=$(query_data_source_all "$FILTER")
+
+# Build output
+OUTPUT=""
+OUTPUT+="*Morning Briefing - $(date -d "$TODAY" +"%A, %d %B %Y" 2>/dev/null || date -j -f "%Y-%m-%d" "$TODAY" +"%A, %d %B %Y" 2>/dev/null)*"
+OUTPUT+=$'\n\n'
+
+# Group by Stack
+declare -A STACK_TASKS
+declare -A STACK_ORDER
+
+# Priority sort order
+PRIORITY_ORDER=("1. High" "2. Medium" "3. Low")
+
+while IFS= read -r task; do
+  # Extract properties
+  NAME=$(echo "$task" | jq -r '.properties.Name.title[0].plain_text // "Untitled"')
+  STATUS=$(echo "$task" | jq -r '.properties.Status.status.name // "To-do"')
+  PRIORITY=$(echo "$task" | jq -r '.properties.Priority.select.name // "2. Medium"')
+  DAY_TODO_VAL=$(echo "$task" | jq -r '.properties["Day to-do"].select.name // ""')
+  PLACE=$(echo "$task" | jq -r '.properties.Place.multi_select[0].name // "Flexible"')
+  TIMELINE_START=$(echo "$task" | jq -r '.properties.Timeline.date.start // ""')
+  TIMELINE_END=$(echo "$task" | jq -r '.properties.Timeline.date.end // ""')
+  DEADLINE_START=$(echo "$task" | jq -r '.properties.Deadline.date.start // ""')
+  STACK_IDS=$(echo "$task" | jq -r '.properties.Stacks.relation[].id // empty')
+  
+  # Get first stack
+  FIRST_STACK_ID=$(echo "$STACK_IDS" | head -1)
+  STACK_NAME="Uncategorized"
+  
+  if [[ -n "$FIRST_STACK_ID" && "$FIRST_STACK_ID" != "null" ]]; then
+    # Map stack ID to name
+    case "$FIRST_STACK_ID" in
+      3cf27120-1743-8092-beb8-cddba2034417) STACK_NAME="Computer Vision" ;;
+      3e427120-1743-802f-8ee0-dc0ac6f480f5) STACK_NAME="MPP Gen AI" ;;
+      3cf27120-1743-8056-8fda-d7a7ac20affc) STACK_NAME="MPP Digital Marketing" ;;
+      3ba27120-1743-801b-acb4-c92edef789bd) STACK_NAME="Research Team" ;;
+      39527120-1743-8006-b113-f4f723d479f6) STACK_NAME="Personal" ;;
+      32327120-1743-8040-86c3-eb9db4350304) STACK_NAME="Fovene" ;;
+      32327120-1743-8063-a670-e75796bea5fb) STACK_NAME="Final Task" ;;
+      32327120-1743-80b8-844d-ea8089b98b80) STACK_NAME="Diskominfo Internship" ;;
+      *) STACK_NAME="Unknown" ;;
+    esac
+  fi
+  
+  # Determine display timeline
+  DISPLAY_TIMELINE=""
+  if [[ -n "$TIMELINE_START" && "$TIMELINE_START" != "null" ]]; then
+    DISPLAY_TIMELINE="$TIMELINE_START"
+    if [[ -n "$TIMELINE_END" && "$TIMELINE_END" != "null" && "$TIMELINE_END" != "$TIMELINE_START" ]]; then
+      DISPLAY_TIMELINE+=" to $TIMELINE_END"
+    fi
+  elif [[ -n "$DEADLINE_START" && "$DEADLINE_START" != "null" ]]; then
+    DISPLAY_TIMELINE="Deadline: $DEADLINE_START"
+  fi
+  
+  # Priority bracket
+  PRIORITY_SHORT="Medium"
+  case "$PRIORITY" in
+    "1. High") PRIORITY_SHORT="High" ;;
+    "2. Medium") PRIORITY_SHORT="Medium" ;;
+    "3. Low") PRIORITY_SHORT="Low" ;;
+  esac
+  
+  TASK_LINE="- [$PRIORITY_SHORT] $NAME"
+  if [[ -n "$DISPLAY_TIMELINE" ]]; then
+    TASK_LINE+=" -- Timeline: $DISPLAY_TIMELINE"
+  fi
+  TASK_LINE+=" -- Place: $PLACE"
+  
+  STACK_TASKS["$STACK_NAME"]+="$TASK_LINE"$'\n'
+done < <(echo "$TASKS_JSON" | jq -c '.[]')
+
+# Output grouped by stack (deterministic order)
+for STACK in "Computer Vision" "MPP Gen AI" "MPP Digital Marketing" "Research Team" "Final Task" "Personal" "Fovene" "Diskominfo Internship" "Uncategorized" "Unknown"; do
+  if [[ -n "${STACK_TASKS[$STACK]:-}" ]]; then
+    OUTPUT+="*$STACK*"$'\n'
+    OUTPUT+="${STACK_TASKS[$STACK]}"$'\n'
+  fi
+done
+
+# Overdue section
+OVERDUE_FILTER='{
+  "filter": {
+    "and": [
+      {"property": "qpaC", "status": {"does_not_equal": "Done"}},
+      {"or": [
+        {"property": "w%5DGj", "date": {"before": "'$TODAY'"}},
+        {"and": [
+          {"property": "E%7DXp", "date": {"before": "'$TODAY'"}},
+          {"property": "E%7DXp", "date": {"end": {"before": "'$TODAY'"}}}
+        ]}
+      ]}
+    ]
+  },
+  "page_size": 100,
+  "sorts": [
+    {"property": "w%5DGj", "direction": "ascending"},
+    {"property": "E%7DXp", "direction": "ascending"}
+  ]
+}'
+
+OVERDUE_JSON=$(query_data_source_all "$OVERDUE_FILTER")
+
+OVERDUE_COUNT=$(echo "$OVERDUE_JSON" | jq 'length')
+if [[ "$OVERDUE_COUNT" -gt 0 ]]; then
+  OUTPUT+="*Overdue / Missed*"$'\n'
+  while IFS= read -r task; do
+    NAME=$(echo "$task" | jq -r '.properties.Name.title[0].plain_text // "Untitled"')
+    DEADLINE_START=$(echo "$task" | jq -r '.properties.Deadline.date.start // ""')
+    TIMELINE_END=$(echo "$task" | jq -r '.properties.Timeline.date.end // ""')
+    OVERDUE_DATE=""
+    if [[ -n "$DEADLINE_START" && "$DEADLINE_START" != "null" ]]; then
+      OVERDUE_DATE="$DEADLINE_START"
+    elif [[ -n "$TIMELINE_END" && "$TIMELINE_END" != "null" ]]; then
+      OVERDUE_DATE="$TIMELINE_END"
+    fi
+    OUTPUT+="- $NAME"
+    if [[ -n "$OVERDUE_DATE" ]]; then
+      OUTPUT+=" (was due $OVERDUE_DATE)"
+    fi
+    OUTPUT+=$'\n'
+  done < <(echo "$OVERDUE_JSON" | jq -c '.[]')
+  OUTPUT+=$'\n'
+fi
+
+# Write or print
+if [[ "$DRY_RUN" == "true" ]]; then
+  echo -n "$OUTPUT"
+else
+  echo -n "$OUTPUT" > /tmp/morning-brief.txt
+  echo "Written to /tmp/morning-brief.txt"
+fi
+
+# Release lock
+flock -u 9

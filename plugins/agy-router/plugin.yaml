@@ -1,0 +1,6 @@
+name: agy-router
+version: "0.0.1"
+description: Owner-only Telegram adapter for the AGY topic router.
+author: local
+provides_hooks:
+  - pre_gateway_dispatch

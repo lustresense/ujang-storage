@@ -1,0 +1,11 @@
+{
+  "ujang-hermes-bootstrap": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "/home/agentops/.hermes/agy-tg/bin/agy-tg hook-session-start",
+        "timeout": 10
+      }
+    ]
+  }
+}

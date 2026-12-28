@@ -1,0 +1,1426 @@
+
+┌─ Reasoning ──────────────────────────────────────────────────────────────────┐
+Initiating the Kanban task execution protocol. The first step involves orienting to the task; therefore, retrieving task details is necessary. Considering the available skills – systematic debugging and test-driven development – a structured approach to the task can be planned.
+
+
+Initiating the Kanban task execution protocol. The first step involves orienting to the task; therefore, retrieving task details is necessary. Considering the available skills – systematic debugging and test-driven development – a structured approach to the task can be planned.
+
+
+The presence of a child task associated with the current task is confirmed. The next step involves examining this child task to determine if a review or QA process has already been established. This aligns with the lifecycle objective to finalize the review model via the task graph structure and includes structured handoff details.
+
+
+The presence of a child task associated with the current task is confirmed. The next step involves examining this child task to determine if a review or QA process has already been established. This aligns with the lifecycle objective to finalize the review model via the task graph structure and includes structured handoff details.
+
+
+Task completion triggers security review. Release review task, `ready`.
+
+
+Bug in auth middleware. Token expiry check uses `<` instead of `<=`. Fixing this will ensure tokens expire correctly.
+
+
+Task completion triggers security review. Release review task, `ready`.
+
+
+Bug in auth middleware. Token expiry check uses `<` instead of `<=`. Fixing this will ensure tokens expire correctly.
+
+
+The kanban dashboard task `t_5505a60d` is dependent on the completion of another task related to authentication. Before proceeding, verifying the dependent task's completion is necessary, alongside reviewing its associated handoff instructions to avoid redundant work. A file comparison will be used to understand the task's state.
+
+
+The kanban dashboard task `t_5505a60d` is dependent on the completion of another task related to authentication. Before proceeding, verifying the dependent task's completion is necessary, alongside reviewing its associated handoff instructions to avoid redundant work. A file comparison will be used to understand the task's state.
+
+
+Thoroughly reviewing task requirements and its child task to ensure complete understanding of the user's goal: replace the current bearer-token authentication with a password-based system for the Kanban dashboard. Specifically, the desired user flow involves an initial password setup upon first visit if no password exists, followed by regular password login.
+
+
+Initial password setup must be a one-time operation, permanently disabled after the password store exists, with an isolated recovery method. The setup endpoint requires external protection (e.g., Cloudflare Access) before public exposure to prevent unauthorized admin setup. Password hashing uses Argon2id if available, otherwise scrypt, and the hash is stored in a file with strict permissions and atomic creation with exclusive locking to avoid race conditions and ensure data integrity; login utilizes constant-time comparison and brute-force throttling. A cryptographically secure, HttpOnly, SameSite=Strict session cookie will be used with server-side state (or a robustly signed token).
+
+
+Revocation of existing auth mechanisms and prevention of password leakage are primary concerns. Implementing CSRF defenses, read-only API access for the dashboard, and enforcing authenticated sessions address core security needs. The setup process is designed to be atomic, preventing any Kanban data exposure during the first-run password setup phase, and the use of a loopback binding avoids deployment constraints.
+
+Tests will thoroughly validate setup limitations, password handling, session management, CSRF mitigation, brute-force protection, access boundaries, and data integrity. Secure OS cryptography is the priority; the standard library's scrypt implementation is considered sufficient to minimize dependencies.
+
+
+Thoroughly reviewing task requirements and its child task to ensure complete understanding of the user's goal: replace the current bearer-token authentication with a password-based system for the Kanban dashboard. Specifically, the desired user flow involves an initial password setup upon first visit if no password exists, followed by regular password login.
+
+
+Initial password setup must be a one-time operation, permanently disabled after the password store exists, with an isolated recovery method. The setup endpoint requires external protection (e.g., Cloudflare Access) before public exposure to prevent unauthorized admin setup. Password hashing uses Argon2id if available, otherwise scrypt, and the hash is stored in a file with strict permissions and atomic creation with exclusive locking to avoid race conditions and ensure data integrity; login utilizes constant-time comparison and brute-force throttling. A cryptographically secure, HttpOnly, SameSite=Strict session cookie will be used with server-side state (or a robustly signed token).
+
+
+Revocation of existing auth mechanisms and prevention of password leakage are primary concerns. Implementing CSRF defenses, read-only API access for the dashboard, and enforcing authenticated sessions address core security needs. The setup process is designed to be atomic, preventing any Kanban data exposure during the first-run password setup phase, and the use of a loopback binding avoids deployment constraints.
+
+Tests will thoroughly validate setup limitations, password handling, session management, CSRF mitigation, brute-force protection, access boundaries, and data integrity. Secure OS cryptography is the priority; the standard library's scrypt implementation is considered sufficient to minimize dependencies.
+
+
+The core requirement is to replace the current bearer-token authentication with a password-based system for the Kanban dashboard. This involves a first-run password setup and subsequent regular login flow. The desired user experience should be considered.
+
+
+Initial focus is on implementing a secure password-based authentication system for the Kanban dashboard, starting with a one-time setup for the admin password if none exists. The system will store a strong salted password hash (Argon2id preferred) to prevent plaintext storage and establish secure session management with CSRF protection.
+
+The setup endpoint should be accessible only if the password store is absent, and permanently disabled after setup unless local admin recovery is performed. Deployment should be withheld until origin protection is verified to prevent unauthorized access during initial setup, ensuring the password hash is stored securely with restricted file permissions and atomic creation to avoid races. Login will utilize constant-time comparison and brute-force throttling while maintaining secure session cookies.
+
+
+Avoid storing passwords in URLs, implement CSRF defense on state-changing authentication endpoints, and ensure the dashboard API remains read-only. The first-run setup should not expose Kanban data, and the API must require an authenticated session. The tunnel token's reuse must be prevented, and credentials will never be requested directly from the user.
+
+Careful attention must be given to preventing the first-run password setup from accidentally exposing any internal data. The repository instructions and the designated tooling should be inspected thoroughly, with tests implemented to verify the password's single use and subsequent unavailability. Comprehensive test coverage is needed across login flows, session management, CSRF, brute-force protection, access boundaries, and store integrity.
+
+
+The core requirement is to replace the current bearer-token authentication with a password-based system for the Kanban dashboard. This involves a first-run password setup and subsequent regular login flow. The desired user experience should be considered.
+
+
+Initial focus is on implementing a secure password-based authentication system for the Kanban dashboard, starting with a one-time setup for the admin password if none exists. The system will store a strong salted password hash (Argon2id preferred) to prevent plaintext storage and establish secure session management with CSRF protection.
+
+The setup endpoint should be accessible only if the password store is absent, and permanently disabled after setup unless local admin recovery is performed. Deployment should be withheld until origin protection is verified to prevent unauthorized access during initial setup, ensuring the password hash is stored securely with restricted file permissions and atomic creation to avoid races. Login will utilize constant-time comparison and brute-force throttling while maintaining secure session cookies.
+
+
+Avoid storing passwords in URLs, implement CSRF defense on state-changing authentication endpoints, and ensure the dashboard API remains read-only. The first-run setup should not expose Kanban data, and the API must require an authenticated session. The tunnel token's reuse must be prevented, and credentials will never be requested directly from the user.
+
+Careful attention must be given to preventing the first-run password setup from accidentally exposing any internal data. The repository instructions and the designated tooling should be inspected thoroughly, with tests implemented to verify the password's single use and subsequent unavailability. Comprehensive test coverage is needed across login flows, session management, CSRF, brute-force protection, access boundaries, and store integrity.
+
+
+Analyzing existing test files to understand current test coverage. Proceeding to design the authentication system architecture. Beginning with a detailed examination of password storage and key derivation function (KDF) requirements. The password store location should be configurable via an environment variable, with a default outside the repository.
+
+
+Considering secure password storage, I'll use scrypt with robust parameters for key derivation, including a cryptographically random salt. The password store will reside outside the repository, with strict file and directory permissions to prevent unauthorized access and protect against concurrent setup attempts. Error handling will be critical; corrupted or insecure stores will trigger a fail-closed behavior, blocking further setup or login attempts.
+
+
+The frontend determines the authentication state via an unauthenticated GET endpoint, which returns if setup is required, if authentication is successful, or if a session is invalid. A POST endpoint facilitates one-time setup with password validation, including length and confirmation checks, and prevents concurrent setup attempts through atomic file creation. Successful setup immediately establishes a session and returns a success indicator with a CSRF token.
+
+
+Implementing a login flow involves a POST endpoint with password verification using `scrypt` and constant-time comparison to prevent timing attacks. Brute-force protection will use per-IP and global rate limiting with exponential backoff on consecutive failed attempts. Successful logins will reset the failure counter, rotate the session ID, store the session server-side, and set an HttpOnly, SameSite cookie with CSRF token.
+
+
+Session management will be handled server-side using cryptographically random session IDs with expiry. Cookie attributes will be configured with `HttpOnly`, `SameSite=Strict`, and `Secure` flags as needed. Session rotation will occur on login, invalidating previous sessions. Logout will invalidate the server-side session, clear the cookie, and return a success indicator. Considering the potential for backward compatibility, the authorization mechanism needs review.
+
+
+Reviewing the existing test suite, it appears the current API uses Bearer tokens exclusively. Considering the request, it should handle session-based authentication for the web interface, while retaining Bearer token support. The architecture must permit either a valid session cookie or a Bearer token for API access, to maintain backward compatibility and pass all existing tests.
+
+
+Session cookies alongside Bearer tokens appear safe, maintaining API privacy and backward compatibility for tests.  CSRF protection necessitates `SameSite=Strict` cookies, origin/referrer verification, and CSRF token validation, with `GET /api/auth/status` serving as the token issuance endpoint. Method gating needs review to ensure only allowed methods are permitted.
+
+
+Analyzing existing test files to understand current test coverage. Proceeding to design the authentication system architecture. Beginning with a detailed examination of password storage and key derivation function (KDF) requirements. The password store location should be configurable via an environment variable, with a default outside the repository.
+
+
+Considering secure password storage, I'll use scrypt with robust parameters for key derivation, including a cryptographically random salt. The password store will reside outside the repository, with strict file and directory permissions to prevent unauthorized access and protect against concurrent setup attempts. Error handling will be critical; corrupted or insecure stores will trigger a fail-closed behavior, blocking further setup or login attempts.
+
+
+The frontend determines the authentication state via an unauthenticated GET endpoint, which returns if setup is required, if authentication is successful, or if a session is invalid. A POST endpoint facilitates one-time setup with password validation, including length and confirmation checks, and prevents concurrent setup attempts through atomic file creation. Successful setup immediately establishes a session and returns a success indicator with a CSRF token.
+
+
+Implementing a login flow involves a POST endpoint with password verification using `scrypt` and constant-time comparison to prevent timing attacks. Brute-force protection will use per-IP and global rate limiting with exponential backoff on consecutive failed attempts. Successful logins will reset the failure counter, rotate the session ID, store the session server-side, and set an HttpOnly, SameSite cookie with CSRF token.
+
+
+Session management will be handled server-side using cryptographically random session IDs with expiry. Cookie attributes will be configured with `HttpOnly`, `SameSite=Strict`, and `Secure` flags as needed. Session rotation will occur on login, invalidating previous sessions. Logout will invalidate the server-side session, clear the cookie, and return a success indicator. Considering the potential for backward compatibility, the authorization mechanism needs review.
+
+
+Reviewing the existing test suite, it appears the current API uses Bearer tokens exclusively. Considering the request, it should handle session-based authentication for the web interface, while retaining Bearer token support. The architecture must permit either a valid session cookie or a Bearer token for API access, to maintain backward compatibility and pass all existing tests.
+
+
+Session cookies alongside Bearer tokens appear safe, maintaining API privacy and backward compatibility for tests.  CSRF protection necessitates `SameSite=Strict` cookies, origin/referrer verification, and CSRF token validation, with `GET /api/auth/status` serving as the token issuance endpoint. Method gating needs review to ensure only allowed methods are permitted.
+
+
+The test case iterates through various HTTP methods against the `/api/boards` endpoint. I observed that without an authorization token, a POST request returns a 401 "unconfigured" error, confirming the unconfigured auth gate rejects all methods. The same endpoint with the `TEST_TOKEN` works.
+
+
+The `/api/boards` endpoint, as a GET-only route, correctly returns a 405 error on POST requests. Authentication will be implemented by creating a modular `auth.py` file, encapsulating all authentication logic. The `AuthStore` class will manage a password file, including checks for configuration, password setup, and secure storage via salt and scrypt hashing.
+
+
+The authentication store initialization requires secure file creation with specific permissions, preventing accidental exposure of sensitive credentials. It will write a JSON payload containing the scrypt parameters, salt, and password hash, ensuring only authorized processes can access it. Verification will involve reading the store, validating its structure and permissions, and then securely comparing the provided password's hash against the stored hash using a constant-time comparison to mitigate timing attacks. The authentication module includes a health check to determine configuration status and identify data corruption or security risks.
+
+A rate-limiting mechanism will be implemented to mitigate brute-force attacks by tracking failed login attempts and initiating lockouts.
+
+
+Rate limiting will be implemented with a counter and timestamp for failed login attempts, triggering delays or lockouts after a threshold to prevent brute-force attacks. Constant-time operations are crucial within rate limiting to prevent timing leaks that reveal login status or setup. Session management will use cryptographically secure tokens and CSRF tokens to enhance security, with in-memory storage of session data, including expiration handling and session rotation capabilities.
+
+
+Session management will use a dedicated module to handle session creation, destruction, and expiration, using cryptographically secure tokens. Cookie handling, including secure and HTTP-only flags, and same-site restrictions, will be implemented to manage session identifiers.
+
+CSRF protection for state-changing requests will be implemented by verifying `Origin` or `Referer` headers, `Sec-Fetch-Site` header, and matching CSRF tokens. A test suite will be created to ensure first-time setup is only allowed when no password store exists.
+
+
+A setup endpoint prevents re-initialization and handles concurrent requests safely, ensuring only one setup succeeds. Password handling involves secure storage as a hash with salt, avoiding plaintext storage or logging, and strict file permissions. Failure handling includes graceful degradation upon data corruption, rejecting login/setup attempts and returning errors.
+
+Login attempts utilize constant-time comparison, setting a session cookie with secure flags upon success, but returning 401 for incorrect passwords. Rate-limiting is implemented to prevent brute-force attacks, and session management encompasses expiration, rotation, and logout functionality, alongside secure cookie configurations and CSRF protection.
+
+
+The API will serve a data-free login/setup shell pre-authentication, alongside static assets.  Authentication status checks will not expose Kanban data.  Access to Kanban APIs requires an authenticated session cookie.
+
+The frontend flow will begin with an authentication status check, presenting a setup modal if a password isn't configured. Subsequent logins will use the stored password.  The system will enforce session-based authorization and CSRF protection.
+
+
+The frontend will present a setup modal initially with password input and confirmation fields, submitting to a setup endpoint using a CSRF token.  If setup is complete and authentication fails, a login modal with password input will be displayed, also using a CSRF token on submission. If authenticated, the authorization modal hides and boards load.
+
+The confusing "Token" button in the topbar will be replaced with a "Logout" button, which clears the session and shows the login modal on click, using a CSRF token for the logout request. Error messages within the authorization modal will provide specific feedback to the user on setup or login failures.
+
+No credentials will be stored in client-side storage or the URL.  The use of cookie-based session authentication means no manual token management is required in the front-end code, fulfilling the original design goal.
+
+
+The test case iterates through various HTTP methods against the `/api/boards` endpoint. I observed that without an authorization token, a POST request returns a 401 "unconfigured" error, confirming the unconfigured auth gate rejects all methods. The same endpoint with the `TEST_TOKEN` works.
+
+
+The `/api/boards` endpoint, as a GET-only route, correctly returns a 405 error on POST requests. Authentication will be implemented by creating a modular `auth.py` file, encapsulating all authentication logic. The `AuthStore` class will manage a password file, including checks for configuration, password setup, and secure storage via salt and scrypt hashing.
+
+
+The authentication store initialization requires secure file creation with specific permissions, preventing accidental exposure of sensitive credentials. It will write a JSON payload containing the scrypt parameters, salt, and password hash, ensuring only authorized processes can access it. Verification will involve reading the store, validating its structure and permissions, and then securely comparing the provided password's hash against the stored hash using a constant-time comparison to mitigate timing attacks. The authentication module includes a health check to determine configuration status and identify data corruption or security risks.
+
+A rate-limiting mechanism will be implemented to mitigate brute-force attacks by tracking failed login attempts and initiating lockouts.
+
+
+Rate limiting will be implemented with a counter and timestamp for failed login attempts, triggering delays or lockouts after a threshold to prevent brute-force attacks. Constant-time operations are crucial within rate limiting to prevent timing leaks that reveal login status or setup. Session management will use cryptographically secure tokens and CSRF tokens to enhance security, with in-memory storage of session data, including expiration handling and session rotation capabilities.
+
+
+Session management will use a dedicated module to handle session creation, destruction, and expiration, using cryptographically secure tokens. Cookie handling, including secure and HTTP-only flags, and same-site restrictions, will be implemented to manage session identifiers.
+
+CSRF protection for state-changing requests will be implemented by verifying `Origin` or `Referer` headers, `Sec-Fetch-Site` header, and matching CSRF tokens. A test suite will be created to ensure first-time setup is only allowed when no password store exists.
+
+
+A setup endpoint prevents re-initialization and handles concurrent requests safely, ensuring only one setup succeeds. Password handling involves secure storage as a hash with salt, avoiding plaintext storage or logging, and strict file permissions. Failure handling includes graceful degradation upon data corruption, rejecting login/setup attempts and returning errors.
+
+Login attempts utilize constant-time comparison, setting a session cookie with secure flags upon success, but returning 401 for incorrect passwords. Rate-limiting is implemented to prevent brute-force attacks, and session management encompasses expiration, rotation, and logout functionality, alongside secure cookie configurations and CSRF protection.
+
+
+The API will serve a data-free login/setup shell pre-authentication, alongside static assets.  Authentication status checks will not expose Kanban data.  Access to Kanban APIs requires an authenticated session cookie.
+
+The frontend flow will begin with an authentication status check, presenting a setup modal if a password isn't configured. Subsequent logins will use the stored password.  The system will enforce session-based authorization and CSRF protection.
+
+
+The frontend will present a setup modal initially with password input and confirmation fields, submitting to a setup endpoint using a CSRF token.  If setup is complete and authentication fails, a login modal with password input will be displayed, also using a CSRF token on submission. If authenticated, the authorization modal hides and boards load.
+
+The confusing "Token" button in the topbar will be replaced with a "Logout" button, which clears the session and shows the login modal on click, using a CSRF token for the logout request. Error messages within the authorization modal will provide specific feedback to the user on setup or login failures.
+
+No credentials will be stored in client-side storage or the URL.  The use of cookie-based session authentication means no manual token management is required in the front-end code, fulfilling the original design goal.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/tests/test_auth.py → b/tools/kanban-dashboard/tests/test_auth.py
+@@ -0,0 +1,429 @@
++import http.client
++import json
++import os
++import shutil
++import sqlite3
++import sys
++import tempfile
++import threading
++import time
++import unittest
++from urllib.error import HTTPError
++from urllib.request import Request, urlopen
++
++sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
++
++from auth import (
++    AuthStore,
++    SessionManager,
++    LoginRateLimiter,
++    SetupAlreadyCompletedError,
++    CorruptStoreError,
++    SCRYPT_PARAMS,
++)
++from server import create_server
++from db import ALLOWED_BOARDS
++
++
++class TestAuthModuleUnit(unittest.TestCase):
++    def setUp(self):
++        self.temp_dir = tempfile.mkdtemp()
++        self.store_path = os.path.join(self.temp_dir, "auth_store.json")
++        self.auth_store = AuthStore(self.store_path)
++
++    def tearDown(self):
++        shutil.rmtree(self.temp_dir)
++
++    def test_store_initially_unconfigured(self):
++        self.assertFalse(self.auth_store.is_configured())
++
++    def test_setup_password_creates_secure_store_and_never_stores_plaintext(self):
++        password = "super-secret-password-123"
++        self.auth_store.setup_password(password)
++        self.assertTrue(self.auth_store.is_configured())
++
++        # Inspect stored file contents
++        with open(self.store_path, "r", encoding="utf-8") as f:
++            raw_content = f.read()
++            data = json.loads(raw_content)
++
++        # Plaintext password must NEVER exist in file
++        self.assertNotIn(password, raw_content)
++        self.assertEqual(data.get("version"), 1)
++        self.assertEqual(data.get("kdf"), "scrypt")
++        self.assertIn("salt", data)
++        self.assertIn("hash", data)
++        self.assertEqual(data.get("params"), SCRYPT_PARAMS)
++
++        # Verify file permissions (0600 on POSIX)
++        if os.name == "posix":
++            mode = os.stat(self.store_path).st_mode & 0o777
++            self.assertEqual(mode, 0o600)
++
++    def test_setup_cannot_be_called_twice(self):
++        self.auth_store.setup_password("password-one-123")
++        with self.assertRaises(SetupAlreadyCompletedError):
++            self.auth_store.setup_password("password-two-456")
++
++    def test_setup_password_concurrency_race_safety(self):
++        # Two threads attempting setup simultaneously on fresh store
++        results = []
++
++        def attempt_setup(pwd):
++            try:
++                self.auth_store.setup_password(pwd)
++                results.append("success")
++            except SetupAlreadyCompletedError:
++                results.append("already_completed")
++            except Exception as e:
+… omitted 351 diff line(s) across 1 additional file(s)/section(s)
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/tests/test_auth.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/tests/test_auth.py
+@@ -234,9 +234,9 @@
+         self,
+         method: str,
+         path: str,
+-        body_dict: dict = None,
+-        headers: dict = None,
+-        cookie: str = None,
++        body_dict: dict = None, # type: ignore
++        headers: dict = None, # type: ignore
++        cookie: str = None, # type: ignore
+     ):
+         conn = http.client.HTTPConnection("127.0.0.1", self.port)
+         req_headers = headers.copy() if headers else {}
+The error indicates a missing module, `auth`. The next step is to create the file `tools/kanban-dashboard/auth.py` and define its contents. It requires setting up the Scrypt parameters for password hashing, including the parameters for the standard library `hashlib.scrypt` function, specifically: n, r, p, maxmem, and dklen.
+
+
+Now considering the `AuthStore` class design, the goal is to manage password storage securely. First, define custom exception classes for setup errors and corruption. Then implement methods for initialization, checking configuration, and password setup. Atomic file writes are essential for data integrity, so use an exclusive creation flag. Password validation, salt generation, and scrypt hashing must also be incorporated, storing the version, KDF parameters, salt, hash, and creation timestamp.
+
+
+Focusing on the `AuthStore` implementation, the `_setup_store` method should use atomic writes to prevent data corruption during updates and ensure secure file permissions using `os.chmod` if the operating system supports it. The `verify_password` method will first check if the store is initialized, then handle potential `CorruptStoreError` exceptions when reading and parsing the stored data. Furthermore, it incorporates permission checks and secure comparison using `hmac.compare_digest` to mitigate timing attacks.
+
+Next, the `SessionManager` class requires session data structure (`session_id`, `csrf_token`, creation/expiration timestamps) and a dictionary to track active sessions, protected by a lock for thread safety. Methods for session creation (generating tokens) and validation (checking for expiration and existence) with rotation are also required. Session rotation will generate a new session and invalidate old ones, to be thread safe with a lock.
+
+
+The error indicates a missing module, `auth`. The next step is to create the file `tools/kanban-dashboard/auth.py` and define its contents. It requires setting up the Scrypt parameters for password hashing, including the parameters for the standard library `hashlib.scrypt` function, specifically: n, r, p, maxmem, and dklen.
+
+
+Now considering the `AuthStore` class design, the goal is to manage password storage securely. First, define custom exception classes for setup errors and corruption. Then implement methods for initialization, checking configuration, and password setup. Atomic file writes are essential for data integrity, so use an exclusive creation flag. Password validation, salt generation, and scrypt hashing must also be incorporated, storing the version, KDF parameters, salt, hash, and creation timestamp.
+
+
+Focusing on the `AuthStore` implementation, the `_setup_store` method should use atomic writes to prevent data corruption during updates and ensure secure file permissions using `os.chmod` if the operating system supports it. The `verify_password` method will first check if the store is initialized, then handle potential `CorruptStoreError` exceptions when reading and parsing the stored data. Furthermore, it incorporates permission checks and secure comparison using `hmac.compare_digest` to mitigate timing attacks.
+
+Next, the `SessionManager` class requires session data structure (`session_id`, `csrf_token`, creation/expiration timestamps) and a dictionary to track active sessions, protected by a lock for thread safety. Methods for session creation (generating tokens) and validation (checking for expiration and existence) with rotation are also required. Session rotation will generate a new session and invalidate old ones, to be thread safe with a lock.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/auth.py → b/tools/kanban-dashboard/auth.py
+@@ -0,0 +1,295 @@
++import hashlib
++import hmac
++import json
++import os
++import secrets
++import stat
++import threading
++import time
++from typing import Dict, NamedTuple, Optional, Tuple
++from urllib.parse import urlparse
++
++SCRYPT_PARAMS = {
++    "n": 16384,
++    "r": 8,
++    "p": 1,
++    "maxmem": 33554432,
++    "dklen": 32,
++}
++
++SESSION_COOKIE_NAME = "kanban_session"
++DEFAULT_SESSION_TTL = 43200  # 12 hours
++
++
++class SetupAlreadyCompletedError(Exception):
++    """Raised when setup is attempted on an already-configured password store."""
++    pass
++
++
++class CorruptStoreError(Exception):
++    """Raised when the password store is corrupted, unparseable, or invalid."""
++    pass
++
++
++class SessionData(NamedTuple):
++    session_id: str
++    csrf_token: str
++    created_at: float
++    expires_at: float
++
++
++class AuthStore:
++    def __init__(self, store_path: Optional[str] = None):
++        if store_path:
++            self.store_path = os.path.abspath(store_path)
++        else:
++            configured = os.environ.get("KANBAN_AUTH_STORE")
++            if configured:
++                self.store_path = os.path.abspath(configured)
++            else:
++                self.store_path = os.path.expanduser("~/.hermes/kanban_dashboard_auth.json")
++
++    def is_configured(self) -> bool:
++        if not os.path.exists(self.store_path):
++            return False
++        # If file exists, ensure it is readable and not corrupt
++        self._read_store()
++        return True
++
++    def _read_store(self) -> dict:
++        if not os.path.exists(self.store_path):
++            raise FileNotFoundError("Auth store file not found")
++        try:
++            with open(self.store_path, "r", encoding="utf-8") as f:
++                content = f.read()
++            data = json.loads(content)
++        except Exception as e:
++            raise CorruptStoreError(f"Auth store is corrupted or unparseable: {e}") from e
++
++        if not isinstance(data, dict):
++            raise CorruptStoreError("Auth store data root is not a dictionary")
++
++        required_keys = {"version", "kdf", "params", "salt", "hash"}
++        if not required_keys.issubset(data.keys()):
++            raise CorruptStoreError("Auth store missing required cryptographic keys")
++
++        if data.get("kdf") != "scrypt":
++            raise CorruptStoreError(f"Unsupported KDF: {data.get('kdf')}")
++
+… omitted 217 diff line(s) across 1 additional file(s)/section(s)
+The integration test failure confirms an expected error, indicating the need to update `server.py`. The `create_server` function requires modification to accept a new argument. The focus shifts to defining the necessary parameters to be accepted within `create_server`.
+
+
+The `create_server` function requires parameters for authentication: a token, and a path for an authentication store. These parameters are essential for securing the Kanban server. The HTTP handler authenticates requests based on session cookies or a bearer token, and I must ensure that the newly added authentication parameters are correctly passed.
+
+
+Unauthorized requests are handled by checking for an authentication store configuration or an authentication token; an absence of both results in a setup required response. Unauthenticated routes serve static content and an authentication status endpoint. A CSRF token is provided based on the session state.
+
+A new pre-authentication session is established on the `GET /api/auth/status` endpoint if a session does not already exist, and the response includes a CSRF token. The `session_manager` can create this new session and the `kanban_session` cookie can be set. This ensures a CSRF token is available even before authentication.
+
+
+The authentication flow involves validating the session using a cookie and CSRF token, rotating the session on successful setup or login, and returning a new token.  The origin and host headers will be validated, followed by parsing the request body and validating the provided password. A CSRF token check is critical for preventing unauthorized requests.
+
+
+The password setup routine must handle existing configurations and data corruption, responding with appropriate HTTP status codes. Successful setup triggers session rotation and returns a success indication alongside a new CSRF token in a cookie.
+
+The login flow requires origin validation, rate limiting to prevent brute-force attacks, and CSRF token verification. A missing configuration necessitates a setup request; an invalid password triggers a rate-limit penalty, a failed authentication attempt, and a specific response.
+
+Successful authentication prompts session rotation, marks the session as authenticated, and issues a new session cookie along with a new CSRF token.
+
+
+Logout requests require origin validation, an active session, and a valid CSRF token, followed by session destruction and a success response with a clearing cookie.  Other routes, if unauthenticated, return a 401; if authenticated, return a 405.  This behavior aligns with existing tests.
+
+Method handling for unsupported methods confirms they are correctly gated.  The `SessionData` will include an `authenticated` flag; sessions are created as unauthenticated initially, updated on successful setup or login, and checked during authentication. This design ensures only authenticated sessions can access protected data.
+
+
+The `Secure` flag on cookies requires review, checking for HTTPS, configuration flags, and testing environments that might not need it. The standard library's cookie parsing using `http.cookies.SimpleCookie` is being examined to see how it extracts and validates cookies. The `auth.py` file requires updating to include an `authenticated` flag in the `SessionData` structure, alongside modification to the `SessionManager` class to reflect this change in the session creation function.
+
+
+The integration test failure confirms an expected error, indicating the need to update `server.py`. The `create_server` function requires modification to accept a new argument. The focus shifts to defining the necessary parameters to be accepted within `create_server`.
+
+
+The `create_server` function requires parameters for authentication: a token, and a path for an authentication store. These parameters are essential for securing the Kanban server. The HTTP handler authenticates requests based on session cookies or a bearer token, and I must ensure that the newly added authentication parameters are correctly passed.
+
+
+Unauthorized requests are handled by checking for an authentication store configuration or an authentication token; an absence of both results in a setup required response. Unauthenticated routes serve static content and an authentication status endpoint. A CSRF token is provided based on the session state.
+
+A new pre-authentication session is established on the `GET /api/auth/status` endpoint if a session does not already exist, and the response includes a CSRF token. The `session_manager` can create this new session and the `kanban_session` cookie can be set. This ensures a CSRF token is available even before authentication.
+
+
+The authentication flow involves validating the session using a cookie and CSRF token, rotating the session on successful setup or login, and returning a new token.  The origin and host headers will be validated, followed by parsing the request body and validating the provided password. A CSRF token check is critical for preventing unauthorized requests.
+
+
+The password setup routine must handle existing configurations and data corruption, responding with appropriate HTTP status codes. Successful setup triggers session rotation and returns a success indication alongside a new CSRF token in a cookie.
+
+The login flow requires origin validation, rate limiting to prevent brute-force attacks, and CSRF token verification. A missing configuration necessitates a setup request; an invalid password triggers a rate-limit penalty, a failed authentication attempt, and a specific response.
+
+Successful authentication prompts session rotation, marks the session as authenticated, and issues a new session cookie along with a new CSRF token.
+
+
+Logout requests require origin validation, an active session, and a valid CSRF token, followed by session destruction and a success response with a clearing cookie.  Other routes, if unauthenticated, return a 401; if authenticated, return a 405.  This behavior aligns with existing tests.
+
+Method handling for unsupported methods confirms they are correctly gated.  The `SessionData` will include an `authenticated` flag; sessions are created as unauthenticated initially, updated on successful setup or login, and checked during authentication. This design ensures only authenticated sessions can access protected data.
+
+
+The `Secure` flag on cookies requires review, checking for HTTPS, configuration flags, and testing environments that might not need it. The standard library's cookie parsing using `http.cookies.SimpleCookie` is being examined to see how it extracts and validates cookies. The `auth.py` file requires updating to include an `authenticated` flag in the `SessionData` structure, alongside modification to the `SessionManager` class to reflect this change in the session creation function.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/auth.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/auth.py
+@@ -36,6 +36,7 @@
+     csrf_token: str
+     created_at: float
+     expires_at: float
++    authenticated: bool = False
+ 
+ 
+ class AuthStore:
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/auth.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/auth.py
+@@ -175,7 +175,7 @@
+         self._sessions: Dict[str, SessionData] = {}
+         self._lock = threading.Lock()
+ 
+-    def create_session(self) -> SessionData:
++    def create_session(self, authenticated: bool = False) -> SessionData:
+         now = time.time()
+         session_id = secrets.token_urlsafe(32)
+         csrf_token = secrets.token_urlsafe(32)
+@@ -184,6 +184,7 @@
+             csrf_token=csrf_token,
+             created_at=now,
+             expires_at=now + self.ttl_seconds,
++            authenticated=authenticated,
+         )
+         with self._lock:
+             self._sessions[session_id] = session
+@@ -202,11 +203,11 @@
+                 return None
+             return session
+ 
+-    def rotate_session(self, old_session_id: Optional[str]) -> SessionData:
++    def rotate_session(self, old_session_id: Optional[str], authenticated: bool = False) -> SessionData:
+         with self._lock:
+             if old_session_id and old_session_id in self._sessions:
+                 del self._sessions[old_session_id]
+-        return self.create_session()
++        return self.create_session(authenticated=authenticated)
+ 
+     def destroy_session(self, session_id: Optional[str]) -> None:
+         if not session_id:
+KanbanServer needs to inherit from HTTPServer. It appears it requires an authentication token, an authentication store, a session manager, and a rate limiter. The constructor should accept the server address, a request handler, an optional authentication token, and an optional path to the authentication store.
+
+
+The server creation function enforces loopback binding and resolves the authentication token from either the provided argument or an environment variable. The HTTP handler's authentication process prioritizes loopback client verification, followed by session cookie validation, and lastly Bearer token authentication. I need to understand the implications if those checks fail.
+
+
+The authentication process has multiple layers, starting with a loopback check, then session validation via a cookie, and lastly Bearer token authentication. If a Bearer token is present, it will be validated against an expected token using a secure comparison. If authentication fails, the server may raise an unauthorized response or an internal server error.
+
+
+When a request is received, a session is created if one doesn't already exist and a cookie is set. It then checks if the authentication store is configured and returns setup status, authentication status, and CSRF token. The API routes are handled only if they start with "/api/" and undergo an authentication precheck. Unmatched routes also check the authentication precheck, returning 401 if unauthorized and 404 if authorized.
+The `do_POST` method first parses the URL, failing closed for non-loopback clients. It is then checking for authentication endpoints.
+
+
+POST requests to API routes that aren't authentication endpoints enforce authentication, returning 401 for unauthenticated and 405 for authenticated requests. The `_handle_auth_post` method handles authentication-related POST requests. The method first validates the origin, followed by a CSRF token check. A missing, invalid, or mismatched CSRF token, or missing session cookie, will likely lead to an error condition.
+
+
+Analysis suggests CSRF token behavior varies by endpoint.  `GET /api/auth/status` retrieves a CSRF token.  `POST /api/auth/login` checks the `Origin` header.  `POST /api/auth/logout` requires a valid session and, if present, CSRF verification. Origin validation appears to prevent CSRF attacks on setup and login.  Payload size validation also exists on each request.
+
+
+Password setup requires matching password and confirmation, with a minimum length check. Setup failure throws specific errors for password mismatches, short passwords, already-configured setups, and store corruption. Success rotates/creates an authenticated session and sets a session cookie.
+
+Login attempts are rate-limited per IP address. Login validation checks the provided password against stored credentials. Rate limiting prevents brute-force attempts.
+
+
+Login authentication first checks if the setup is complete, returning an error if not. Password verification is attempted next, catching store corruption errors. Invalid passwords trigger rate limiting and an unauthorized response.  Successful login generates a new session, rotates the session manager, and sets a session cookie containing a CSRF token.
+
+Logout destroys the user's session and issues a clear cookie. The security check for HTTPS is based on environment variable or the "X-Forwarded-Proto" header.
+
+
+KanbanServer needs to inherit from HTTPServer. It appears it requires an authentication token, an authentication store, a session manager, and a rate limiter. The constructor should accept the server address, a request handler, an optional authentication token, and an optional path to the authentication store.
+
+
+The server creation function enforces loopback binding and resolves the authentication token from either the provided argument or an environment variable. The HTTP handler's authentication process prioritizes loopback client verification, followed by session cookie validation, and lastly Bearer token authentication. I need to understand the implications if those checks fail.
+
+
+The authentication process has multiple layers, starting with a loopback check, then session validation via a cookie, and lastly Bearer token authentication. If a Bearer token is present, it will be validated against an expected token using a secure comparison. If authentication fails, the server may raise an unauthorized response or an internal server error.
+
+
+When a request is received, a session is created if one doesn't already exist and a cookie is set. It then checks if the authentication store is configured and returns setup status, authentication status, and CSRF token. The API routes are handled only if they start with "/api/" and undergo an authentication precheck. Unmatched routes also check the authentication precheck, returning 401 if unauthorized and 404 if authorized.
+The `do_POST` method first parses the URL, failing closed for non-loopback clients. It is then checking for authentication endpoints.
+
+
+POST requests to API routes that aren't authentication endpoints enforce authentication, returning 401 for unauthenticated and 405 for authenticated requests. The `_handle_auth_post` method handles authentication-related POST requests. The method first validates the origin, followed by a CSRF token check. A missing, invalid, or mismatched CSRF token, or missing session cookie, will likely lead to an error condition.
+
+
+Analysis suggests CSRF token behavior varies by endpoint.  `GET /api/auth/status` retrieves a CSRF token.  `POST /api/auth/login` checks the `Origin` header.  `POST /api/auth/logout` requires a valid session and, if present, CSRF verification. Origin validation appears to prevent CSRF attacks on setup and login.  Payload size validation also exists on each request.
+
+
+Password setup requires matching password and confirmation, with a minimum length check. Setup failure throws specific errors for password mismatches, short passwords, already-configured setups, and store corruption. Success rotates/creates an authenticated session and sets a session cookie.
+
+Login attempts are rate-limited per IP address. Login validation checks the provided password against stored credentials. Rate limiting prevents brute-force attempts.
+
+
+Login authentication first checks if the setup is complete, returning an error if not. Password verification is attempted next, catching store corruption errors. Invalid passwords trigger rate limiting and an unauthorized response.  Successful login generates a new session, rotates the session manager, and sets a session cookie containing a CSRF token.
+
+Logout destroys the user's session and issues a clear cookie. The security check for HTTPS is based on environment variable or the "X-Forwarded-Proto" header.
+
+
+`KanbanHTTPHandler` has a `server` property, which is an instance of `HTTPServer`, specifically `KanbanServer`. `KanbanServer` inherits from `HTTPServer` and includes properties like `auth_token`, `auth_store`, `session_manager`, and `rate_limiter`. This inheritance structure and these properties suggest how the HTTP handler interacts with server-level authentication and session management.
+
+
+The `_is_secure` method determines if the connection is secure based on an environment variable or the `X-Forwarded-Proto` header.  `_get_cookie_val` retrieves the session ID from the `Cookie` header, using the `http.cookies` module to parse it.  `_get_active_session` then attempts to validate this session ID via the server's session manager, returning session data if the ID is valid.
+
+
+Authentication begins with a loopback client check. If not loopback, access is immediately denied.  Next, I'll attempt to validate an active session cookie. If no active session exists, I'll check for a bearer token.  If the bearer token is present but invalid, or if it's present when no token is expected, access is unauthorized.
+
+Finally, if no token or session exists, I'll verify if an authentication store is configured, failing with unauthorized access if not.  A corrupted authentication store results in an internal server error.
+
+
+The code checks for an unconfigured authentication store and returns an "unauthorized" error message. The existing tests in the test file appear to cover the various authentication error scenarios, including the "unconfigured" state. I will now examine how the handler processes different HTTP methods to identify potential issues with the GET method.
+
+
+The routing logic differentiates between static file access, authentication status checks, and protected API endpoints, with a default 404 for unmatched routes.  Static files bypass authentication. API routes trigger a pre-check before handing off further.
+
+The `_handle_auth_status` method's implementation requires closer review to assess its role in managing and reporting authentication state, but its current implementation is not visible here.
+
+
+The `do_POST` method is defined, focusing on handling POST requests. It first checks for loopback client access and denies non-loopback clients. Then, it routes requests to authentication-related paths (`/api/auth/setup`, `/api/auth/login`, `/api/auth/logout`) to a dedicated handler. Other paths are sent to an authentication pre-check function.
+
+
+The `do_POST` method handles POST requests and includes origin verification, session and CSRF token checks, and request body parsing. Invalid origins result in a forbidden error. Parsing errors in content length or JSON bodies trigger bad request responses. CSRF token validation is performed with each POST request.
+
+
+The `/api/auth/setup` POST handler requires a valid CSRF token if a session exists. It validates password format, ensuring both fields are strings and match each other, while also confirming minimum password length.  Password setup calls the authentication store to save a new password. Any store errors trigger appropriate error responses. Setup also involves session rotation.
+
+
+The `/api/auth/login` path is handled, implementing rate limiting on login attempts.  A valid CSRF token is required if a session exists. Password format validation is performed to ensure the password is a string.
+
+Authentication store configuration is checked before password verification; returning a bad request if no admin password has been set. The `verify_password` function will be used on the provided password.
+
+
+The `/api/auth/login` handler performs password verification against the authentication store, handling potential store errors gracefully. On successful login, rate limiting is applied, and a new session is created, rotating the existing session if one exists. A session cookie containing the new session ID and a CSRF token are then set.
+
+The `/api/auth/logout` handler invalidates the current session via the session manager.  It also performs a CSRF check. A "clear" cookie is set to log the user out.
+
+
+`KanbanHTTPHandler` has a `server` property, which is an instance of `HTTPServer`, specifically `KanbanServer`. `KanbanServer` inherits from `HTTPServer` and includes properties like `auth_token`, `auth_store`, `session_manager`, and `rate_limiter`. This inheritance structure and these properties suggest how the HTTP handler interacts with server-level authentication and session management.
+
+
+The `_is_secure` method determines if the connection is secure based on an environment variable or the `X-Forwarded-Proto` header.  `_get_cookie_val` retrieves the session ID from the `Cookie` header, using the `http.cookies` module to parse it.  `_get_active_session` then attempts to validate this session ID via the server's session manager, returning session data if the ID is valid.
+
+
+Authentication begins with a loopback client check. If not loopback, access is immediately denied.  Next, I'll attempt to validate an active session cookie. If no active session exists, I'll check for a bearer token.  If the bearer token is present but invalid, or if it's present when no token is expected, access is unauthorized.
+
+Finally, if no token or session exists, I'll verify if an authentication store is configured, failing with unauthorized access if not.  A corrupted authentication store results in an internal server error.
+
+
+The code checks for an unconfigured authentication store and returns an "unauthorized" error message. The existing tests in the test file appear to cover the various authentication error scenarios, including the "unconfigured" state. I will now examine how the handler processes different HTTP methods to identify potential issues with the GET method.
+
+
+The routing logic differentiates between static file access, authentication status checks, and protected API endpoints, with a default 404 for unmatched routes.  Static files bypass authentication. API routes trigger a pre-check before handing off further.
+
+The `_handle_auth_status` method's implementation requires closer review to assess its role in managing and reporting authentication state, but its current implementation is not visible here.
+
+
+The `do_POST` method is defined, focusing on handling POST requests. It first checks for loopback client access and denies non-loopback clients. Then, it routes requests to authentication-related paths (`/api/auth/setup`, `/api/auth/login`, `/api/auth/logout`) to a dedicated handler. Other paths are sent to an authentication pre-check function.
+
+
+The `do_POST` method handles POST requests and includes origin verification, session and CSRF token checks, and request body parsing. Invalid origins result in a forbidden error. Parsing errors in content length or JSON bodies trigger bad request responses. CSRF token validation is performed with each POST request.
+
+
+The `/api/auth/setup` POST handler requires a valid CSRF token if a session exists. It validates password format, ensuring both fields are strings and match each other, while also confirming minimum password length.  Password setup calls the authentication store to save a new password. Any store errors trigger appropriate error responses. Setup also involves session rotation.
+
+
+The `/api/auth/login` path is handled, implementing rate limiting on login attempts.  A valid CSRF token is required if a session exists. Password format validation is performed to ensure the password is a string.
+
+Authentication store configuration is checked before password verification; returning a bad request if no admin password has been set. The `verify_password` function will be used on the provided password.
+
+
+The `/api/auth/login` handler performs password verification against the authentication store, handling potential store errors gracefully. On successful login, rate limiting is applied, and a new session is created, rotating the existing session if one exists. A session cookie containing the new session ID and a CSRF token are then set.
+
+The `/api/auth/logout` handler invalidates the current session via the session manager.  It also performs a CSRF check. A "clear" cookie is set to log the user out.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/server.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/server.py
+@@ -8,6 +8,18 @@
+ from typing import Optional, Tuple
+ from urllib.parse import parse_qs, urlparse
+ 
++from auth import (
++    AuthStore,
++    SessionManager,
++    SessionData,
++    LoginRateLimiter,
++    SetupAlreadyCompletedError,
++    CorruptStoreError,
++    make_session_cookie,
++    make_clear_cookie,
++    validate_origin,
++    SESSION_COOKIE_NAME,
++)
+ from db import (
+     ALLOWED_BOARDS,
+     get_board_db_path,
+@@ -33,15 +45,22 @@
+ 
+ class KanbanServer(HTTPServer):
+     auth_token: Optional[str] = None
++    auth_store: AuthStore
++    session_manager: SessionManager
++    rate_limiter: LoginRateLimiter
+ 
+     def __init__(
+         self,
+         server_address: Tuple[str, int],
+         RequestHandlerClass,
+         auth_token: Optional[str] = None,
++        auth_store_path: Optional[str] = None,
+     ):
+         super().__init__(server_address, RequestHandlerClass)
+         self.auth_token = auth_token
++        self.auth_store = AuthStore(auth_store_path)
++        self.session_manager = SessionManager()
++        self.rate_limiter = LoginRateLimiter()
+ 
+ 
+ class KanbanHTTPHandler(BaseHTTPRequestHandler):
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/server.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/server.py
+@@ -144,6 +144,33 @@
+         client_ip = self.client_address[0]
+         return client_ip in ("127.0.0.1", "::1", "localhost")
+ 
++    def _is_secure(self) -> bool:
++        if os.environ.get("KANBAN_COOKIE_SECURE") == "1":
++            return True
++        proto = self.headers.get("X-Forwarded-Proto", "").strip().lower()
++        return proto == "https"
++
++    def _get_cookie_val(self, cookie_name: str = SESSION_COOKIE_NAME) -> Optional[str]:
++        raw_cookie = self.headers.get("Cookie", "")
++        if not raw_cookie:
++            return None
++        try:
++            from http.cookies import SimpleCookie
++            cookie = SimpleCookie()
++            cookie.load(raw_cookie)
++            morsel = cookie.get(cookie_name)
++            if morsel:
++                return morsel.value
++        except Exception:
++            pass
++        return None
++
++    def _get_active_session(self) -> Optional[SessionData]:
++        session_id = self._get_cookie_val()
++        if not session_id:
++            return None
++        return self.server.session_manager.validate_session(session_id)
++
+     def _extract_auth_token(self) -> Optional[str]:
+         # Strict Bearer token extraction: Authorization: Bearer ***
+         # No query string, no cookies, no custom headers accepted
+@@ -154,33 +181,49 @@
+ 
+     def _check_auth(self, query_params: dict) -> Tuple[bool, int, str]:
+         """
+-        Enforce local gate and constant-time Bearer token authentication.
++        Enforce local gate, active session cookie, or constant-time Bearer token authentication.
+         Fails closed on unconfigured or non-loopback clients.
+         """
+         # 1. Fail-closed if client is not loopback
+         if not self._is_loopback_client():
+             return False, HTTPStatus.FORBIDDEN, "Forbidden: Non-loopback client access denied"
+ 
++        # 2. Check active authenticated session cookie
++        session = self._get_active_session()
++        if session and session.authenticated:
++            return True, HTTPStatus.OK, ""
++
++        # 3. Check Bearer token if present
+         expected_token = getattr(self.server, "auth_token", None) or os.environ.get("KANBAN_AUTH_TOKEN")
+-
+-        # 2. Fail-closed when no token is configured
+-        if not expected_token:
++        bearer_token = self._extract_auth_token()
++
++        if bearer_token and expected_token:
++            if hmac.compare_digest(bearer_token, expected_token):
++                return True, HTTPStatus.OK, ""
++            return False, HTTPStatus.UNAUTHORIZED, "Unauthorized: Invalid authentication token"
++
++        if bearer_token and not expected_token:
++            return False, HTTPStatus.UNAUTHORIZED, "Unauthorized: Invalid authentication token"
++
++        # 4. Check if auth gate is configured (either password store or token)
++        is_store_configured = False
++        try:
++            is_store_configured = self.server.auth_store.is_configured()
++        except CorruptStoreError:
++            return False, HTTPStatus.INTERNAL_SERVER_ERROR, "Internal server error: Corrupt auth store"
++
++        if not expected_token and not is_store_configured:
+             return (
+                 False,
+                 HTTPStatus.UNAUTHORIZED,
+-                "Unauthorized: Authentication gate is unconfigured. Set KANBAN_AUTH_TOKEN.",
++                "Unauthorized: Authentication gate is unconfigured. Set KANBAN_AUTH_TOKEN or complete first-run setup.",
+… omitted 224 diff line(s) across 1 additional file(s)/section(s)
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/server.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/server.py
+@@ -64,6 +64,7 @@
+ 
+ 
+ class KanbanHTTPHandler(BaseHTTPRequestHandler):
++    server: KanbanServer
+     protocol_version = "HTTP/1.1"
+     default_request_version = "HTTP/1.1"
+     server_version = "HermesKanbanServer/1.2"
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/server.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/server.py
+@@ -64,7 +64,6 @@
+ 
+ 
+ class KanbanHTTPHandler(BaseHTTPRequestHandler):
+-    server: KanbanServer
+     protocol_version = "HTTP/1.1"
+     default_request_version = "HTTP/1.1"
+     server_version = "HermesKanbanServer/1.2"
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/server.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/server.py
+@@ -585,6 +585,7 @@
+     host: str = "127.0.0.1",
+     port: int = 9200,
+     auth_token: Optional[str] = None,
++    auth_store_path: Optional[str] = None,
+ ) -> KanbanServer:
+     # Fail-closed: Strictly refuse binding to any non-loopback host
+     if host not in LOOPBACK_HOSTS:
+@@ -599,6 +600,7 @@
+         (host, port),
+         KanbanHTTPHandler,
+         auth_token=resolved_token,
++        auth_store_path=auth_store_path,
+     )
+ 
+ 
+The assertion fails because the error message contains "already been completed" while the code expects "already completed". The difference lies in the word "been." A code search found the corresponding message in the server-side code. Modifying the server message to match the assertion should resolve the failure.
+
+
+The assertion fails because the error message contains "already been completed" while the code expects "already completed". The difference lies in the word "been." A code search found the corresponding message in the server-side code. Modifying the server message to match the assertion should resolve the failure.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/server.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/server.py
+@@ -331,7 +331,7 @@
+             except SetupAlreadyCompletedError:
+                 return self._send_error_json(
+                     HTTPStatus.CONFLICT,
+-                    "Setup has already been completed. Password setup is permanently disabled.",
++                    "Setup already completed. Password setup is permanently disabled.",
+                 )
+             except CorruptStoreError as e:
+                 return self._send_error_json(HTTPStatus.INTERNAL_SERVER_ERROR, f"Error: {e}")
+The `BrokenPipeError` in the error handling function suggests a problem with the connection closing prematurely during error response transmission. This likely occurs when the server attempts to send an error message after the client has already closed the connection. Inspecting the error handling logic, specifically where the server transmits error messages, is the next step to confirm this.
+
+
+The `BrokenPipeError` in the error handling function suggests a problem with the connection closing prematurely during error response transmission. This likely occurs when the server attempts to send an error message after the client has already closed the connection. Inspecting the error handling logic, specifically where the server transmits error messages, is the next step to confirm this.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/server.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/server.py
+@@ -109,11 +109,11 @@
+         # Explicitly no permissive CORS headers
+         self.end_headers()
+         if getattr(self, "command", None) != "HEAD":
+-            self.wfile.write(body)
+-        try:
+-            self.wfile.flush()
+-        except (BrokenPipeError, ConnectionResetError):
+-            pass
++            try:
++                self.wfile.write(body)
++                self.wfile.flush()
++            except (BrokenPipeError, ConnectionResetError):
++                pass
+ 
+     def _send_error_json(self, status_code: int, message: str, extra_headers: Optional[dict] = None):
+         self._send_json(status_code, {"error": message}, extra_headers=extra_headers)
+Reviewing the task description, the focus shifts to comprehensive authentication testing, including scenarios beyond basic login. Examined existing tests within the `test_auth.py` file to identify potential gaps related to setup, password handling, session management, cookie security, CSRF protection, brute-force prevention, API access control, data corruption, and concurrency. Determine if the existing test suite adequately covers these areas, or if additional tests are needed to ensure robust and secure authentication.
+
+
+Reviewing the task description, the focus shifts to comprehensive authentication testing, including scenarios beyond basic login. Examined existing tests within the `test_auth.py` file to identify potential gaps related to setup, password handling, session management, cookie security, CSRF protection, brute-force prevention, API access control, data corruption, and concurrency. Determine if the existing test suite adequately covers these areas, or if additional tests are needed to ensure robust and secure authentication.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/tests/test_auth.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/tests/test_auth.py
+@@ -424,6 +424,100 @@
+         status, _, body = self._request_raw("GET", "/api/boards", cookie=cookie_val)
+         self.assertEqual(status, 401)
+ 
++    def test_09_login_rate_limiting_enforced_by_server(self):
++        # Set max_failures threshold on server rate_limiter
++        self.server.rate_limiter.max_failures = 4
++        self.server.rate_limiter.lockout_seconds = 2
++
++        # 4 failed attempts
++        for _ in range(4):
++            status, _, _ = self._request_raw(
++                "POST",
++                "/api/auth/login",
++                body_dict={"password": "bad-attempt-pwd"},
++                headers={"Origin": f"http://127.0.0.1:{self.port}"},
++            )
++            self.assertEqual(status, 401)
++
++        # 5th attempt must be 429 Too Many Requests
++        status, _, body = self._request_raw(
++            "POST",
++            "/api/auth/login",
++            body_dict={"password": "bad-attempt-pwd"},
++            headers={"Origin": f"http://127.0.0.1:{self.port}"},
++        )
++        self.assertEqual(status, 429)
++        data = json.loads(body.decode("utf-8"))
++        self.assertIn("too many", data.get("error", "").lower())
++
++        # Reset rate limiter for other tests
++        self.server.rate_limiter.record_success("127.0.0.1")
++
++    def test_10_password_never_echoed_in_responses_or_headers(self):
++        sent_pwd = "canary-password-super-unique-987"
++        status, headers, body = self._request_raw(
++            "POST",
++            "/api/auth/login",
++            body_dict={"password": sent_pwd},
++            headers={"Origin": f"http://127.0.0.1:{self.port}"},
++        )
++        self.assertEqual(status, 401)
++        self.assertNotIn(sent_pwd.encode("utf-8"), body)
++        for h_k, h_v in headers.items():
++            self.assertNotIn(sent_pwd, h_k)
++            self.assertNotIn(sent_pwd, h_v)
++
++    def test_11_cookie_secure_flag_behavior(self):
++        # Plain HTTP request: no Secure flag
++        status, headers, _ = self._request_raw(
++            "POST",
++            "/api/auth/login",
++            body_dict={"password": "admin-strong-password-99"},
++            headers={"Origin": f"http://127.0.0.1:{self.port}"},
++        )
++        set_cookie = headers.get("Set-Cookie") or headers.get("set-cookie")
++        self.assertNotIn("; Secure", set_cookie)
++
++        # HTTPS forwarded request: Secure flag present
++        status, headers, _ = self._request_raw(
++            "POST",
++            "/api/auth/login",
++            body_dict={"password": "admin-strong-password-99"},
++            headers={
++                "Origin": f"http://127.0.0.1:{self.port}",
++                "X-Forwarded-Proto": "https",
++            },
++        )
++        set_cookie = headers.get("Set-Cookie") or headers.get("set-cookie")
++        self.assertIn("; Secure", set_cookie)
++
++    def test_12_corrupt_store_fails_closed_on_server(self):
++        # Corrupt the store file
++        with open(self.store_path, "w", encoding="utf-8") as f:
++            f.write("{corrupt-content")
++
++        # GET /api/auth/status fails closed (500)
++        status, _, body = self._request_raw("GET", "/api/auth/status")
++        self.assertEqual(status, 500)
+… omitted 22 diff line(s) across 1 additional file(s)/section(s)
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/tests/test_auth.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/tests/test_auth.py
+@@ -475,7 +475,7 @@
+             body_dict={"password": "admin-strong-password-99"},
+             headers={"Origin": f"http://127.0.0.1:{self.port}"},
+         )
+-        set_cookie = headers.get("Set-Cookie") or headers.get("set-cookie")
++        set_cookie = headers.get("Set-Cookie") or headers.get("set-cookie") or ""
+         self.assertNotIn("; Secure", set_cookie)
+ 
+         # HTTPS forwarded request: Secure flag present
+@@ -488,7 +488,7 @@
+                 "X-Forwarded-Proto": "https",
+             },
+         )
+-        set_cookie = headers.get("Set-Cookie") or headers.get("set-cookie")
++        set_cookie = headers.get("Set-Cookie") or headers.get("set-cookie") or ""
+         self.assertIn("; Secure", set_cookie)
+ 
+     def test_12_corrupt_store_fails_closed_on_server(self):
+The test case verifies the presence of "Authorization" and "Bearer" in the JavaScript code. It checks if the frontend sends the expected authorization header, ensuring the application handles token prompts and bearer tokens correctly. This is part of verifying the authentication flow.
+
+
+The existing test case might still pass even with the new password-based login if fallback mechanisms or commented-out bearer token code remain. It's necessary to determine if updating the test case to reflect the new login flow or removing the fallback token support is the correct path. Examining the HTML and JavaScript is crucial for implementing the new first-run password setup and regular password login user experience.
+
+
+Examining the HTML reveals a password input field, indicating a shift from token-based to password-based authentication. The presence of a hidden token input field suggests backward compatibility or a transition phase. Determining the exact authentication flow requires analyzing the JavaScript associated with this form.
+
+
+It seems the "auth-token-input" element might still be used for password entry, or possibly aliased as the password input. The presence of both "auth-password-input" and "auth-token-input" in the HTML complicates this. The "auth-token-input" could be repurposed or remain for legacy support. The modal should have different titles based on whether setup is required or not.
+
+
+The application's authentication flow hinges on an initial status check, determining if a setup is required or if a login modal should be displayed. Upon form submission during setup, password validation occurs before making a request to the setup endpoint. Subsequently, the logout functionality leverages a `POST` request to the logout API with a CSRF token.
+
+
+The test case verifies the presence of "Authorization" and "Bearer" in the JavaScript code. It checks if the frontend sends the expected authorization header, ensuring the application handles token prompts and bearer tokens correctly. This is part of verifying the authentication flow.
+
+
+The existing test case might still pass even with the new password-based login if fallback mechanisms or commented-out bearer token code remain. It's necessary to determine if updating the test case to reflect the new login flow or removing the fallback token support is the correct path. Examining the HTML and JavaScript is crucial for implementing the new first-run password setup and regular password login user experience.
+
+
+Examining the HTML reveals a password input field, indicating a shift from token-based to password-based authentication. The presence of a hidden token input field suggests backward compatibility or a transition phase. Determining the exact authentication flow requires analyzing the JavaScript associated with this form.
+
+
+It seems the "auth-token-input" element might still be used for password entry, or possibly aliased as the password input. The presence of both "auth-password-input" and "auth-token-input" in the HTML complicates this. The "auth-token-input" could be repurposed or remain for legacy support. The modal should have different titles based on whether setup is required or not.
+
+
+The application's authentication flow hinges on an initial status check, determining if a setup is required or if a login modal should be displayed. Upon form submission during setup, password validation occurs before making a request to the setup endpoint. Subsequently, the logout functionality leverages a `POST` request to the logout API with a CSRF token.
+
+
+The application's current bearer token authentication requires replacement with a password-based system for initial setup and subsequent logins. The application will check authentication status upon initialization. A call to a dedicated status endpoint will determine if an initial password setup is required. If a setup is needed, a modal prompts for a new admin password.
+
+
+The frontend authentication flow appears to be managed through modals and API calls. There's a setup phase for initial password creation, followed by a login flow. Logout resets the authentication state, triggering a re-check of the authentication status. API requests utilize CSRF tokens and session cookies for security.
+
+401 responses from the API indicate an authentication issue, prompting a status check to re-evaluate the authentication state. The `test_frontend_dom.py` file should provide useful test cases.
+
+
+The test file explicitly checks for several frontend elements, including the authentication modal, input fields for a token and password, and an error message container. Furthermore, the tests rigorously forbid insecure storage and retrieval methods for sensitive data like tokens. The presence of `Authorization` and `Bearer` assertions suggests that the application is retaining token-based authentication.
+
+
+Examining the modal markup in `static/index.html` reveals expected elements: title, description, and password input, matching the specified DOM assertions. The presence of a submit button and error message container confirms the expected authentication workflow. The absence of `innerHTML` modifications and prohibited storage methods in `app.js`, coupled with the `Authorization` header, reinforces the secure, password-based authentication implementation.
+
+
+The application's current bearer token authentication requires replacement with a password-based system for initial setup and subsequent logins. The application will check authentication status upon initialization. A call to a dedicated status endpoint will determine if an initial password setup is required. If a setup is needed, a modal prompts for a new admin password.
+
+
+The frontend authentication flow appears to be managed through modals and API calls. There's a setup phase for initial password creation, followed by a login flow. Logout resets the authentication state, triggering a re-check of the authentication status. API requests utilize CSRF tokens and session cookies for security.
+
+401 responses from the API indicate an authentication issue, prompting a status check to re-evaluate the authentication state. The `test_frontend_dom.py` file should provide useful test cases.
+
+
+The test file explicitly checks for several frontend elements, including the authentication modal, input fields for a token and password, and an error message container. Furthermore, the tests rigorously forbid insecure storage and retrieval methods for sensitive data like tokens. The presence of `Authorization` and `Bearer` assertions suggests that the application is retaining token-based authentication.
+
+
+Examining the modal markup in `static/index.html` reveals expected elements: title, description, and password input, matching the specified DOM assertions. The presence of a submit button and error message container confirms the expected authentication workflow. The absence of `innerHTML` modifications and prohibited storage methods in `app.js`, coupled with the `Authorization` header, reinforces the secure, password-based authentication implementation.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/static/index.html → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/static/index.html
+@@ -20,7 +20,7 @@
+         </select>
+       </div>
+       <div class="topbar-actions">
+-        <button id="auth-logout-btn" class="btn sm" title="Change or clear access token">Token</button>
++        <button id="auth-logout-btn" class="btn sm" title="Log out of current session">Logout</button>
+         <button id="refresh-btn" class="btn sm" title="Refresh board data">Refresh</button>
+       </div>
+     </header>
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/static/index.html → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/static/index.html
+@@ -63,7 +63,7 @@
+       </div>
+     </div>
+ 
+-    <!-- Authentication Modal (Login Shell) -->
++    <!-- Authentication Modal (Login & Setup Shell) -->
+     <div id="auth-modal" class="modal-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+       <div class="modal-backdrop"></div>
+       <div class="modal-card">
+@@ -72,17 +72,21 @@
+             <span class="mark">◫</span>
+             <span class="brand-text">Hermes Kanban</span>
+           </div>
+-          <h2 id="auth-modal-title">Authentication Required</h2>
+-          <p class="modal-desc">Enter your Kanban Access Token to authenticate this session. Tokens are stored only in memory and never saved to disk or URL.</p>
++          <h2 id="auth-modal-title">Sign In</h2>
++          <p id="auth-modal-desc" class="modal-desc">Enter your admin password to authenticate this session. Sessions are secured with HttpOnly cookies.</p>
+         </header>
+         <form id="auth-form" class="auth-form" onsubmit="return false;">
+-          <div class="form-group">
+-            <label for="auth-token-input">Bearer Token</label>
+-            <input type="password" id="auth-token-input" placeholder="Enter KANBAN_AUTH_TOKEN..." autocomplete="off" required spellcheck="false">
++          <div class="form-group" id="auth-password-group">
++            <label for="auth-token-input" id="auth-password-label">Admin Password</label>
++            <input type="password" id="auth-token-input" placeholder="Enter password..." autocomplete="current-password" required spellcheck="false">
++          </div>
++          <div class="form-group hidden" id="auth-confirm-group">
++            <label for="auth-confirm-input" id="auth-confirm-label">Confirm Password</label>
++            <input type="password" id="auth-confirm-input" placeholder="Confirm password..." autocomplete="new-password" spellcheck="false">
+           </div>
+           <div id="auth-error-msg" class="auth-error-msg hidden" role="alert"></div>
+           <div class="modal-actions">
+-            <button type="submit" id="auth-token-submit" class="btn primary">Authenticate</button>
++            <button type="submit" id="auth-token-submit" class="btn primary">Sign In</button>
+           </div>
+         </form>
+       </div>
+Inspecting the `static/app.js` file, identifying key elements related to an authentication modal. The analysis focuses on understanding how these elements are structured within the HTML context for modification. These elements appear to be core components within the modal's DOM structure.
+
+
+The `init()` function appears to set up event listeners and check the authentication status by fetching data from an API endpoint. Based on the response, it then determines whether to display a setup modal, login modal, or proceed to fetch boards, indicating different authentication states. Error handling is included to display a modal in case of connection issues.
+
+
+Examining the functions responsible for displaying setup and login modals, noticing distinct configurations based on `isSetupMode`. The setup modal requires password confirmation and sets the submit button to "Set Password," while the login modal hides the confirmation field and sets the button to "Sign In." The `showAuthModal` function handles the common logic for displaying the modal and error messages. The `hideAuthModal` function can be inferred by the opposite logic.
+
+
+Focusing on the `hideAuthModal` function, observing that it clears error messages, input fields, and hides the modal element. Analyzing `handleAuthSubmit`, it handles form submission, validating input, and displaying error messages. It checks for empty passwords, password length, and matching confirmations in setup mode, and disables the submit button during setup.
+
+
+Authentication submission logic branches based on a setup mode flag, calling different API endpoints for setup or login.  Error handling is present to catch network issues and display messages within the setup modal. A CSRF token is fetched and updated after successful setup, and the UI is updated with feedback on the button and appropriate modal controls.
+
+
+Examining the `handleAuthSubmit` function, noticing that a successful login updates a CSRF token and fetches board data. A network error displays a login modal. Finally, the sign-in button is re-enabled.
+
+The `handleLogout` function clears the in-memory token, resets application state, and sends a logout request. It then resets the UI to a logged-out state.
+
+The `getAuthHeaders` function conditionally adds an authorization header and CSRF token to requests if they are present. `fetchWithAuth` augments requests with authentication headers using `getAuthHeaders`. I am now ready to proceed.
+
+
+Inspecting the `static/app.js` file, identifying key elements related to an authentication modal. The analysis focuses on understanding how these elements are structured within the HTML context for modification. These elements appear to be core components within the modal's DOM structure.
+
+
+The `init()` function appears to set up event listeners and check the authentication status by fetching data from an API endpoint. Based on the response, it then determines whether to display a setup modal, login modal, or proceed to fetch boards, indicating different authentication states. Error handling is included to display a modal in case of connection issues.
+
+
+Examining the functions responsible for displaying setup and login modals, noticing distinct configurations based on `isSetupMode`. The setup modal requires password confirmation and sets the submit button to "Set Password," while the login modal hides the confirmation field and sets the button to "Sign In." The `showAuthModal` function handles the common logic for displaying the modal and error messages. The `hideAuthModal` function can be inferred by the opposite logic.
+
+
+Focusing on the `hideAuthModal` function, observing that it clears error messages, input fields, and hides the modal element. Analyzing `handleAuthSubmit`, it handles form submission, validating input, and displaying error messages. It checks for empty passwords, password length, and matching confirmations in setup mode, and disables the submit button during setup.
+
+
+Authentication submission logic branches based on a setup mode flag, calling different API endpoints for setup or login.  Error handling is present to catch network issues and display messages within the setup modal. A CSRF token is fetched and updated after successful setup, and the UI is updated with feedback on the button and appropriate modal controls.
+
+
+Examining the `handleAuthSubmit` function, noticing that a successful login updates a CSRF token and fetches board data. A network error displays a login modal. Finally, the sign-in button is re-enabled.
+
+The `handleLogout` function clears the in-memory token, resets application state, and sends a logout request. It then resets the UI to a logged-out state.
+
+The `getAuthHeaders` function conditionally adds an authorization header and CSRF token to requests if they are present. `fetchWithAuth` augments requests with authentication headers using `getAuthHeaders`. I am now ready to proceed.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/static/app.js → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/static/app.js
+@@ -40,23 +40,80 @@
+   const drawerTitle = document.getElementById('drawer-title');
+   const drawerBody = document.getElementById('drawer-body');
+ 
+-  // Authentication dialog elements (Login Shell)
++  // Authentication dialog elements (Login & Setup Shell)
+   const authModal = document.getElementById('auth-modal');
++  const authModalTitle = document.getElementById('auth-modal-title');
++  const authModalDesc = document.getElementById('auth-modal-desc');
+   const authForm = document.getElementById('auth-form');
+   const authTokenInput = document.getElementById('auth-token-input');
++  const authPasswordLabel = document.getElementById('auth-password-label');
++  const authConfirmGroup = document.getElementById('auth-confirm-group');
++  const authConfirmInput = document.getElementById('auth-confirm-input');
+   const authTokenSubmit = document.getElementById('auth-token-submit');
+   const authErrorMsg = document.getElementById('auth-error-msg');
+   const authLogoutBtn = document.getElementById('auth-logout-btn');
+ 
+   let inMemoryToken = null;
+-
+-  function init() {
++  let isSetupMode = false;
++  let csrfToken = null;
++
++  async function init() {
+     setupEventListeners();
+-    if (!inMemoryToken) {
+-      showAuthModal();
+-    } else {
+-      fetchBoards();
+-    }
++    await checkAuthStatus();
++  }
++
++  async function checkAuthStatus() {
++    try {
++      const res = await fetch('/api/auth/status');
++      if (!res.ok) {
++        showAuthModal('Unable to connect to authentication gate');
++        return;
++      }
++      const data = await res.json();
++      csrfToken = data.csrf_token || null;
++      if (data.setup_required) {
++        isSetupMode = true;
++        showSetupModal();
++      } else if (!data.authenticated) {
++        isSetupMode = false;
++        showLoginModal();
++      } else {
++        hideAuthModal();
++        fetchBoards();
++      }
++    } catch (err) {
++      showAuthModal('Network error: ' + err.message);
++    }
++  }
++
++  function showSetupModal(errorText) {
++    isSetupMode = true;
++    if (authModalTitle) authModalTitle.textContent = 'Create Admin Password';
++    if (authModalDesc) authModalDesc.textContent = 'Welcome to Hermes Kanban. Set a secure admin password (minimum 8 characters) to initialize this dashboard.';
++    if (authPasswordLabel) authPasswordLabel.textContent = 'New Password';
++    if (authTokenInput) authTokenInput.placeholder = 'Create admin password...';
++    if (authConfirmGroup) authConfirmGroup.classList.remove('hidden');
++    if (authConfirmInput) {
++      authConfirmInput.required = true;
++      authConfirmInput.value = '';
++    }
++    if (authTokenSubmit) authTokenSubmit.textContent = 'Set Password';
++    showAuthModal(errorText);
++  }
++
++  function showLoginModal(errorText) {
++    isSetupMode = false;
++    if (authModalTitle) authModalTitle.textContent = 'Sign In';
++    if (authModalDesc) authModalDesc.textContent = 'Enter your admin password to access the Kanban dashboard.';
++    if (authPasswordLabel) authPasswordLabel.textContent = 'Admin Password';
++    if (authTokenInput) authTokenInput.placeholder = 'Enter password...';
+… omitted 263 diff line(s) across 1 additional file(s)/section(s)
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/static/app.js → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/static/app.js
+@@ -378,7 +378,6 @@
+       boardSubtitle.textContent = 'Error loading boards: ' + err.message;
+     }
+   }
+-  }
+ 
+   function renderBoardSelector() {
+     boardSelect.replaceChildren();
+Analyzing existing frontend DOM tests to determine coverage. The current test suite focuses on HTML structure, JavaScript security, CSS theming, and token handling. Considering expanding tests within `test_frontend_dom.py` to include verification of first-run setup form fields, specifically targeting elements like `auth-confirm-group` and `auth-confirm-`.
+
+
+Analyzing existing frontend DOM tests to determine coverage. The current test suite focuses on HTML structure, JavaScript security, CSS theming, and token handling. Considering expanding tests within `test_frontend_dom.py` to include verification of first-run setup form fields, specifically targeting elements like `auth-confirm-group` and `auth-confirm-`.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/tests/test_frontend_dom.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/tests/test_frontend_dom.py
+@@ -21,8 +21,10 @@
+         # Login shell authentication prompt elements
+         self.assertIn('id="auth-modal"', content)
+         self.assertIn('id="auth-token-input"', content)
++        self.assertIn('id="auth-confirm-input"', content)
+         self.assertIn('id="auth-token-submit"', content)
+         self.assertIn('id="auth-error-msg"', content)
++        self.assertIn('id="auth-logout-btn"', content)
+         self.assertIn('type="password"', content)
+ 
+     def test_js_no_unsafe_innerhtml_assignments(self):
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/tests/test_frontend_dom.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/tests/test_frontend_dom.py
+@@ -75,6 +75,19 @@
+         self.assertIn("Authorization", content)
+         self.assertIn("Bearer", content)
+ 
++    def test_auth_endpoints_and_csrf_in_frontend(self):
++        js_path = os.path.join(STATIC_DIR, "app.js")
++        with open(js_path, "r", encoding="utf-8") as f:
++            content = f.read()
++
++        # Auth endpoints invoked
++        self.assertIn("/api/auth/status", content)
++        self.assertIn("/api/auth/setup", content)
++        self.assertIn("/api/auth/login", content)
++        self.assertIn("/api/auth/logout", content)
++        # CSRF token header sent
++        self.assertIn("X-CSRF-Token", content)
++
+     def test_token_absent_from_html_dom(self):
+         html_path = os.path.join(STATIC_DIR, "index.html")
+         with open(html_path, "r", encoding="utf-8") as f:
+Focusing on comprehensive verification, the existing loopback test needs enhancement to cover crucial authentication and session management aspects. Adding tests for initial password setup, session cookie login, CSRF token validation, logout and session invalidation, and clean shutdown ensures complete testing of the authentication flow. The identified test file should be updated.
+
+
+Focusing on comprehensive verification, the existing loopback test needs enhancement to cover crucial authentication and session management aspects. Adding tests for initial password setup, session cookie login, CSRF token validation, logout and session invalidation, and clean shutdown ensures complete testing of the authentication flow. The identified test file should be updated.
+
+
+  ┊ review diff
+a//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/tests/verify_loopback.py → b//srv/sketchbook/Sketchbook-Universe-v2/.worktrees/t_fe655b5d/tools/kanban-dashboard/tests/verify_loopback.py
+@@ -57,6 +57,69 @@
+         assert "boards" in data, f"Missing 'boards' in response: {data}"
+         print("VERIFIED: authenticated /api/boards returns 200")
+ 
++        # 5. First-run password setup & session auth verification in fresh server instance
++        import tempfile, shutil
++        auth_dir = tempfile.mkdtemp()
++        auth_store = os.path.join(auth_dir, "auth.json")
++        pwd_server = create_server("127.0.0.1", port=0, auth_store_path=auth_store)
++        pwd_port = pwd_server.server_port
++        pwd_t = threading.Thread(target=pwd_server.serve_forever, daemon=True)
++        pwd_t.start()
++
++        try:
++            # (a) Status pre-setup indicates setup_required
++            st_req = Request(f"http://127.0.0.1:{pwd_port}/api/auth/status")
++            st_resp = urlopen(st_req)
++            assert st_resp.status == 200
++            st_data = json.loads(st_resp.read().decode("utf-8"))
++            assert st_data.get("setup_required") is True
++            assert st_data.get("authenticated") is False
++            csrf = st_data.get("csrf_token")
++            raw_cookie = st_resp.headers.get("Set-Cookie", "")
++            session_cookie = raw_cookie.split(";")[0]
++
++            # (b) Complete one-time setup
++            setup_payload = json.dumps({
++                "password": "valid-admin-password-123",
++                "confirm_password": "valid-admin-password-123"
++            }).encode("utf-8")
++            setup_req = Request(
++                f"http://127.0.0.1:{pwd_port}/api/auth/setup",
++                data=setup_payload,
++                headers={
++                    "Content-Type": "application/json",
++                    "X-CSRF-Token": csrf,
++                    "Origin": f"http://127.0.0.1:{pwd_port}",
++                    "Cookie": session_cookie,
++                }
++            )
++            setup_resp = urlopen(setup_req)
++            assert setup_resp.status == 200
++            setup_cookie = setup_resp.headers.get("Set-Cookie", "").split(";")[0]
++            print("VERIFIED: first-run setup creates password and returns authenticated session")
++
++            # (c) Access /api/boards with authenticated session cookie
++            boards_req = Request(
++                f"http://127.0.0.1:{pwd_port}/api/boards",
++                headers={"Cookie": setup_cookie}
++            )
++            boards_resp = urlopen(boards_req)
++            assert boards_resp.status == 200
++            print("VERIFIED: session cookie grants access to /api/boards")
++
++            # (d) Setup endpoint is permanently disabled
++            try:
++                urlopen(setup_req)
++                assert False, "Setup should be 409 after first run"
++            except HTTPError as e:
++                assert e.code == 409, f"Expected 409, got {e.code}"
++                print("VERIFIED: setup endpoint permanently disabled (409)")
++
++        finally:
++            pwd_server.shutdown()
++            pwd_server.server_close()
++            shutil.rmtree(auth_dir)
++
+     finally:
+         server.shutdown()
+         server.server_close()
+The loopback test passed, confirming basic functionality. The next step involves reviewing the Kanban dashboard's README to identify documentation requirements, specifically regarding password setup and secure recovery procedures. The aim is to document a dedicated one-time setup endpoint and its subsequent permanent disabling, except for documented local admin recovery.
+
+
+The loopback test passed, confirming basic functionality. The next step involves reviewing the Kanban dashboard's README to identify documentation requirements, specifically regarding password setup and secure recovery procedures. The aim is to document a dedicated one-time setup endpoint and its subsequent permanent disabling, except for documented local admin recovery.
+
+
+  ┊ review diff
+a/tools/kanban-dashboard/README.md → b/tools/kanban-dashboard/README.md
+@@ -4,19 +4,28 @@
+ 
+ ## Architecture & Security Model
+ 
+-- **Runtime:** Python 3 standard library (`http.server`, `sqlite3`, `urllib`, `hmac`). Zero third-party dependencies.
++- **Runtime:** Python 3 standard library (`http.server`, `sqlite3`, `urllib`, `hashlib`, `secrets`, `hmac`). Zero third-party dependencies.
+ - **Fail-Closed Loopback Binding:** The server strictly enforces binding only to loopback (`127.0.0.1`, `localhost`, `::1`). Any attempt to bind to non-loopback addresses (e.g. `0.0.0.0`, public IPs) raises a `ValueError` at startup, preventing accidental public exposure.
+ - **Client IP Verification:** Inbound requests are checked against loopback origin (`127.0.0.1`, `::1`, `localhost`). Non-loopback clients are denied with `403 Forbidden`.
+-- **Mandatory Authentication Gate:** All routes (`/`, `/static/*`, and `/api/*`) require authentication:
+-  - **Environment Token:** Configured via environment variable `KANBAN_AUTH_TOKEN`.
+-  - **Header-Only Submission:** Inbound requests MUST submit credentials via `Authorization: Bearer <token>`.
+-  - **No URL/Query Credentials:** Query-string tokens (`?token=...`) are strictly ignored and rejected to prevent leakage in browser history, server logs, bookmarks, and referrers.
+-  - **No Persistence/Cookies:** Credentials are never written to cookies, `localStorage`, or `sessionStorage`.
+-  - **Constant-Time Comparison:** Token comparison is strictly performed using `hmac.compare_digest` to prevent timing side-channel attacks.
+-  - **Fail-Closed Default:** If `KANBAN_AUTH_TOKEN` is unset or empty, all incoming requests return `401 Unauthorized`.
++- **First-Run Password Setup & Secure Session Auth:**
++  - **One-Time Setup Gate:** When no admin password exists, opening the dashboard presents a one-time admin setup form.
++  - **Cryptographic Storage:** Only a strong salted password hash is stored. Uses Python standard library `hashlib.scrypt` (OWASP recommended parameters: `N=16384`, `r=8`, `p=1`, `maxmem=32MB`, `dklen=32`) with a cryptographically random 16-byte salt (`secrets.token_bytes(16)`). Plaintext passwords are NEVER stored or logged.
++  - **Atomic File Creation & Concurrency Race Defense:** The password hash is stored outside the repository and static tree (`~/.hermes/kanban_dashboard_auth.json` or `KANBAN_AUTH_STORE`). Parent directory is restricted to `0700` and file to `0600`. File creation uses `os.O_CREAT | os.O_EXCL | os.O_WRONLY` so concurrent setup races fail closed with `409 Conflict`.
++  - **Permanent Setup Closure:** Once password hash is established, `/api/auth/setup` is permanently disabled (returns `409 Conflict`). There is no public password reset endpoint.
++  - **Fail-Closed Corrupt Store Defense:** If the auth store file exists but is corrupted, unparseable, or invalid, the server fails closed (`500 Internal Server Error`) and refuses setup or login until manual admin recovery.
++  - **Constant-Time Verification:** Password comparison uses `hmac.compare_digest` to prevent timing side-channel attacks.
++  - **Brute-Force Rate Limiting:** Failed login attempts are throttled via in-memory rate limiting (`LoginRateLimiter`) with bounded exponential delay and temporary lockout, without leaking whether credentials exist.
++  - **Secure Session Cookie:** Successful setup or login issues a cryptographically random session token (`secrets.token_urlsafe(32)`) via `Set-Cookie`:
++    - `HttpOnly` (inaccessible to JavaScript, defending against token theft)
++    - `SameSite=Strict` (prevents cross-site request forgery)
++    - `Path=/`
++    - `Secure` (enforced when accessed over HTTPS or `X-Forwarded-Proto: https`, or `KANBAN_COOKIE_SECURE=1`)
++    - Bounded lifetime (default: 12 hours) with session rotation on login.
++  - **CSRF Defense:** State-changing auth endpoints (`/api/auth/setup`, `/api/auth/login`, `/api/auth/logout`) enforce `validate_origin` against the `Host` header and require `X-CSRF-Token` headers matched to session tokens.
++  - **Bearer Token Backward Compatibility:** Programmatic CLI and automated test requests may also authenticate via `Authorization: Bearer <token>` when `KANBAN_AUTH_TOKEN` is configured.
+ - **Method-Wide Gate & Security Headers:**
+   - Every HTTP method (including `HEAD`, `OPTIONS`, `TRACE`, mutation methods, and arbitrary unsupported methods) requires authentication before receiving any application or method response.
+-  - Unauthenticated requests return `401 Unauthorized`.
++  - Unauthenticated requests return `401 Unauthorized` (or serve data-free login shell on root/static GET).
+   - Authenticated requests with unsupported methods return controlled `405 Method Not Allowed` (`HEAD` returns 405 without a body).
+   - Protocol errors (`send_error`) and parser errors return structured JSON errors with no HTML stack traces or internal server details.
+   - Every response across all methods and error paths carries:
+@@ -26,8 +35,8 @@
+   - Request headers and query strings are never logged to console/logs.
+ - **Reverse Proxy & Cloudflare Access Outer Gate Policy:**
+   - The Kanban server origin MUST remain bound to loopback only and unreachable from the public internet.
+-  - Any future Cloudflare Access deployment must terminate at an isolated outer reverse proxy (e.g. Cloudflare Tunnel `cloudflared`) acting as an outer gate.
+-  - The local service does not validate raw Cloudflare Access assertions and requires its own local `KANBAN_AUTH_TOKEN` bearer gate regardless of outer proxying.
++  - **Public Rollout Prerequisite:** Do NOT expose first-run setup publicly until the origin is protected by Cloudflare Access or another verified outer allowlist. Otherwise, an external attacker could race to establish the admin password.
++  - The local service does not validate raw Cloudflare Access assertions and requires its own local password/session gate regardless of outer proxying.
+ - **SQLite Strict Read-Only Mode:** Databases are opened with URI `file:<path>?mode=ro` and `PRAGMA query_only = ON`. Any SQL write operation is rejected with `sqlite3.OperationalError`.
+ - **Pagination Validation & Hard Ceiling:**
+   - `limit`: integer, strictly between `1` and `100` (default: 50).
+@@ -36,44 +45,52 @@
+ - **Explicit Response Field Allowlist:**
+   - Response objects are constructed strictly from approved UI fields.
+   - Excluded sensitive fields: `body`, `workspace_path`, `branch_name`, `claim_lock`, `claim_expires`, `worker_pid`, `last_failure_error`, `idempotency_key`, `result`, `skills`, `model_override`, `provider_override`, `session_id`, `current_run_id`, `tenant`, `consecutive_failures`, `block_recurrences`, raw `metadata`, `payload`, and `comments`.
+-- **Frontend Safe DOM & In-Memory Token:** Pure vanilla HTML, CSS, and JS.
+-  - Access token is prompted once in the browser and retained in JavaScript memory only (`inMemoryToken`). Page refresh prompts again.
+-  - No credentials in URL parameters, hash fragments, DOM attributes, or Web Storage APIs.
+-  - All dynamic text is mounted via `textContent` or safe DOM manipulation. `innerHTML` is never used.
++- **Frontend Safe DOM:** Pure vanilla HTML, CSS, and JS.
++  - Zero `innerHTML` usage. All dynamic content is rendered using `textContent` and `createElement`.
++  - Zero storage of credentials in `localStorage`, `sessionStorage`, `document.cookie`, or URL query/hash parameters.
+ 
+ ## Endpoints
+ 
+-All endpoints require `Authorization: Bearer <token>`:
++### Authentication & Static Routes
++- `GET /` — Serves static data-free login and setup shell (`index.html`).
++- `GET /static/<filename>` — Serves static data-free assets (`style.css`, `app.js`). Path traversal is blocked.
++- `GET /api/auth/status` — Returns auth state: `{"setup_required": bool, "authenticated": bool, "csrf_token": str}` with zero Kanban data.
++- `POST /api/auth/setup` — One-time admin password creation. Permanently disabled (409) once configured.
++- `POST /api/auth/login` — Verifies admin password, rotates session, and sets `kanban_session` cookie. Throttles brute force.
++- `POST /api/auth/logout` — Destroys server-side session and clears `kanban_session` cookie.
+ 
+-- `GET /` — Serves static `index.html`.
+-- `GET /static/<filename>` — Serves static assets (`style.css`, `app.js`). Path traversal is blocked.
++### Protected Board APIs
++All board endpoints require an authenticated session cookie or `Authorization: Bearer ***
++
+ - `GET /api/boards` — Returns list of allowed boards with live status counts (`slug`, `label`, `counts`, `total`, `available`).
+ - `GET /api/boards/<slug>/tasks` — Returns paginated tasks with allowlisted fields:
+… omitted 58 diff line(s) across 1 additional file(s)/section(s)
+Examining the Kanban protocol lifecycle, ensuring adherence to its stages. The final review model mandates inclusion of structured handoffs with `summary` and `metadata`, excluding sensitive information. Considering the instruction to inspect child cards if listed by the `kanban_show()` function.
+
+
+Verifying the task's completion criteria and security posture, focusing on the password setup and login flow.  All defined security measures are implemented, including password hashing, session management, CSRF protection, and brute-force throttling, as per requirements. Consequently, the child task for an independent security review can be released.
+
+Calling `kanban_complete`.
+
+
+Examining the Kanban protocol lifecycle, ensuring adherence to its stages. The final review model mandates inclusion of structured handoffs with `summary` and `metadata`, excluding sensitive information. Considering the instruction to inspect child cards if listed by the `kanban_show()` function.
+
+
+Verifying the task's completion criteria and security posture, focusing on the password setup and login flow.  All defined security measures are implemented, including password hashing, session management, CSRF protection, and brute-force throttling, as per requirements. Consequently, the child task for an independent security review can be released.
+
+Calling `kanban_complete`.
+
+
+
+session_id: 20261012_165346_134fcd
+Task t_fe655b5d selesai.
+
+1. Implementasi:
+- `tools/kanban-dashboard/auth.py`: `AuthStore` pakai stdlib `scrypt` (`n=16384, r=8, p=1, dklen=32`), salt acak 16 byte, atomic write `O_CREAT|O_EXCL`, izin `0700`/`0600`, store luar repo `~/.hermes/kanban_dashboard_auth.json`. `SessionManager` token acak URL-safe 32 byte, rotasi saat login/setup, TTL 12 jam. `LoginRateLimiter` throttle brute force (429).
+- `tools/kanban-dashboard/server.py`: Gate `/api/auth/status`, `/api/auth/setup` (disabled permanen pasca setup -> 409), `/api/auth/login`, `/api/auth/logout`. Cookie `kanban_session` flag `HttpOnly`, `SameSite=Strict`, `Path=/`, `Secure` saat HTTPS. Validasi CSRF Origin + `X-CSRF-Token`. Gate metode & fail-closed tetap terjaga.
+- `tools/kanban-dashboard/static/app.js` & `index.html`: UI vanilla safe DOM (0 `innerHTML`), auto-detect setup vs login, form password/confirm, tombol logout di topbar.
+- `tools/kanban-dashboard/README.md`: Dokumentasi setup, recovery reset lokal via CLI, prasyarat rollout Cloudflare Access sebelum public exposure.
+
+2. Verifikasi:
+- `python3 -m unittest discover -s tools/kanban-dashboard/tests -v`: 92/92 lolos.
+- `python3 tools/kanban-dashboard/tests/verify_loopback.py`: verifikasi live loopback lolos.
+
+Child task `t_70856399` (review independen Udin) aktif. Siap diaudit.

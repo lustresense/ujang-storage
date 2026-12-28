@@ -1,0 +1,12 @@
+
+session_id: 20260916_090759_baa393
+Task t_766cfaa1 is blocked and documented on Kanban.
+
+I inspected the project governance and `.gitignore` coverage. The requested publish needs shell/Git/curl access, but this runtime has no terminal/process or HTTP/GitHub API tool, so I cannot safely initialize the copy, review staged files, commit, force-push `can`, or verify the remote without fabricating results.
+
+Please reroute the card to a shell-enabled worker/runtime.
+
+session_id: 20260916_091200_53acf0
+Task t_766cfaa1 is blocked and escalated to triage.
+
+Reason: this worker runtime has no terminal/process or HTTP/GitHub capability, so I cannot safely copy/init/review the repo, force-push `can`, or independently verify GitHub state. No local project or remote branch was modified.
